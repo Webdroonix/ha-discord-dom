@@ -127,6 +127,13 @@ async def zbuduj(bot, g: nextcord.Guild, zmien_nazwe: bool, wydarzenia: bool = T
         )
         ids.append(r.id)
         log.append(f"🏷️ {r.name}")
+    from .licznik import utworz_kanal
+
+    try:
+        lc = await utworz_kanal(bot, g)
+        log.append(f"⏳ {lc.name}")
+    except nextcord.HTTPException:
+        log.append("⚠️ nie udało się utworzyć kanału-licznika")
     dane["rangi"] = ids
     dane["kanal"] = kalendarz.id if kalendarz else dane.get("kanal")
     dane["kategoria"] = kat.id
@@ -148,10 +155,11 @@ async def zbuduj(bot, g: nextcord.Guild, zmien_nazwe: bool, wydarzenia: bool = T
                 "**Co tu się dzieje:**\n"
                 "📅 Codziennie od 1 do 24 grudnia – nowe okienko kalendarza adwentowego\n"
                 "🎲 Co 7 dni losowanie świątecznych rang: " + ", ".join(n for n, _ in ROLE) + "\n"
+                "⏳ Kanał-licznik na górze i `/odliczanie` – ile zostało do Wigilii i wydarzeń, na żywo\n"
                 "🎁 Życzenia w polskie święta, odliczanie do Wigilii i Sylwestra\n"
                 "📆 Wydarzenia: Mikołajki, Wieczór kolęd, Wigilia, Boże Narodzenie, Sylwester, Trzech Króli – kliknij „Interesuje mnie”\n\n"
                 "🧠 Codziennie quiz na ❄️┃zabawy, śnieżki, wspólna choinka i Mikołajki z losowaniem prezentów\n\n"
-                "**Komendy:** `/adwent` `/swieta` `/sylwester` `/zart` `/rangi` `/quiz` `/sniezka` `/bombka` `/choinka` `/mikolajki` `/ranking`"
+                "**Komendy:** `/odliczanie` `/adwent` `/swieta` `/sylwester` `/zart` `/rangi` `/quiz` `/sniezka` `/bombka` `/choinka` `/mikolajki` `/ranking`"
             ),
         )
         powitanie.set_footer(text="Bot domowy · Home Assistant")
@@ -170,6 +178,13 @@ async def rozbierz(bot, g: nextcord.Guild) -> list[str]:
     log = []
     dane = bot.serwer(g.id)
     await bot.wygas(g, wszystko=True)
+    lc = g.get_channel(int(dane.get("licznik") or 0))
+    if lc and lc.category_id != (dane.get("kategoria") or 0):
+        try:
+            await lc.delete(reason="Koniec świąt")
+            log.append(f"🗑️ {lc.name}")
+        except nextcord.HTTPException:
+            pass
     kat = g.get_channel(dane.get("kategoria") or 0) or nextcord.utils.get(g.categories, name=KATEGORIA)
     if kat:
         for ch in list(kat.channels):

@@ -20,6 +20,7 @@ from homeassistant.util import dt as dt_util
 from . import swieta as S
 from . import serwer as SW
 from . import zabawy as ZB
+from . import licznik as LC
 from .const import DOMAIN, STRONA, UPRAWNIENIA
 
 _LOGGER = logging.getLogger(__name__)
@@ -330,6 +331,7 @@ class DomBot:
         bot = self
         SW.rejestruj(c, bot)
         ZB.rejestruj(c, bot)
+        LC.rejestruj(c, bot)
 
         @c.event
         async def on_ready():
@@ -395,14 +397,14 @@ class DomBot:
         @c.slash_command(name="pomoc", description="Co potrafi bot domowy")
         async def pomoc(inter: nextcord.Interaction):
             e = nextcord.Embed(title="🏠 Bot domowy", color=KOLOR, description=(
-                "**Dla wszystkich**\n`/rangi` – świąteczne rangi\n`/swieta` – odliczanie do Wigilii i najbliższe święta\n`/adwent` – dzisiejsze okienko kalendarza\n"
+                "**Dla wszystkich**\n`/rangi` – świąteczne rangi\n`/odliczanie` – licznik do Wigilii i wydarzeń na żywo\n`/swieta` – odliczanie do Wigilii i najbliższe święta\n`/adwent` – dzisiejsze okienko kalendarza\n"
                 "`/sylwester` – ile do Nowego Roku\n`/zart` – suchar (w grudniu świąteczny)\n\n"
                 "**Zabawy** 🎮\n`/quiz` – świąteczny quiz z punktami\n`/sniezka` – rzuć śnieżką w kogoś\n`/bombka`, `/choinka` – wspólna choinka serwera\n"
                 "`/mikolajki start` · `losuj` · `moj` · `zyczenia` – losowanie prezentów\n`/ranking` – kto prowadzi\n\n"
                 "**Dla domowników**\n`/zapytaj` – pytanie do asystenta Home Assistanta (AI)\n`/dom` – podsumowanie domu\n"
                 "`/stan` – stan encji\n`/wlacz`, `/wylacz` – sterowanie\nOznacz mnie `@` albo napisz prywatnie, żeby pogadać.\n\n"
                 "**Świąteczny serwer** (domownicy / admin)\n`/zbuduj_swieta` – kanały, rangi i kalendarz adwentowy jednym kliknięciem\n"
-                "`/losuj` – losowanie świątecznych rang na 7 dni (co tydzień też samo)\n`/rangi` – kto ma rangę i do kiedy\n`/wydarzenie` – nowe wydarzenie na serwerze\n`/usun_swieta` – sprzątanie po świętach"))
+                "`/losuj` – losowanie świątecznych rang na 7 dni (co tydzień też samo)\n`/rangi` – kto ma rangę i do kiedy\n`/wydarzenie` – nowe wydarzenie na serwerze\n`/licznik` – kanał „⏳ Wigilia za X dni”\n`/usun_swieta` – sprzątanie po świętach"))
             e.add_field(name="💬 Serwer twórcy", value="[discord.gg/45AjPntgNy](https://discord.gg/45AjPntgNy) – pomysły, pomoc, zabawy", inline=False)
             e.add_field(name="👤 Autor", value="[Webdroonix](https://webdroonix.netlify.app/) – strona twórcy", inline=False)
             e.set_footer(text="Home Assistant · " + STRONA)

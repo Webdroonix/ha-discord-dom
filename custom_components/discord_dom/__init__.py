@@ -12,6 +12,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.event import async_track_time_change
 
+from . import licznik as LC
 from .bot import DomBot
 from .const import CONF_AGENT, CONF_GODZINA, CONF_KANAL, CONF_SWIETA, CONF_TOKEN, CONF_UZYTKOWNICY, DOMAIN, DOMYSLNA_GODZINA
 
@@ -86,6 +87,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             await bot.aktualizuj_status()
             await bot.wygas()
             await bot.ustaw_awatar()
+            await LC.aktualizuj_kanaly(bot)
         except Exception:  # noqa: BLE001
             _LOGGER.debug("Godzinna obsługa bota nie powiodła się", exc_info=True)
 
