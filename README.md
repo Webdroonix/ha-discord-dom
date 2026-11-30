@@ -25,6 +25,7 @@ Bot działa **wewnątrz Home Assistanta** – bez dodatkowego serwera, bez Docke
 | `/zart` | wszyscy | suchar – w grudniu świąteczny |
 | `/rangi` | wszyscy | kto ma świąteczną rangę i do kiedy |
 | `/zbuduj_swieta`, `/losuj`, `/wydarzenie`, `/usun_swieta` | domownicy / admin | świąteczny serwer, wydarzenia i losowanie rang |
+| `/rangi_zabierz` | domownicy / admin | zabiera wszystkim świąteczne rangi; opcja `wstrzymaj` zatrzymuje cotygodniowe losowanie (`/losuj` je wznawia) |
 | `/licznik` | domownicy / admin | kanał-licznik na górze serwera: **⏳ Wigilia za 24 dni** → **jutro!** → **za 5 h** – nazwa zmienia się sama (tworzy go też `/zbuduj_swieta`) |
 | `/zapytaj` | domownicy | pytanie do asystenta HA (ten sam co w Assist – np. Claude, Gemini, OpenAI) |
 | `/dom` | domownicy | kto jest w domu, ile świateł się świeci, pogoda (widzisz tylko Ty) |

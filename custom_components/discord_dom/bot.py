@@ -232,7 +232,7 @@ class DomBot:
                 _LOGGER.exception("Nie mogę wysłać wpisu na kanał %s", kid)
         for gid, dane in list(self.dane["serwery"].items()):
             ost = dane.get("losowanie")
-            if dane.get("rangi") and (not ost or dt_util.utcnow() - dt_util.parse_datetime(ost) >= timedelta(days=7, hours=-2)):
+            if dane.get("rangi") and not dane.get("bez_losowania") and (not ost or dt_util.utcnow() - dt_util.parse_datetime(ost) >= timedelta(days=7, hours=-2)):
                 g = self.client.get_guild(int(gid))
                 if g:
                     try:
@@ -269,6 +269,7 @@ class DomBot:
 
     async def losuj(self, g: nextcord.Guild, tylko: nextcord.Role | None = None) -> list[str]:
         dane = self.serwer(g.id)
+        dane.pop("bez_losowania", None)
         role = [tylko] if tylko else [r for r in (g.get_role(int(i)) for i in dane.get("rangi", [])) if r]
         role = [r for r in role if SW.bezpieczna(r) and r < g.me.top_role]
         if not role:
@@ -408,7 +409,7 @@ class DomBot:
                 "**Dla domowników**\n`/zapytaj` – pytanie do asystenta Home Assistanta (AI)\n`/dom` – podsumowanie domu\n"
                 "`/stan` – stan encji\n`/wlacz`, `/wylacz` – sterowanie\nOznacz mnie `@` albo napisz prywatnie, żeby pogadać.\n\n"
                 "**Świąteczny serwer** (domownicy / admin)\n`/zbuduj_swieta` – kanały, rangi i kalendarz adwentowy jednym kliknięciem\n"
-                "`/losuj` – losowanie świątecznych rang na 7 dni (co tydzień też samo)\n`/rangi` – kto ma rangę i do kiedy\n`/wydarzenie` – nowe wydarzenie na serwerze\n`/licznik` – kanał „⏳ Wigilia za X dni”\n`/usun_swieta` – sprzątanie po świętach"))
+                "`/losuj` – losowanie świątecznych rang na 7 dni (co tydzień też samo)\n`/rangi` – kto ma rangę i do kiedy\n`/wydarzenie` – nowe wydarzenie na serwerze\n`/licznik` – kanał „⏳ Wigilia za X dni”\n`/rangi_zabierz` – zabierz wszystkim świąteczne rangi\n`/usun_swieta` – sprzątanie po świętach"))
             e.add_field(name="💬 Serwer twórcy", value="[discord.gg/45AjPntgNy](https://discord.gg/45AjPntgNy) – pomysły, pomoc, zabawy", inline=False)
             e.add_field(name="👤 Autor", value="[Webdroonix](https://webdroonix.netlify.app/) – strona twórcy", inline=False)
             e.set_footer(text="Home Assistant · " + STRONA)

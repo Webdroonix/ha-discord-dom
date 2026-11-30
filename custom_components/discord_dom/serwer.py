@@ -220,7 +220,7 @@ def rejestruj(c: nextcord.Client, bot) -> None:
     async def zbuduj_cmd(
         inter: nextcord.Interaction,
         zmien_nazwe: bool = nextcord.SlashOption(description="Dodać 🎄 do nazwy serwera?", required=False, default=True),
-        losuj_teraz: bool = nextcord.SlashOption(description="Od razu wylosować rangi na 7 dni?", required=False, default=True),
+        losuj_teraz: bool = nextcord.SlashOption(description="Od razu wylosować rangi na 7 dni? (domyślnie nie – losowanie co tydzień o 8:00)", required=False, default=False),
         wydarzenia: bool = nextcord.SlashOption(description="Utworzyć świąteczne wydarzenia (Wigilia, Sylwester…)?", required=False, default=True),
     ):
         if not _moze(bot, inter):
@@ -307,6 +307,22 @@ def rejestruj(c: nextcord.Client, bot) -> None:
         except nextcord.Forbidden:
             return await inter.followup.send("⚠️ Nie mam uprawnienia do wydarzeń – dodaj mnie ponownie tym linkiem:\n" + (bot.zaproszenie or ""))
         await inter.followup.send(f"📆 Utworzone: **{ev.name}** – <t:{int(start.timestamp())}:F> (<t:{int(start.timestamp())}:R>)\nhttps://discord.com/events/{inter.guild.id}/{ev.id}")
+
+    @c.slash_command(name="rangi_zabierz", description="Zabierz wszystkim świąteczne rangi (domownicy/admin)", contexts=[nextcord.InteractionContextType.guild])
+    async def rangi_zabierz_cmd(
+        inter: nextcord.Interaction,
+        wstrzymaj: bool = nextcord.SlashOption(description="Wstrzymać też cotygodniowe losowanie? (włączysz je znowu przez /losuj)", required=False, default=False),
+    ):
+        if not _moze(bot, inter):
+            return await inter.response.send_message("🔒 Tylko domownicy albo administrator serwera.", ephemeral=True)
+        await inter.response.defer(ephemeral=True)
+        dane = bot.serwer(inter.guild.id)
+        ile = len(dane.get("nagrody", []))
+        await bot.wygas(inter.guild, wszystko=True)
+        if wstrzymaj:
+            dane["bez_losowania"] = True
+        await bot.zapisz()
+        await inter.followup.send(f"🧹 Zabrałem świąteczne rangi ({ile})." + (" Cotygodniowe losowanie wstrzymane – `/losuj` włączy je z powrotem." if wstrzymaj else " Następne losowanie za tydzień o 8:00."), ephemeral=True)
 
     @c.slash_command(name="rangi", description="Kto ma teraz świąteczne rangi i do kiedy", contexts=[nextcord.InteractionContextType.guild])
     async def rangi_cmd(inter: nextcord.Interaction):
