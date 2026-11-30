@@ -3,7 +3,7 @@
 # 🏠 Discord – bot domowy (Home Assistant)
 
 [![HACS](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz) [![Release](https://img.shields.io/github/v/release/Webdroonix/ha-discord-dom)](https://github.com/Webdroonix/ha-discord-dom/releases) [![Validate](https://github.com/Webdroonix/ha-discord-dom/actions/workflows/validate.yml/badge.svg)](https://github.com/Webdroonix/ha-discord-dom/actions/workflows/validate.yml) ![License](https://img.shields.io/github/license/Webdroonix/ha-discord-dom)
-[![Discord](https://img.shields.io/badge/Discord-zobacz_bota_w_akcji-5865F2?logo=discord&logoColor=white)](https://discord.gg/45AjPntgNy)
+[![Discord](https://img.shields.io/badge/Discord-zobacz_bota_w_akcji-5865F2?logo=discord&logoColor=white)](https://discord.gg/45AjPntgNy) [![Autor](https://img.shields.io/badge/autor-webdroonix.netlify.app-00C7B7?logo=netlify&logoColor=white)](https://webdroonix.netlify.app/)
 
 [![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Webdroonix&repository=ha-discord-dom&category=integration)
 
@@ -105,6 +105,9 @@ listed user IDs count as household members. Commands are in Polish.
 
 ### Games (v0.4)
 `/quiz` (Christmas trivia with buttons, daily quiz in December), `/sniezka` (snowball fight), `/bombka` + `/choinka` (shared server Christmas tree), `/mikolajki` (Secret Santa: sign-up button, draw via DM, wish lists), `/ranking` (points leaderboard).
+
+## Autor / Credits
+Zrobione przez **[Webdroonix](https://webdroonix.netlify.app/)** · [Discord](https://discord.gg/45AjPntgNy) · [Niezbędnik HA](https://webdroonix.github.io/ha-niezbednik/)
 
 ## Licencja / License
 MIT

@@ -404,6 +404,7 @@ class DomBot:
                 "**Świąteczny serwer** (domownicy / admin)\n`/zbuduj_swieta` – kanały, rangi i kalendarz adwentowy jednym kliknięciem\n"
                 "`/losuj` – losowanie świątecznych rang na 7 dni (co tydzień też samo)\n`/rangi` – kto ma rangę i do kiedy\n`/wydarzenie` – nowe wydarzenie na serwerze\n`/usun_swieta` – sprzątanie po świętach"))
             e.add_field(name="💬 Serwer twórcy", value="[discord.gg/45AjPntgNy](https://discord.gg/45AjPntgNy) – pomysły, pomoc, zabawy", inline=False)
+            e.add_field(name="👤 Autor", value="[Webdroonix](https://webdroonix.netlify.app/) – strona twórcy", inline=False)
             e.set_footer(text="Home Assistant · " + STRONA)
             await inter.response.send_message(embed=e)
 
