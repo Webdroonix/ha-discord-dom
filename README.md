@@ -18,12 +18,14 @@ Bot działa **wewnątrz Home Assistanta** – bez dodatkowego serwera, bez Docke
 | Komenda | Kto | Co robi |
 |---|---|---|
 | `/pomoc` | wszyscy | lista komend |
+| `/odliczanie` | wszyscy | ⏳ licznik do Wigilii (24.12, 17:00) na żywo, pasek adwentu i kolejne wydarzenia serwera z linkami „Interesuje mnie” |
 | `/swieta` | wszyscy | odliczanie do Wigilii, dzisiejsze święto, 6 najbliższych polskich świąt |
 | `/adwent` | wszyscy | dzisiejsze okienko kalendarza adwentowego (1–24 grudnia) |
 | `/sylwester` | wszyscy | ile zostało do Nowego Roku |
 | `/zart` | wszyscy | suchar – w grudniu świąteczny |
 | `/rangi` | wszyscy | kto ma świąteczną rangę i do kiedy |
 | `/zbuduj_swieta`, `/losuj`, `/wydarzenie`, `/usun_swieta` | domownicy / admin | świąteczny serwer, wydarzenia i losowanie rang |
+| `/licznik` | domownicy / admin | kanał-licznik na górze serwera: **⏳ Wigilia za 24 dni** → **jutro!** → **za 5 h** – nazwa zmienia się sama (tworzy go też `/zbuduj_swieta`) |
 | `/zapytaj` | domownicy | pytanie do asystenta HA (ten sam co w Assist – np. Claude, Gemini, OpenAI) |
 | `/dom` | domownicy | kto jest w domu, ile świateł się świeci, pogoda (widzisz tylko Ty) |
 | `/stan` | domownicy | stan encji (z podpowiedziami) |
