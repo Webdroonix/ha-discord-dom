@@ -1,8 +1,11 @@
 """Licznik do świątecznych wydarzeń: /odliczanie i kanał-licznik, który sam zmienia nazwę."""
 from __future__ import annotations
 
+import base64
 from datetime import datetime, timedelta
+import json
 import logging
+import random
 
 import nextcord
 
@@ -254,12 +257,44 @@ async def utworz_kanal(bot, g: nextcord.Guild) -> nextcord.VoiceChannel:
     return ch
 
 
+ZYCZENIA = [
+    "Wesołych Świąt! Spokoju, ciepła i dużo czasu z najbliższymi.",
+    "Zdrowych, spokojnych Świąt i Nowego Roku, w którym wszystko działa za pierwszym razem.",
+    "Niech w Twoim domu będzie ciepło, przy stole gwarno, a w sercu lekko. Wesołych Świąt!",
+    "Pachnącej choinki, smacznego karpia i prezentów, które naprawdę cieszą. Wesołych Świąt!",
+]
+MOTYWY = {"gwiazdka": (0, "⭐", 0x1E3A8A), "choinka": (1, "🎄", 0x15803D), "mikolaj": (2, "🎅", 0xDC2626)}
+
+
+def link_kartki(dla: str, od: str, tekst: str, m: int) -> str:
+    """Ten sam format co kreator na stronie: #kartka=<base64url(JSON)>."""
+    raw = json.dumps({"d": dla[:40], "o": od[:40], "t": tekst[:300], "m": m}, ensure_ascii=False).encode()
+    return STRONA + "#kartka=" + base64.urlsafe_b64encode(raw).decode().rstrip("=")
+
+
 def rejestruj(c: nextcord.Client, bot) -> None:
     from .serwer import _moze
 
     @c.slash_command(name="odliczanie", description="Ile zostało do Wigilii i innych świątecznych wydarzeń (na żywo)")
     async def odliczanie_cmd(inter: nextcord.Interaction):
         await inter.response.send_message(embed=embed_odliczania(inter.guild))
+
+    @c.slash_command(name="kartka", description="Wyślij komuś świąteczną kartkę z życzeniami 🎄", contexts=[nextcord.InteractionContextType.guild])
+    async def kartka_cmd(
+        inter: nextcord.Interaction,
+        osoba: nextcord.Member = nextcord.SlashOption(description="Dla kogo kartka?"),
+        zyczenia: str = nextcord.SlashOption(description="Twoje życzenia (puste = losowe)", required=False, default="", max_length=300),
+        wyglad: str = nextcord.SlashOption(description="Wygląd kartki", required=False, default="choinka",
+                                          choices={"⭐ Gwiazdka": "gwiazdka", "🎄 Choinka": "choinka", "🎅 Mikołaj": "mikolaj"}),
+    ):
+        m, emoji, kolor = MOTYWY.get(wyglad, MOTYWY["choinka"])
+        tekst = (zyczenia or random.choice(ZYCZENIA)).strip()
+        od = inter.user.display_name
+        e = nextcord.Embed(title=f"{emoji} Kartka świąteczna dla {osoba.display_name}", description=f"*{tekst}*\n\n— **{od}**", color=kolor)
+        e.add_field(name="✨ Otwórz kartkę z animacją", value=f"[Kliknij tutaj]({link_kartki(osoba.display_name, od, tekst, m)}) – śnieg, prezenty i Twoje życzenia", inline=False)
+        e.set_footer(text="Zrób własną: /kartka · ❄️ Wesołych Świąt!")
+        await inter.response.send_message(content=f"🎁 {osoba.mention}, masz kartkę od {inter.user.mention}!", embed=e,
+                                          allowed_mentions=nextcord.AllowedMentions(users=True, everyone=False, roles=False))
 
     @c.slash_command(name="licznik", description="Kanał-licznik „⏳ Wigilia za X dni” na górze serwera (domownicy/admin)",
                      contexts=[nextcord.InteractionContextType.guild])

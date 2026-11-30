@@ -18,6 +18,7 @@ Bot działa **wewnątrz Home Assistanta** – bez dodatkowego serwera, bez Docke
 | Komenda | Kto | Co robi |
 |---|---|---|
 | `/pomoc` | wszyscy | lista komend |
+| `/kartka` | wszyscy | świąteczna kartka dla wybranej osoby (życzenia, wygląd ⭐/🎄/🎅) + link do animowanej kartki na stronie |
 | `/odliczanie` | wszyscy | ⏳ licznik do Wigilii (24.12, 17:00) na żywo, pasek adwentu i kolejne wydarzenia serwera z linkami „Interesuje mnie” |
 | `/swieta` | wszyscy | odliczanie do Wigilii, dzisiejsze święto, 6 najbliższych polskich świąt |
 | `/adwent` | wszyscy | dzisiejsze okienko kalendarza adwentowego (1–24 grudnia) |
