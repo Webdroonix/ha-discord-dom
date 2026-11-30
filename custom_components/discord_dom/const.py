@@ -9,5 +9,5 @@ CONF_AGENT = "agent_id"
 DOMYSLNA_GODZINA = "08:00"
 # Widok kanałów, wysyłanie, linki, historia, komendy, reakcje, pliki, przypinanie
 # + zarządzanie kanałami, serwerem i rolami (budowa świątecznego serwera, rangi na 7 dni)
-UPRAWNIENIA = 1024 + 2048 + 16384 + 65536 + 2147483648 + 64 + 32768 + 8192 + 16 + 32 + 268435456
+UPRAWNIENIA = 1024 + 2048 + 16384 + 65536 + 2147483648 + 64 + 32768 + 8192 + 16 + 32 + 268435456 + 8589934592 + 17592186044416
 STRONA = "https://webdroonix.github.io/ha-niezbednik/"

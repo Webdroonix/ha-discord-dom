@@ -1,7 +1,7 @@
 """Świąteczny serwer Discord: budowa kanałów i ról, losowanie rang na 7 dni, powitania."""
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime, timedelta
 import logging
 
 import nextcord
@@ -30,6 +30,16 @@ ROLE = [
     ("☃️ Bałwanek", 0x81D4FA),
     ("🦌 Renifer", 0x8D6E63),
 ]
+# (nazwa, miesiąc, dzień, godzina od, czas trwania h, kanał głosowy lub None, miejsce, opis)
+WYDARZENIA = [
+    ("🎅 Mikołajki", 12, 6, 18, 3, None, "W domu i pod poduszką 🎁", "Kto był grzeczny? Pochwalcie się prezentami na 🎁┃prezenty-i-życzenia!"),
+    ("🎶 Wieczór kolęd", 12, 20, 19, 2, "🎶 Kolędowanie", None, "Śpiewamy kolędy na kanale głosowym – każdy fałszuje, nikt nie ocenia 🎶"),
+    ("⭐ Wigilia", 12, 24, 17, 5, "🍽️ Wigilia przy stole", None, "Pierwsza gwiazdka, opłatek i dwanaście potraw. Wesołych Świąt! ⭐"),
+    ("🎄 Boże Narodzenie", 12, 25, 10, 12, None, "Przy choince 🎄", "Wesołych Świąt Bożego Narodzenia!"),
+    ("🎁 Drugi dzień świąt", 12, 26, 10, 12, None, "U rodziny 🍰", "Odpoczywamy, jemy i gramy w planszówki."),
+    ("🥂 Sylwester", 12, 31, 20, 6, "🎶 Kolędowanie", None, "Odliczamy razem do północy! /sylwester pokaże, ile zostało 🎆"),
+    ("👑 Trzech Króli", 1, 6, 10, 10, None, "Orszak Trzech Króli 👑", "Ostatni dzień sezonu świątecznego – kto znajdzie migdał w cieście?"),
+]
 NIEBEZPIECZNE = ("administrator", "manage_guild", "manage_roles", "manage_channels", "ban_members", "kick_members", "manage_webhooks", "moderate_members")
 
 
@@ -48,12 +58,46 @@ def okienko(d: date) -> nextcord.Embed:
     return e
 
 
+async def utworz_wydarzenia(g: nextcord.Guild) -> list[str]:
+    """Tworzy świąteczne wydarzenia Discord (tylko przyszłe, bez duplikatów)."""
+    teraz = dt_util.now()
+    tz = teraz.tzinfo
+    istniejace = {e.name for e in g.scheduled_events}
+    kat = nextcord.utils.get(g.categories, name=KATEGORIA)
+    log = []
+    for nazwa, m, d, h, ile, glos, miejsce, opis in WYDARZENIA:
+        rok = teraz.year + (1 if (m < teraz.month or (m == 1 and teraz.month == 12)) else 0)
+        start = datetime(rok, m, d, h, 0, tzinfo=tz)
+        if start <= teraz + timedelta(minutes=5) or nazwa in istniejace:
+            continue
+        kanal = None
+        if glos:
+            kanal = nextcord.utils.get(g.voice_channels, name=glos)
+        try:
+            if kanal:
+                ev = await g.create_scheduled_event(
+                    name=nazwa, entity_type=nextcord.ScheduledEventEntityType.voice, channel=kanal, start_time=start,
+                    end_time=start + timedelta(hours=ile), description=opis, reason="Świąteczne wydarzenia",
+                )
+            else:
+                ev = await g.create_scheduled_event(
+                    name=nazwa, entity_type=nextcord.ScheduledEventEntityType.external,
+                    metadata=nextcord.EntityMetadata(location=miejsce or "Discord"), start_time=start,
+                    end_time=start + timedelta(hours=ile), description=opis, reason="Świąteczne wydarzenia",
+                )
+            log.append(f"📆 {ev.name} – {start:%d.%m %H:%M}")
+        except nextcord.Forbidden:
+            log.append("⚠️ brak uprawnienia do tworzenia wydarzeń (dodaj bota ponownie nowym linkiem)")
+            break
+    return log
+
+
 def _moze(bot, inter: nextcord.Interaction) -> bool:
     perms = getattr(inter.user, "guild_permissions", None)
     return bot.wolno(inter.user.id) or bool(perms and perms.administrator)
 
 
-async def zbuduj(bot, g: nextcord.Guild, zmien_nazwe: bool) -> list[str]:
+async def zbuduj(bot, g: nextcord.Guild, zmien_nazwe: bool, wydarzenia: bool = True) -> list[str]:
     log = []
     dane = bot.serwer(g.id)
     kat = nextcord.utils.get(g.categories, name=KATEGORIA) or await g.create_category(KATEGORIA, reason="Świąteczny serwer")
@@ -93,6 +137,8 @@ async def zbuduj(bot, g: nextcord.Guild, zmien_nazwe: bool) -> list[str]:
         except nextcord.Forbidden:
             log.append("⚠️ brak uprawnienia do zmiany nazwy serwera")
     await bot.zapisz()
+    if wydarzenia:
+        log += await utworz_wydarzenia(g)
     if kalendarz:
         powitanie = nextcord.Embed(
             title="🎄 Witajcie w świątecznym serwerze!",
@@ -101,7 +147,8 @@ async def zbuduj(bot, g: nextcord.Guild, zmien_nazwe: bool) -> list[str]:
                 "**Co tu się dzieje:**\n"
                 "📅 Codziennie od 1 do 24 grudnia – nowe okienko kalendarza adwentowego\n"
                 "🎲 Co 7 dni losowanie świątecznych rang: " + ", ".join(n for n, _ in ROLE) + "\n"
-                "🎁 Życzenia w polskie święta, odliczanie do Wigilii i Sylwestra\n\n"
+                "🎁 Życzenia w polskie święta, odliczanie do Wigilii i Sylwestra\n"
+                "📆 Wydarzenia: Mikołajki, Wieczór kolęd, Wigilia, Boże Narodzenie, Sylwester, Trzech Króli – kliknij „Interesuje mnie”\n\n"
                 "**Komendy:** `/adwent` `/swieta` `/sylwester` `/zart` `/rangi`"
             ),
         )
@@ -127,6 +174,14 @@ async def rozbierz(bot, g: nextcord.Guild) -> list[str]:
             await ch.delete(reason="Koniec świąt")
             log.append(f"🗑️ {ch.name}")
         await kat.delete(reason="Koniec świąt")
+    nazwy = {w[0] for w in WYDARZENIA}
+    for ev in list(g.scheduled_events):
+        if ev.name in nazwy:
+            try:
+                await ev.delete()
+                log.append(f"🗑️ {ev.name}")
+            except nextcord.HTTPException:
+                pass
     for rid in dane.get("rangi", []):
         r = g.get_role(int(rid))
         if r:
@@ -149,12 +204,13 @@ def rejestruj(c: nextcord.Client, bot) -> None:
         inter: nextcord.Interaction,
         zmien_nazwe: bool = nextcord.SlashOption(description="Dodać 🎄 do nazwy serwera?", required=False, default=True),
         losuj_teraz: bool = nextcord.SlashOption(description="Od razu wylosować rangi na 7 dni?", required=False, default=True),
+        wydarzenia: bool = nextcord.SlashOption(description="Utworzyć świąteczne wydarzenia (Wigilia, Sylwester…)?", required=False, default=True),
     ):
         if not _moze(bot, inter):
             return await inter.response.send_message("🔒 Tylko domownicy albo administrator serwera.", ephemeral=True)
         await inter.response.defer(ephemeral=True)
         try:
-            log = await zbuduj(bot, inter.guild, zmien_nazwe)
+            log = await zbuduj(bot, inter.guild, zmien_nazwe, wydarzenia)
             if losuj_teraz:
                 wyn = await bot.losuj(inter.guild)
                 log.append("🎲 wylosowano: " + (", ".join(wyn) if wyn else "brak osób do losowania"))
@@ -196,6 +252,44 @@ def rejestruj(c: nextcord.Client, bot) -> None:
         await inter.response.defer()
         wyn = await bot.losuj(inter.guild, ranga)
         await inter.followup.send("🎲 " + (", ".join(wyn) if wyn else "Nie mam kogo wylosować – niech ktoś coś napisze na serwerze!"))
+
+    @c.slash_command(name="wydarzenie", description="Utwórz wydarzenie na serwerze (domownicy/admin)", contexts=[nextcord.InteractionContextType.guild])
+    async def wydarzenie_cmd(
+        inter: nextcord.Interaction,
+        nazwa: str = nextcord.SlashOption(description="Np. „🎮 Turniej świąteczny”", max_length=100),
+        data: str = nextcord.SlashOption(description="Dzień, np. 27.12 albo 27.12.2026"),
+        godzina: str = nextcord.SlashOption(description="Np. 19:00", required=False, default="19:00"),
+        godziny: int = nextcord.SlashOption(description="Ile trwa (godziny)", required=False, default=2, min_value=1, max_value=48),
+        opis: str = nextcord.SlashOption(description="Opis", required=False, default="", max_length=900),
+        kanal: nextcord.VoiceChannel = nextcord.SlashOption(description="Kanał głosowy (puste = wydarzenie „w realu”)", required=False, default=None),
+        miejsce: str = nextcord.SlashOption(description="Miejsce, jeśli bez kanału głosowego", required=False, default="Discord", max_length=100),
+    ):
+        if not _moze(bot, inter):
+            return await inter.response.send_message("🔒 Tylko domownicy albo administrator serwera.", ephemeral=True)
+        teraz = dt_util.now()
+        try:
+            cz = [int(x) for x in data.strip().split(".") if x]
+            hh, mm = (int(x) for x in godzina.strip().split(":")[:2])
+            rok = cz[2] if len(cz) > 2 else teraz.year
+            start = datetime(rok, cz[1], cz[0], hh, mm, tzinfo=teraz.tzinfo)
+            if len(cz) < 3 and start < teraz:
+                start = start.replace(year=rok + 1)
+        except (ValueError, IndexError):
+            return await inter.response.send_message("Nie rozumiem daty – użyj np. `27.12` i godziny `19:00`.", ephemeral=True)
+        if start <= teraz:
+            return await inter.response.send_message("To już było 🙂 Podaj przyszłą datę.", ephemeral=True)
+        await inter.response.defer()
+        try:
+            if kanal:
+                ev = await inter.guild.create_scheduled_event(name=nazwa, entity_type=nextcord.ScheduledEventEntityType.voice, channel=kanal,
+                                                              start_time=start, end_time=start + timedelta(hours=godziny), description=opis or nextcord.utils.MISSING)
+            else:
+                ev = await inter.guild.create_scheduled_event(name=nazwa, entity_type=nextcord.ScheduledEventEntityType.external,
+                                                              metadata=nextcord.EntityMetadata(location=miejsce or "Discord"), start_time=start,
+                                                              end_time=start + timedelta(hours=godziny), description=opis or nextcord.utils.MISSING)
+        except nextcord.Forbidden:
+            return await inter.followup.send("⚠️ Nie mam uprawnienia do wydarzeń – dodaj mnie ponownie tym linkiem:\n" + (bot.zaproszenie or ""))
+        await inter.followup.send(f"📆 Utworzone: **{ev.name}** – <t:{int(start.timestamp())}:F> (<t:{int(start.timestamp())}:R>)\nhttps://discord.com/events/{inter.guild.id}/{ev.id}")
 
     @c.slash_command(name="rangi", description="Kto ma teraz świąteczne rangi i do kiedy", contexts=[nextcord.InteractionContextType.guild])
     async def rangi_cmd(inter: nextcord.Interaction):

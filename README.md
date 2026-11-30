@@ -22,7 +22,7 @@ Bot działa **wewnątrz Home Assistanta** – bez dodatkowego serwera, bez Docke
 | `/sylwester` | wszyscy | ile zostało do Nowego Roku |
 | `/zart` | wszyscy | suchar – w grudniu świąteczny |
 | `/rangi` | wszyscy | kto ma świąteczną rangę i do kiedy |
-| `/zbuduj_swieta`, `/losuj`, `/usun_swieta` | domownicy / admin | świąteczny serwer i losowanie rang |
+| `/zbuduj_swieta`, `/losuj`, `/wydarzenie`, `/usun_swieta` | domownicy / admin | świąteczny serwer, wydarzenia i losowanie rang |
 | `/zapytaj` | domownicy | pytanie do asystenta HA (ten sam co w Assist – np. Claude, Gemini, OpenAI) |
 | `/dom` | domownicy | kto jest w domu, ile świateł się świeci, pogoda (widzisz tylko Ty) |
 | `/stan` | domownicy | stan encji (z podpowiedziami) |
@@ -37,6 +37,9 @@ Domownikiem jest automatycznie twórca aplikacji Discord + osoby, których ID wp
 - kategoria **🎄 ŚWIĘTA** z kanałami 📅┃kalendarz-adwentowy (pisze tylko bot), 🎁┃prezenty-i-życzenia, 😂┃świąteczne-suchary, ⛄┃zimowe-zdjęcia, 🥂┃sylwester i głosowymi 🎶 Kolędowanie, 🍽️ Wigilia przy stole,
 - rangi **🎅 Mikołaj tygodnia, 🛡️ Moderator świąteczny, ⭐ Gwiazdka, 🧝 Elf, ☃️ Bałwanek, 🦌 Renifer** (kolorowe, wyświetlane osobno),
 - 🎄 w nazwie serwera, przypięte powitanie i dzisiejsze okienko kalendarza.
+- **wydarzenia Discord**: 🎅 Mikołajki, 🎶 Wieczór kolęd (na kanale głosowym), ⭐ Wigilia, 🎄 Boże Narodzenie, 🎁 Drugi dzień świąt, 🥂 Sylwester, 👑 Trzech Króli – członkowie klikają „Interesuje mnie” i Discord sam im przypomina.
+
+`/wydarzenie` – własne wydarzenie (np. „🎮 Turniej świąteczny 27.12 19:00” na kanale głosowym).
 
 **Losowanie rang na 7 dni** – co tydzień bot losuje, kto dostaje które świąteczne rangi, ogłasza to na kanale kalendarza i po 7 dniach sam je zdejmuje.
 `/losuj` – losowanie od razu (albo tylko jednej rangi), `/rangi` – kto ma rangę i do kiedy.
