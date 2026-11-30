@@ -21,6 +21,8 @@ Bot działa **wewnątrz Home Assistanta** – bez dodatkowego serwera, bez Docke
 | `/adwent` | wszyscy | dzisiejsze okienko kalendarza adwentowego (1–24 grudnia) |
 | `/sylwester` | wszyscy | ile zostało do Nowego Roku |
 | `/zart` | wszyscy | suchar – w grudniu świąteczny |
+| `/rangi` | wszyscy | kto ma świąteczną rangę i do kiedy |
+| `/zbuduj_swieta`, `/losuj`, `/usun_swieta` | domownicy / admin | świąteczny serwer i losowanie rang |
 | `/zapytaj` | domownicy | pytanie do asystenta HA (ten sam co w Assist – np. Claude, Gemini, OpenAI) |
 | `/dom` | domownicy | kto jest w domu, ile świateł się świeci, pogoda (widzisz tylko Ty) |
 | `/stan` | domownicy | stan encji (z podpowiedziami) |
@@ -29,6 +31,19 @@ Bot działa **wewnątrz Home Assistanta** – bez dodatkowego serwera, bez Docke
 
 **Bezpieczeństwo:** bot steruje tylko encjami **udostępnionymi asystentowi** (Ustawienia → Asystenci głosowi → Udostępnij).
 Domownikiem jest automatycznie twórca aplikacji Discord + osoby, których ID wpiszesz. Reszta serwera ma tylko święta i żarty.
+
+## Świąteczny serwer jednym kliknięciem 🎄
+`/zbuduj_swieta` urządza cały serwer:
+- kategoria **🎄 ŚWIĘTA** z kanałami 📅┃kalendarz-adwentowy (pisze tylko bot), 🎁┃prezenty-i-życzenia, 😂┃świąteczne-suchary, ⛄┃zimowe-zdjęcia, 🥂┃sylwester i głosowymi 🎶 Kolędowanie, 🍽️ Wigilia przy stole,
+- rangi **🎅 Mikołaj tygodnia, 🛡️ Moderator świąteczny, ⭐ Gwiazdka, 🧝 Elf, ☃️ Bałwanek, 🦌 Renifer** (kolorowe, wyświetlane osobno),
+- 🎄 w nazwie serwera, przypięte powitanie i dzisiejsze okienko kalendarza.
+
+**Losowanie rang na 7 dni** – co tydzień bot losuje, kto dostaje które świąteczne rangi, ogłasza to na kanale kalendarza i po 7 dniach sam je zdejmuje.
+`/losuj` – losowanie od razu (albo tylko jednej rangi), `/rangi` – kto ma rangę i do kiedy.
+Bot **nigdy nie rozdaje rang z prawdziwą władzą** (administrator, ban, kick, zarządzanie serwerem/rolami/kanałami) – „Moderator świąteczny” jest tytułem dla zabawy.
+Po świętach `/usun_swieta` sprząta kanały, rangi i przywraca nazwę serwera.
+
+> Żeby losować spośród wszystkich osób i witać nowych, włącz w Developer Portal → Bot → **Server Members Intent**. Bez tego bot losuje spośród osób, które pisały w ostatnim miesiącu.
 
 ## Święta 🎄
 - **1–24 grudnia** o wybranej godzinie bot publikuje okienko adwentowe z trikiem do Home Assistanta,

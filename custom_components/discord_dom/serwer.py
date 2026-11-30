@@ -1,0 +1,223 @@
+"""Świąteczny serwer Discord: budowa kanałów i ról, losowanie rang na 7 dni, powitania."""
+from __future__ import annotations
+
+from datetime import date
+import logging
+
+import nextcord
+
+from homeassistant.util import dt as dt_util
+
+from . import swieta as S
+from .const import STRONA
+
+_LOGGER = logging.getLogger(__name__)
+CZERWONY = 0xC0392B
+KATEGORIA = "🎄 ŚWIĘTA"
+KANALY = [
+    ("📅┃kalendarz-adwentowy", "Codziennie nowe okienko kalendarza adwentowego, losowania rang i życzenia. Tylko bot tu pisze.", True),
+    ("🎁┃prezenty-i-życzenia", "Pochwal się prezentem albo złóż życzenia 🎁", False),
+    ("😂┃świąteczne-suchary", "Najgorsze świąteczne żarty – /zart pomoże 😄", False),
+    ("⛄┃zimowe-zdjęcia", "Choinki, śnieg, pierniki – wrzucajcie zdjęcia ❄️", False),
+    ("🥂┃sylwester", "Plany na Sylwestra i odliczanie – /sylwester", False),
+]
+GLOSOWE = ["🎶 Kolędowanie", "🍽️ Wigilia przy stole"]
+ROLE = [
+    ("🎅 Mikołaj tygodnia", 0xE53935),
+    ("🛡️ Moderator świąteczny", 0x8E24AA),
+    ("⭐ Gwiazdka", 0xFDD835),
+    ("🧝 Elf", 0x43A047),
+    ("☃️ Bałwanek", 0x81D4FA),
+    ("🦌 Renifer", 0x8D6E63),
+]
+NIEBEZPIECZNE = ("administrator", "manage_guild", "manage_roles", "manage_channels", "ban_members", "kick_members", "manage_webhooks", "moderate_members")
+
+
+def bezpieczna(r: nextcord.Role) -> bool:
+    """Rangi do losowania nie mogą dawać prawdziwej władzy nad serwerem."""
+    if r.is_default() or r.managed:
+        return False
+    return not any(getattr(r.permissions, p, False) for p in NIEBEZPIECZNE)
+
+
+def okienko(d: date) -> nextcord.Embed:
+    e = nextcord.Embed(title=f"🎄 Okienko {d.day} z 24", description=S.ADWENT[d.day - 1], color=CZERWONY)
+    pola = ["🎁" if i < d.day else ("⭐" if i == d.day else "⬜") for i in range(1, 25)]
+    e.add_field(name="Kalendarz", value="".join(pola[:12]) + "\n" + "".join(pola[12:]), inline=False)
+    e.set_footer(text=("Dziś Wigilia! ⭐" if d.day == 24 else f"Do Wigilii: {S.dni(S.do_wigilii(d))}") + " · " + STRONA)
+    return e
+
+
+def _moze(bot, inter: nextcord.Interaction) -> bool:
+    perms = getattr(inter.user, "guild_permissions", None)
+    return bot.wolno(inter.user.id) or bool(perms and perms.administrator)
+
+
+async def zbuduj(bot, g: nextcord.Guild, zmien_nazwe: bool) -> list[str]:
+    log = []
+    dane = bot.serwer(g.id)
+    kat = nextcord.utils.get(g.categories, name=KATEGORIA) or await g.create_category(KATEGORIA, reason="Świąteczny serwer")
+    log.append(f"📁 {kat.name}")
+    kalendarz = None
+    for nazwa, temat, tylko_bot in KANALY:
+        ch = nextcord.utils.get(g.text_channels, name=nazwa.lower()) or nextcord.utils.get(kat.text_channels, name=nazwa)
+        if ch is None:
+            nadpisania = {}
+            if tylko_bot:
+                nadpisania = {
+                    g.default_role: nextcord.PermissionOverwrite(send_messages=False, add_reactions=True),
+                    g.me: nextcord.PermissionOverwrite(send_messages=True, embed_links=True),
+                }
+            ch = await g.create_text_channel(nazwa, category=kat, topic=temat, overwrites=nadpisania, reason="Świąteczny serwer")
+        log.append(f"#{ch.name}")
+        if tylko_bot:
+            kalendarz = ch
+    for nazwa in GLOSOWE:
+        v = nextcord.utils.get(kat.voice_channels, name=nazwa) or await g.create_voice_channel(nazwa, category=kat, reason="Świąteczny serwer")
+        log.append(f"🔊 {v.name}")
+    ids = []
+    for nazwa, kolor in ROLE:
+        r = nextcord.utils.get(g.roles, name=nazwa) or await g.create_role(
+            name=nazwa, colour=nextcord.Colour(kolor), hoist=True, mentionable=True, permissions=nextcord.Permissions.none(), reason="Świąteczne rangi"
+        )
+        ids.append(r.id)
+        log.append(f"🏷️ {r.name}")
+    dane["rangi"] = ids
+    dane["kanal"] = kalendarz.id if kalendarz else dane.get("kanal")
+    dane["kategoria"] = kat.id
+    if zmien_nazwe and not g.name.startswith("🎄"):
+        dane["stara_nazwa"] = g.name
+        try:
+            await g.edit(name=("🎄 " + g.name)[:100], reason="Świąteczny serwer")
+            log.append(f"✏️ nazwa serwera: {g.name}")
+        except nextcord.Forbidden:
+            log.append("⚠️ brak uprawnienia do zmiany nazwy serwera")
+    await bot.zapisz()
+    if kalendarz:
+        powitanie = nextcord.Embed(
+            title="🎄 Witajcie w świątecznym serwerze!",
+            color=CZERWONY,
+            description=(
+                "**Co tu się dzieje:**\n"
+                "📅 Codziennie od 1 do 24 grudnia – nowe okienko kalendarza adwentowego\n"
+                "🎲 Co 7 dni losowanie świątecznych rang: " + ", ".join(n for n, _ in ROLE) + "\n"
+                "🎁 Życzenia w polskie święta, odliczanie do Wigilii i Sylwestra\n\n"
+                "**Komendy:** `/adwent` `/swieta` `/sylwester` `/zart` `/rangi`"
+            ),
+        )
+        powitanie.set_footer(text="Bot domowy · Home Assistant")
+        msg = await kalendarz.send(embed=powitanie)
+        try:
+            await msg.pin()
+        except nextcord.HTTPException:
+            pass
+        d = dt_util.now().date()
+        if d.month == 12 and d.day <= 24:
+            await kalendarz.send(embed=okienko(d))
+    return log
+
+
+async def rozbierz(bot, g: nextcord.Guild) -> list[str]:
+    log = []
+    dane = bot.serwer(g.id)
+    await bot.wygas(g, wszystko=True)
+    kat = g.get_channel(dane.get("kategoria") or 0) or nextcord.utils.get(g.categories, name=KATEGORIA)
+    if kat:
+        for ch in list(kat.channels):
+            await ch.delete(reason="Koniec świąt")
+            log.append(f"🗑️ {ch.name}")
+        await kat.delete(reason="Koniec świąt")
+    for rid in dane.get("rangi", []):
+        r = g.get_role(int(rid))
+        if r:
+            await r.delete(reason="Koniec świąt")
+            log.append(f"🗑️ {r.name}")
+    if dane.get("stara_nazwa"):
+        try:
+            await g.edit(name=dane["stara_nazwa"], reason="Koniec świąt")
+            log.append("✏️ przywrócona nazwa serwera")
+        except nextcord.Forbidden:
+            pass
+    bot.dane["serwery"].pop(str(g.id), None)
+    await bot.zapisz()
+    return log
+
+
+def rejestruj(c: nextcord.Client, bot) -> None:
+    @c.slash_command(name="zbuduj_swieta", description="Urządź świąteczny serwer: kanały, rangi, kalendarz adwentowy (domownicy/admin)", contexts=[nextcord.InteractionContextType.guild])
+    async def zbuduj_cmd(
+        inter: nextcord.Interaction,
+        zmien_nazwe: bool = nextcord.SlashOption(description="Dodać 🎄 do nazwy serwera?", required=False, default=True),
+        losuj_teraz: bool = nextcord.SlashOption(description="Od razu wylosować rangi na 7 dni?", required=False, default=True),
+    ):
+        if not _moze(bot, inter):
+            return await inter.response.send_message("🔒 Tylko domownicy albo administrator serwera.", ephemeral=True)
+        await inter.response.defer(ephemeral=True)
+        try:
+            log = await zbuduj(bot, inter.guild, zmien_nazwe)
+            if losuj_teraz:
+                wyn = await bot.losuj(inter.guild)
+                log.append("🎲 wylosowano: " + (", ".join(wyn) if wyn else "brak osób do losowania"))
+        except nextcord.Forbidden:
+            return await inter.followup.send(
+                "⚠️ Brakuje mi uprawnień (zarządzanie kanałami, rolami, serwerem). Dodaj mnie ponownie tym linkiem:\n" + (bot.zaproszenie or ""), ephemeral=True
+            )
+        await inter.followup.send("✅ Świąteczny serwer gotowy!\n" + "\n".join(log)[:1900], ephemeral=True)
+
+    @c.slash_command(name="usun_swieta", description="Po świętach: usuń świąteczne kanały i rangi (domownicy/admin)", contexts=[nextcord.InteractionContextType.guild])
+    async def usun_cmd(
+        inter: nextcord.Interaction,
+        potwierdzam: bool = nextcord.SlashOption(description="Na pewno usunąć świąteczne kanały razem z wiadomościami?"),
+    ):
+        if not _moze(bot, inter):
+            return await inter.response.send_message("🔒 Tylko domownicy albo administrator serwera.", ephemeral=True)
+        if not potwierdzam:
+            return await inter.response.send_message("Nic nie usunąłem 🙂", ephemeral=True)
+        await inter.response.defer(ephemeral=True)
+        log = await rozbierz(bot, inter.guild)
+        try:
+            await inter.followup.send("🧹 Posprzątane po świętach:\n" + "\n".join(log)[:1900], ephemeral=True)
+        except nextcord.HTTPException:
+            pass
+
+    @c.slash_command(name="losuj", description="Wylosuj świąteczne rangi na 7 dni (domownicy/admin)", contexts=[nextcord.InteractionContextType.guild])
+    async def losuj_cmd(
+        inter: nextcord.Interaction,
+        ranga: nextcord.Role = nextcord.SlashOption(description="Tylko ta jedna ranga (puste = wszystkie świąteczne)", required=False, default=None),
+    ):
+        if not _moze(bot, inter):
+            return await inter.response.send_message("🔒 Tylko domownicy albo administrator serwera.", ephemeral=True)
+        if ranga is not None and not bezpieczna(ranga):
+            return await inter.response.send_message("🛑 Tej rangi nie losuję – daje prawdziwe uprawnienia (np. ban, zarządzanie). Losuję tylko rangi „dla zabawy”.", ephemeral=True)
+        if ranga is not None and not ranga < inter.guild.me.top_role:
+            return await inter.response.send_message("⚠️ Ta ranga jest wyżej niż moja – przesuń moją rangę wyżej w ustawieniach serwera.", ephemeral=True)
+        if ranga is None and not bot.serwer(inter.guild.id).get("rangi"):
+            return await inter.response.send_message("Najpierw `/zbuduj_swieta` albo podaj konkretną rangę.", ephemeral=True)
+        await inter.response.defer()
+        wyn = await bot.losuj(inter.guild, ranga)
+        await inter.followup.send("🎲 " + (", ".join(wyn) if wyn else "Nie mam kogo wylosować – niech ktoś coś napisze na serwerze!"))
+
+    @c.slash_command(name="rangi", description="Kto ma teraz świąteczne rangi i do kiedy", contexts=[nextcord.InteractionContextType.guild])
+    async def rangi_cmd(inter: nextcord.Interaction):
+        dane = bot.serwer(inter.guild.id)
+        linie = []
+        for n in dane.get("nagrody", []):
+            r = inter.guild.get_role(n["r"])
+            if r:
+                linie.append(f"<@{n['u']}> → **{r.name}** (do <t:{int(dt_util.parse_datetime(n['do']).timestamp())}:f>)")
+        if dane.get("losowanie"):
+            nast = int(dt_util.parse_datetime(dane["losowanie"]).timestamp()) + 7 * 86400
+            linie.append(f"\nNastępne losowanie: <t:{nast}:R>")
+        await inter.response.send_message(
+            embed=nextcord.Embed(title="🏷️ Świąteczne rangi", description="\n".join(linie) or "Jeszcze nikt nie wylosował rangi.", color=CZERWONY),
+            allowed_mentions=nextcord.AllowedMentions.none(),
+        )
+
+    @c.event
+    async def on_member_join(m: nextcord.Member):
+        kid = bot.serwer(m.guild.id).get("kanal") if str(m.guild.id) in bot.dane["serwery"] else None
+        if not kid:
+            return
+        ch = m.guild.get_channel(int(kid))
+        if ch:
+            await ch.send(f"🎄 Witaj {m.mention}! Rozgość się – kalendarz adwentowy jest tutaj, a co tydzień losujemy świąteczne rangi 🎲")

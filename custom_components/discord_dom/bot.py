@@ -2,8 +2,9 @@
 from __future__ import annotations
 
 import asyncio
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 import logging
+import random
 from typing import Any
 
 import nextcord
@@ -12,9 +13,11 @@ from homeassistant.components import conversation, persistent_notification
 from homeassistant.components.homeassistant.exposed_entities import async_should_expose
 from homeassistant.core import Context, HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from . import swieta as S
+from . import serwer as SW
 from .const import DOMAIN, STRONA, UPRAWNIENIA
 
 _LOGGER = logging.getLogger(__name__)
@@ -27,7 +30,7 @@ ON_OFF = ("light", "switch", "fan", "input_boolean", "media_player", "climate", 
 class DomBot:
     """Opakowanie klienta nextcord: komendy, rozmowa z Assist, wysyłanie wiadomości."""
 
-    def __init__(self, hass: HomeAssistant, token: str, kanal: int | None, uzytkownicy: set[int], agent_id: str | None) -> None:
+    def __init__(self, hass: HomeAssistant, token: str, kanal: int | None, uzytkownicy: set[int], agent_id: str | None, klucz: str = "bot") -> None:
         self.hass = hass
         self.token = token
         self.kanal = kanal
@@ -38,11 +41,27 @@ class DomBot:
         self.zaproszenie = None
         self._rozmowy: dict[int, str] = {}
         self._task: asyncio.Task | None = None
-        self.client = nextcord.Client(intents=nextcord.Intents.default(), activity=nextcord.Game("🏠 Pilnuję domu"))
+        self.czlonkowie = True  # intencja Server Members (do losowania rang i powitań)
+        self.store = Store(hass, 1, f"{DOMAIN}.{klucz}")
+        self.dane: dict[str, Any] = {"serwery": {}}
+        self._nowy_klient()
+
+    def _nowy_klient(self) -> None:
+        intents = nextcord.Intents.default()
+        intents.members = self.czlonkowie
+        self.client = nextcord.Client(intents=intents, activity=nextcord.Game("🏠 Pilnuję domu"))
         self._rejestruj()
+
+    def serwer(self, gid: int) -> dict:
+        return self.dane["serwery"].setdefault(str(gid), {"kanal": None, "rangi": [], "losowanie": None, "nagrody": []})
+
+    async def zapisz(self) -> None:
+        await self.store.async_save(self.dane)
 
     # ------------------------------------------------------------------ cykl życia
     async def start(self) -> None:
+        self.dane = await self.store.async_load() or {"serwery": {}}
+        self.dane.setdefault("serwery", {})
         self._task = self.hass.async_create_background_task(self._petla(), f"{DOMAIN}_bot")
 
     async def _petla(self) -> None:
@@ -51,6 +70,18 @@ class DomBot:
             try:
                 await self.client.start(self.token, reconnect=True)
                 return
+            except nextcord.PrivilegedIntentsRequired:
+                _LOGGER.warning("Włącz 'Server Members Intent' w Discord Developer Portal (Bot) – na razie losuję spośród piszących")
+                persistent_notification.async_create(
+                    self.hass,
+                    "Żeby bot mógł losować rangi spośród wszystkich osób na serwerze i witać nowych, włącz w "
+                    "[Discord Developer Portal](https://discord.com/developers/applications) → Twoja aplikacja → **Bot** → "
+                    "**Server Members Intent** i przeładuj integrację. Bez tego losuje spośród osób, które ostatnio pisały.",
+                    title="Discord – bot domowy", notification_id=f"{DOMAIN}_intencja",
+                )
+                self.czlonkowie = False
+                self._nowy_klient()
+                continue
             except nextcord.LoginFailure:
                 _LOGGER.error("Discord odrzucił token bota – sprawdź go w konfiguracji integracji")
                 return
@@ -65,8 +96,7 @@ class DomBot:
                     await self.client.close()
                 except Exception:  # noqa: BLE001
                     pass
-                self.client = nextcord.Client(intents=nextcord.Intents.default(), activity=nextcord.Game("🏠 Pilnuję domu"))
-                self._rejestruj()
+                self._nowy_klient()
 
     async def stop(self) -> None:
         try:
@@ -155,28 +185,121 @@ class DomBot:
         if self.client.is_ready():
             await self.client.change_presence(activity=nextcord.Game(txt))
 
+    def _kanaly(self) -> list[int]:
+        k = {int(v["kanal"]) for v in self.dane["serwery"].values() if v.get("kanal")}
+        if self.kanal:
+            k.add(self.kanal)
+        return list(k)
+
     async def codzienny_wpis(self) -> None:
-        """Okienko adwentowe 1–24.12, życzenia w polskie święta."""
-        if not self.kanal or not self.client.is_ready():
+        """Okienko adwentowe 1–24.12, życzenia w polskie święta, cotygodniowe losowanie rang."""
+        if not self.client.is_ready():
             return
         d = self._dzis()
-        if d.month == 12 and d.day <= 24:
-            e = nextcord.Embed(title=f"🎄 Okienko {d.day} z 24", description=S.ADWENT[d.day - 1], color=KOLOR_SW)
-            e.set_footer(text=("Dziś Wigilia! ⭐" if d.day == 24 else f"Do Wigilii: {S.dni(S.do_wigilii(d))}") + " · kalendarz: " + STRONA)
-            await self.wyslij_embed(e)
-        sw = S.swieto_dzis(d)
-        if sw and not (d.month == 12 and d.day == 24):
-            await self.wyslij_embed(nextcord.Embed(title=f"{sw[2]} {sw[1]}", description=sw[3], color=KOLOR_SW))
+        for kid in self._kanaly():
+            try:
+                if d.month == 12 and d.day <= 24:
+                    await self.wyslij_embed(SW.okienko(d), kid)
+                sw = S.swieto_dzis(d)
+                if sw and not (d.month == 12 and d.day == 24):
+                    await self.wyslij_embed(nextcord.Embed(title=f"{sw[2]} {sw[1]}", description=sw[3], color=KOLOR_SW), kid)
+            except Exception:  # noqa: BLE001
+                _LOGGER.exception("Nie mogę wysłać wpisu na kanał %s", kid)
+        for gid, dane in list(self.dane["serwery"].items()):
+            ost = dane.get("losowanie")
+            if dane.get("rangi") and (not ost or dt_util.utcnow() - dt_util.parse_datetime(ost) >= timedelta(days=7, hours=-2)):
+                g = self.client.get_guild(int(gid))
+                if g:
+                    try:
+                        await self.losuj(g)
+                    except Exception:  # noqa: BLE001
+                        _LOGGER.exception("Losowanie rang nie powiodło się")
         await self.aktualizuj_status()
 
-    async def wyslij_embed(self, e: nextcord.Embed) -> None:
-        kanal = self.client.get_channel(self.kanal) or await self.client.fetch_channel(self.kanal)
+    async def wyslij_embed(self, e: nextcord.Embed, kid: int | None = None) -> None:
+        kid = kid or self.kanal
+        kanal = self.client.get_channel(kid) or await self.client.fetch_channel(kid)
         await kanal.send(embed=e)
+
+    # ------------------------------------------------------------------ rangi na 7 dni
+    async def kandydaci(self, g: nextcord.Guild) -> list[nextcord.Member]:
+        if self.czlonkowie and g.members:
+            return [m for m in g.members if not m.bot]
+        autorzy: dict[int, nextcord.Member] = {}
+        for ch in g.text_channels:
+            if not ch.permissions_for(g.me).read_message_history:
+                continue
+            try:
+                async for msg in ch.history(limit=150, after=dt_util.utcnow() - timedelta(days=30)):
+                    if isinstance(msg.author, nextcord.Member) and not msg.author.bot:
+                        autorzy[msg.author.id] = msg.author
+            except nextcord.HTTPException:
+                continue
+        return list(autorzy.values())
+
+    async def losuj(self, g: nextcord.Guild, tylko: nextcord.Role | None = None) -> list[str]:
+        dane = self.serwer(g.id)
+        role = [tylko] if tylko else [r for r in (g.get_role(int(i)) for i in dane.get("rangi", [])) if r]
+        role = [r for r in role if SW.bezpieczna(r) and r < g.me.top_role]
+        if not role:
+            return []
+        await self.wygas(g, wszystko=tylko is None, rola=tylko)
+        ludzie = await self.kandydaci(g)
+        random.shuffle(ludzie)
+        if not ludzie:
+            return []
+        do = dt_util.utcnow() + timedelta(days=7)
+        wynik = []
+        for i, r in enumerate(role):
+            m = ludzie[i % len(ludzie)]
+            await m.add_roles(r, reason="Świąteczne losowanie rang na 7 dni")
+            dane["nagrody"].append({"u": m.id, "r": r.id, "do": do.isoformat()})
+            wynik.append(f"{m.mention} → **{r.name}**")
+        if tylko is None:
+            dane["losowanie"] = dt_util.utcnow().isoformat()
+        await self.zapisz()
+        e = nextcord.Embed(title="🎲 Losowanie rang na 7 dni!", color=KOLOR_SW, description="\n".join(wynik) + f"\n\nRangi wygasają <t:{int(do.timestamp())}:R>. Gratulacje! 🎁")
+        kid = dane.get("kanal") or self.kanal
+        if kid:
+            try:
+                await self.wyslij_embed(e, int(kid))
+            except Exception:  # noqa: BLE001
+                _LOGGER.warning("Nie mogę ogłosić losowania na kanale %s", kid)
+        return wynik
+
+    async def wygas(self, g: nextcord.Guild | None = None, wszystko: bool = False, rola: nextcord.Role | None = None) -> None:
+        """Zdejmuje rangi, którym minęło 7 dni (albo wszystkie / jedną przed nowym losowaniem)."""
+        teraz = dt_util.utcnow()
+        zmiana = False
+        for gid, dane in self.dane["serwery"].items():
+            if g and int(gid) != g.id:
+                continue
+            gg = g or self.client.get_guild(int(gid))
+            if not gg:
+                continue
+            zostaje = []
+            for n in dane.get("nagrody", []):
+                koniec = wszystko or (rola and n["r"] == rola.id) or dt_util.parse_datetime(n["do"]) <= teraz
+                if not koniec:
+                    zostaje.append(n)
+                    continue
+                zmiana = True
+                r = gg.get_role(n["r"])
+                try:
+                    m = gg.get_member(n["u"]) or await gg.fetch_member(n["u"])
+                    if r and m and r in m.roles:
+                        await m.remove_roles(r, reason="Minęło 7 dni")
+                except nextcord.HTTPException:
+                    pass
+            dane["nagrody"] = zostaje
+        if zmiana:
+            await self.zapisz()
 
     # ------------------------------------------------------------------ zdarzenia i komendy
     def _rejestruj(self) -> None:
         c = self.client
         bot = self
+        SW.rejestruj(c, bot)
 
         @c.event
         async def on_ready():
@@ -238,10 +361,12 @@ class DomBot:
         @c.slash_command(name="pomoc", description="Co potrafi bot domowy")
         async def pomoc(inter: nextcord.Interaction):
             e = nextcord.Embed(title="🏠 Bot domowy", color=KOLOR, description=(
-                "**Dla wszystkich**\n`/swieta` – odliczanie do Wigilii i najbliższe święta\n`/adwent` – dzisiejsze okienko kalendarza\n"
+                "**Dla wszystkich**\n`/rangi` – świąteczne rangi\n`/swieta` – odliczanie do Wigilii i najbliższe święta\n`/adwent` – dzisiejsze okienko kalendarza\n"
                 "`/sylwester` – ile do Nowego Roku\n`/zart` – suchar (w grudniu świąteczny)\n\n"
                 "**Dla domowników**\n`/zapytaj` – pytanie do asystenta Home Assistanta (AI)\n`/dom` – podsumowanie domu\n"
-                "`/stan` – stan encji\n`/wlacz`, `/wylacz` – sterowanie\nOznacz mnie `@` albo napisz prywatnie, żeby pogadać."))
+                "`/stan` – stan encji\n`/wlacz`, `/wylacz` – sterowanie\nOznacz mnie `@` albo napisz prywatnie, żeby pogadać.\n\n"
+                "**Świąteczny serwer** (domownicy / admin)\n`/zbuduj_swieta` – kanały, rangi i kalendarz adwentowy jednym kliknięciem\n"
+                "`/losuj` – losowanie świątecznych rang na 7 dni (co tydzień też samo)\n`/rangi` – kto ma rangę i do kiedy\n`/usun_swieta` – sprzątanie po świętach"))
             e.set_footer(text="Home Assistant · " + STRONA)
             await inter.response.send_message(embed=e)
 

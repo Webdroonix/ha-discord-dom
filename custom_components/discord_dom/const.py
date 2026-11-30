@@ -7,6 +7,7 @@ CONF_GODZINA = "godzina_powiadomien"
 CONF_SWIETA = "swieta_na_kanale"
 CONF_AGENT = "agent_id"
 DOMYSLNA_GODZINA = "08:00"
-# View Channel + Send Messages + Embed Links + Read History + Use Application Commands
-UPRAWNIENIA = 1024 + 2048 + 16384 + 65536 + 2147483648
+# Widok kanałów, wysyłanie, linki, historia, komendy, reakcje, pliki, przypinanie
+# + zarządzanie kanałami, serwerem i rolami (budowa świątecznego serwera, rangi na 7 dni)
+UPRAWNIENIA = 1024 + 2048 + 16384 + 65536 + 2147483648 + 64 + 32768 + 8192 + 16 + 32 + 268435456
 STRONA = "https://webdroonix.github.io/ha-niezbednik/"

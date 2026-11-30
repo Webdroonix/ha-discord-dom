@@ -61,6 +61,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         int(kanal) if str(kanal or "").strip().isdigit() else None,
         _ids(_opcja(entry, CONF_UZYTKOWNICY, "")),
         _opcja(entry, CONF_AGENT) or None,
+        entry.entry_id,
     )
     entry.runtime_data = bot
     await bot.start()
@@ -83,8 +84,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     async def status(_now) -> None:
         try:
             await bot.aktualizuj_status()
+            await bot.wygas()
         except Exception:  # noqa: BLE001
-            pass
+            _LOGGER.debug("Godzinna obsługa bota nie powiodła się", exc_info=True)
 
     entry.async_on_unload(async_track_time_change(hass, status, minute=0, second=5))
     entry.async_on_unload(entry.add_update_listener(_przeladuj))
