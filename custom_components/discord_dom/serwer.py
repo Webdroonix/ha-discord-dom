@@ -20,6 +20,7 @@ KANALY = [
     ("😂┃świąteczne-suchary", "Najgorsze świąteczne żarty – /zart pomoże 😄", False),
     ("⛄┃zimowe-zdjęcia", "Choinki, śnieg, pierniki – wrzucajcie zdjęcia ❄️", False),
     ("🥂┃sylwester", "Plany na Sylwestra i odliczanie – /sylwester", False),
+    ("❄️┃zabawy", "Quiz dnia, śnieżki, wspólna choinka i Mikołajki – /quiz /sniezka /bombka /mikolajki", False),
 ]
 GLOSOWE = ["🎶 Kolędowanie", "🍽️ Wigilia przy stole"]
 ROLE = [
@@ -149,7 +150,8 @@ async def zbuduj(bot, g: nextcord.Guild, zmien_nazwe: bool, wydarzenia: bool = T
                 "🎲 Co 7 dni losowanie świątecznych rang: " + ", ".join(n for n, _ in ROLE) + "\n"
                 "🎁 Życzenia w polskie święta, odliczanie do Wigilii i Sylwestra\n"
                 "📆 Wydarzenia: Mikołajki, Wieczór kolęd, Wigilia, Boże Narodzenie, Sylwester, Trzech Króli – kliknij „Interesuje mnie”\n\n"
-                "**Komendy:** `/adwent` `/swieta` `/sylwester` `/zart` `/rangi`"
+                "🧠 Codziennie quiz na ❄️┃zabawy, śnieżki, wspólna choinka i Mikołajki z losowaniem prezentów\n\n"
+                "**Komendy:** `/adwent` `/swieta` `/sylwester` `/zart` `/rangi` `/quiz` `/sniezka` `/bombka` `/choinka` `/mikolajki` `/ranking`"
             ),
         )
         powitanie.set_footer(text="Bot domowy · Home Assistant")

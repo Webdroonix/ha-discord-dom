@@ -48,6 +48,18 @@ Po świętach `/usun_swieta` sprząta kanały, rangi i przywraca nazwę serwera.
 
 > Żeby losować spośród wszystkich osób i witać nowych, włącz w Developer Portal → Bot → **Server Members Intent**. Bez tego bot losuje spośród osób, które pisały w ostatnim miesiącu.
 
+## Zabawy 🎮
+
+| Komenda | Co robi |
+|---|---|
+| `/quiz` | Świąteczne pytanie z 4 przyciskami – pierwsza dobra odpowiedź **+3 pkt**, kolejne **+1**. W grudniu quiz dnia sam pojawia się na kanale ❄️┃zabawy |
+| `/sniezka @osoba` | Rzut śnieżką – trafienie **+1 pkt** (co 20 s) |
+| `/bombka` · `/choinka` | Wspólna choinka serwera – jedna bombka z życzeniem dziennie (**+1 pkt**) |
+| `/mikolajki start` | Zapisy na losowanie prezentów (Secret Santa) z przyciskiem 🎁 Dołączam, budżet i termin |
+| `/mikolajki losuj` | Losowanie par – każdy dostaje prywatną wiadomość, nikt nie losuje siebie |
+| `/mikolajki moj` · `/mikolajki zyczenia` | Komu kupujesz prezent · Twoja lista życzeń dla Mikołaja |
+| `/ranking` · `/ranking_reset` | Tabela punktów · zerowanie (domownicy/admin) |
+
 ## Święta 🎄
 - **1–24 grudnia** o wybranej godzinie bot publikuje okienko adwentowe z trikiem do Home Assistanta,
 - w **polskie święta** (Mikołajki, Wigilia, Boże Narodzenie, Sylwester, Nowy Rok, Trzech Króli, Wielkanoc, Tłusty Czwartek, 11 listopada…) – życzenia,
@@ -84,6 +96,9 @@ entities with `/wlacz` / `/wylacz` (on/off) and `/stan` (state), get `/dom` (hom
 with `discord_dom.wyslij`, plus Polish holiday fun: a daily advent calendar post (1–24 Dec), Christmas Eve and New Year
 countdowns, holiday wishes and jokes. Only entities exposed to Assist can be controlled; only the Discord app owner and
 listed user IDs count as household members. Commands are in Polish.
+
+### Games (v0.4)
+`/quiz` (Christmas trivia with buttons, daily quiz in December), `/sniezka` (snowball fight), `/bombka` + `/choinka` (shared server Christmas tree), `/mikolajki` (Secret Santa: sign-up button, draw via DM, wish lists), `/ranking` (points leaderboard).
 
 ## Licencja / License
 MIT

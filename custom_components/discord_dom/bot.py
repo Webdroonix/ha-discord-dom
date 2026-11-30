@@ -18,6 +18,7 @@ from homeassistant.util import dt as dt_util
 
 from . import swieta as S
 from . import serwer as SW
+from . import zabawy as ZB
 from .const import DOMAIN, STRONA, UPRAWNIENIA
 
 _LOGGER = logging.getLogger(__name__)
@@ -214,6 +215,11 @@ class DomBot:
                         await self.losuj(g)
                     except Exception:  # noqa: BLE001
                         _LOGGER.exception("Losowanie rang nie powiodło się")
+        if S.sezon(d):
+            try:
+                await ZB.quiz_dnia(self)
+            except Exception:  # noqa: BLE001
+                _LOGGER.exception("Quiz dnia nie powiódł się")
         await self.aktualizuj_status()
 
     async def wyslij_embed(self, e: nextcord.Embed, kid: int | None = None) -> None:
@@ -300,6 +306,7 @@ class DomBot:
         c = self.client
         bot = self
         SW.rejestruj(c, bot)
+        ZB.rejestruj(c, bot)
 
         @c.event
         async def on_ready():
@@ -363,6 +370,8 @@ class DomBot:
             e = nextcord.Embed(title="🏠 Bot domowy", color=KOLOR, description=(
                 "**Dla wszystkich**\n`/rangi` – świąteczne rangi\n`/swieta` – odliczanie do Wigilii i najbliższe święta\n`/adwent` – dzisiejsze okienko kalendarza\n"
                 "`/sylwester` – ile do Nowego Roku\n`/zart` – suchar (w grudniu świąteczny)\n\n"
+                "**Zabawy** 🎮\n`/quiz` – świąteczny quiz z punktami\n`/sniezka` – rzuć śnieżką w kogoś\n`/bombka`, `/choinka` – wspólna choinka serwera\n"
+                "`/mikolajki start` · `losuj` · `moj` · `zyczenia` – losowanie prezentów\n`/ranking` – kto prowadzi\n\n"
                 "**Dla domowników**\n`/zapytaj` – pytanie do asystenta Home Assistanta (AI)\n`/dom` – podsumowanie domu\n"
                 "`/stan` – stan encji\n`/wlacz`, `/wylacz` – sterowanie\nOznacz mnie `@` albo napisz prywatnie, żeby pogadać.\n\n"
                 "**Świąteczny serwer** (domownicy / admin)\n`/zbuduj_swieta` – kanały, rangi i kalendarz adwentowy jednym kliknięciem\n"
