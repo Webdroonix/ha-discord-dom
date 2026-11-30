@@ -355,6 +355,10 @@ class DomBot:
             bot._ustaw(True)
             await bot.aktualizuj_status()
             try:
+                await LC.aktualizuj_kanaly(bot)
+            except Exception:  # noqa: BLE001
+                _LOGGER.debug("Licznik", exc_info=True)
+            try:
                 await bot.ustaw_awatar()
             except Exception:  # noqa: BLE001
                 _LOGGER.debug("Awatar", exc_info=True)

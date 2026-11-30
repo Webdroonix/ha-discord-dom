@@ -13,6 +13,7 @@ from .const import STRONA
 _LOGGER = logging.getLogger(__name__)
 ZLOTY = 0xF4B400
 KANAL_PREFIX = "⏳"
+START = "🎄 Start świąt"
 
 
 def _wydarzenia_wbudowane(teraz: datetime) -> list[tuple[datetime, datetime, str, str]]:
@@ -27,6 +28,13 @@ def _wydarzenia_wbudowane(teraz: datetime) -> list[tuple[datetime, datetime, str
             if koniec > teraz:
                 out.append((start, koniec, nazwa, opis))
                 break
+    # Start świąt: 1 grudnia 00:00 – kalendarz adwentowy, świąteczna strona, śnieg w HA
+    for rok in (teraz.year, teraz.year + 1):
+        start = datetime(rok, 12, 1, 0, 0, tzinfo=teraz.tzinfo)
+        if start + timedelta(hours=1) > teraz:
+            out.append((start, start + timedelta(hours=1), START,
+                        "Otwiera się kalendarz adwentowy, strona Niezbędnik zmienia się w świąteczną, pada śnieg na dashboardach i rusza quiz dnia 🎄"))
+            break
     return sorted(out)
 
 
@@ -72,7 +80,8 @@ def embed_odliczania(g: nextcord.Guild | None) -> nextcord.Embed:
     if not evs:
         e.description = "Brak nadchodzących wydarzeń."
         return e
-    gl = next((x for x in evs if "Wigilia" in x["nazwa"] and x["start"] > teraz), None) or evs[0]
+    gl = (next((x for x in evs if x["nazwa"] == START and x["start"] > teraz and (x["start"] - teraz).days < 40), None)
+          or next((x for x in evs if "Wigilia" in x["nazwa"] and x["start"] > teraz), None) or evs[0])
     ts = int(gl["start"].timestamp())
     if gl["start"] <= teraz:
         opis = f"## {gl['nazwa']} – trwa teraz! 🎉\n{gl['opis']}"
@@ -80,7 +89,7 @@ def embed_odliczania(g: nextcord.Guild | None) -> nextcord.Embed:
         s = int((gl["start"] - teraz).total_seconds())
         opis = (f"## {gl['nazwa']}\n**{_ile(s)}** · start <t:{ts}:R>\n📅 <t:{ts}:F>\n\n{gl['opis']}")
         od = gl["start"].replace(month=12, day=1, hour=0) if gl["start"].month == 12 else gl["start"] - timedelta(days=24)
-        if teraz >= od:
+        if teraz >= od and gl["nazwa"] != START:
             opis += f"\n\n{_pasek(teraz, gl['start'], od)}"
     if gl["url"]:
         opis += f"\n[➡️ Kliknij „Interesuje mnie”]({gl['url']})" + (f" · zapisanych: **{gl['chetni']}**" if gl["chetni"] else "")
@@ -101,31 +110,64 @@ def nazwa_kanalu(teraz: datetime | None = None) -> str:
     trwa = next((x for x in evs if x["start"] <= teraz), None)
     if trwa:
         return f"{trwa['nazwa']} – trwa! 🎉"[:100]
-    gl = next((x for x in evs if "Wigilia" in x["nazwa"]), None)
+    gl = next((x for x in evs if x["nazwa"] == START and (x["start"] - teraz).days < 40), None) or next((x for x in evs if "Wigilia" in x["nazwa"]), None)
     if gl is None or (gl["start"] - teraz).days > 40:
         gl = evs[0]
     nazwa = gl["nazwa"].split(" ", 1)[-1]
     dni = (gl["start"].date() - teraz.date()).days
-    if dni >= 2:
+    sek = int((gl["start"] - teraz).total_seconds())
+    if sek < 86400:
+        ile = f"za {max(1, -(-sek // 3600))} h"
+    elif dni >= 2:
         ile = f"za {dni} dni"
-    elif dni == 1:
-        ile = "– jutro!"
     else:
-        ile = f"za {max(1, -(-int((gl['start'] - teraz).total_seconds()) // 3600))} h"
+        ile = "– jutro!"
     return f"{KANAL_PREFIX} {nazwa} {ile}"[:100]
+
+
+async def oglos_start(bot) -> None:
+    """1 grudnia o 00:00 – ogłoszenie na kanałach bota (raz w roku)."""
+    teraz = dt_util.now()
+    if not (teraz.month == 12 and teraz.day == 1 and teraz.hour == 0) or bot.dane.get("start_swiat") == teraz.year:
+        return
+    bot.dane["start_swiat"] = teraz.year
+    await bot.zapisz()
+    e = nextcord.Embed(title="🎄 Startujemy! Święta oficjalnie otwarte", color=0xC0392B, description=(
+        "Właśnie wybiła północ 1 grudnia:\n"
+        "📅 otwiera się **kalendarz adwentowy** – pierwsze okienko o 8:00 i komendą `/adwent`\n"
+        f"🌐 strona **[Niezbędnik]({STRONA})** jest już świąteczna – śnieg, okienka i licznik do Wigilii\n"
+        "🧠 codziennie **quiz dnia**, a do tego `/sniezka`, `/bombka`, `/mikolajki`\n\n"
+        "⏳ Teraz odliczamy do Wigilii – `/odliczanie`"))
+    for kid in bot._kanaly():
+        try:
+            await bot.wyslij_embed(e, kid)
+        except Exception:  # noqa: BLE001
+            _LOGGER.debug("Ogłoszenie startu na %s", kid, exc_info=True)
 
 
 async def aktualizuj_kanaly(bot) -> None:
     """Co godzinę: zmień nazwy kanałów-liczników (tylko gdy tekst się zmienił)."""
     if not bot.client.is_ready():
         return
+    try:
+        await oglos_start(bot)
+    except Exception:  # noqa: BLE001
+        _LOGGER.debug("Ogłoszenie startu", exc_info=True)
     nowa = nazwa_kanalu()
     for gid, dane in list(bot.dane["serwery"].items()):
-        kid = dane.get("licznik")
-        if not kid:
+        g = bot.client.get_guild(int(gid))
+        if g is None:
             continue
-        ch = bot.client.get_channel(int(kid))
+        ch = g.get_channel(int(dane.get("licznik") or 0))
         if ch is None:
+            # serwer świąteczny (/zbuduj_swieta) bez licznika → utwórz sam, chyba że ktoś go wyłączył
+            if dane.get("kategoria") and not dane.get("licznik_wyl"):
+                dane.pop("licznik", None)
+                try:
+                    await utworz_kanal(bot, g)
+                    _LOGGER.info("Utworzono kanał-licznik na serwerze %s", g.name)
+                except nextcord.HTTPException:
+                    _LOGGER.debug("Nie mogę utworzyć licznika na %s", gid, exc_info=True)
             continue
         if ch.name != nowa:
             try:
@@ -166,6 +208,7 @@ def rejestruj(c: nextcord.Client, bot) -> None:
         if not _moze(bot, inter):
             return await inter.response.send_message("🔒 Tylko domownicy albo administrator serwera.", ephemeral=True)
         dane = bot.serwer(inter.guild.id)
+        dane["licznik_wyl"] = not wlacz
         if not wlacz:
             ch = inter.guild.get_channel(int(dane.pop("licznik", 0) or 0))
             await bot.zapisz()
@@ -175,6 +218,7 @@ def rejestruj(c: nextcord.Client, bot) -> None:
                 except nextcord.HTTPException:
                     pass
             return await inter.response.send_message("🗑️ Kanał-licznik usunięty.", ephemeral=True)
+        await bot.zapisz()
         try:
             ch = await utworz_kanal(bot, inter.guild)
         except nextcord.Forbidden:
