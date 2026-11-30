@@ -1,0 +1,20 @@
+wyslij:
+  fields:
+    wiadomosc:
+      required: true
+      example: "Pranie skończone! 👕"
+      selector:
+        text:
+          multiline: true
+    tytul:
+      example: "Pralnia"
+      selector:
+        text:
+    kanal_id:
+      example: "123456789012345678"
+      selector:
+        text:
+    uzytkownik_id:
+      example: "123456789012345678"
+      selector:
+        text:

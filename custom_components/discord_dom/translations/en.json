@@ -1,0 +1,74 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Discord bot for Home Assistant",
+        "description": "1. Go to discord.com/developers/applications → **New Application**.\n2. **Bot** tab → **Reset Token** → copy the token and paste it below.\n3. After saving you get a notification with a link to add the bot to your server.\n\nThe Discord application owner is automatically a household member (can control the home).",
+        "data": {
+          "token": "Bot token",
+          "kanal_id": "Channel ID for notifications and holidays",
+          "uzytkownicy": "Extra household members (Discord user IDs, comma separated)",
+          "swieta_na_kanale": "Daily advent door and Polish holiday wishes",
+          "godzina_powiadomien": "Daily post time",
+          "agent_id": "Conversation agent (empty = same as Assist)"
+        },
+        "data_description": {
+          "kanal_id": "In Discord: Settings → Advanced → Developer Mode, then right-click a channel → Copy ID.",
+          "uzytkownicy": "Only household members can ask the AI, control devices and see the home status."
+        }
+      }
+    },
+    "error": {
+      "zly_token": "Discord rejected the token.",
+      "brak_polaczenia": "Cannot connect to Discord."
+    },
+    "abort": {
+      "already_configured": "This bot is already added."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Bot settings",
+        "data": {
+          "kanal_id": "Channel ID for notifications and holidays",
+          "uzytkownicy": "Extra household members (Discord user IDs, comma separated)",
+          "swieta_na_kanale": "Daily advent door and Polish holiday wishes",
+          "godzina_powiadomien": "Daily post time",
+          "agent_id": "Conversation agent (empty = same as Assist)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "polaczenie": {
+        "name": "Discord connection"
+      }
+    }
+  },
+  "services": {
+    "wyslij": {
+      "name": "Send to Discord",
+      "description": "Sends a message to a channel (default from settings) or privately to a user.",
+      "fields": {
+        "wiadomosc": {
+          "name": "Message",
+          "description": "Message text."
+        },
+        "tytul": {
+          "name": "Title",
+          "description": "If set, sends a card with a title."
+        },
+        "kanal_id": {
+          "name": "Channel ID",
+          "description": "A channel other than the default."
+        },
+        "uzytkownik_id": {
+          "name": "User ID",
+          "description": "Send privately to this user."
+        }
+      }
+    }
+  }
+}

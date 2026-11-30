@@ -1,0 +1,74 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Bot Discord dla Home Assistanta",
+        "description": "1. Wejdź na discord.com/developers/applications → **New Application** (nazwa np. „Dom”).\n2. Zakładka **Bot** → **Reset Token** → skopiuj token i wklej poniżej.\n3. Po zapisaniu dostaniesz powiadomienie z linkiem, który doda bota do Twojego serwera.\n\nTwórca aplikacji Discord jest automatycznie domownikiem (może sterować domem).",
+        "data": {
+          "token": "Token bota",
+          "kanal_id": "ID kanału na powiadomienia i święta",
+          "uzytkownicy": "Dodatkowi domownicy (ID użytkowników Discord, po przecinku)",
+          "swieta_na_kanale": "Codzienne okienko adwentowe i życzenia w polskie święta",
+          "godzina_powiadomien": "Godzina codziennego wpisu",
+          "agent_id": "Asystent do rozmów (puste = jak w Assist)"
+        },
+        "data_description": {
+          "kanal_id": "W Discordzie: Ustawienia → Zaawansowane → Tryb dewelopera, potem prawy klik na kanał → Kopiuj ID.",
+          "uzytkownicy": "Tylko domownicy mogą pytać AI, sterować i widzieć stan domu. Reszta serwera ma święta i żarty."
+        }
+      }
+    },
+    "error": {
+      "zly_token": "Discord odrzucił token. Skopiuj go jeszcze raz (Reset Token).",
+      "brak_polaczenia": "Nie mogę połączyć się z Discordem."
+    },
+    "abort": {
+      "already_configured": "Ten bot jest już dodany."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Ustawienia bota",
+        "data": {
+          "kanal_id": "ID kanału na powiadomienia i święta",
+          "uzytkownicy": "Dodatkowi domownicy (ID użytkowników Discord, po przecinku)",
+          "swieta_na_kanale": "Codzienne okienko adwentowe i życzenia w polskie święta",
+          "godzina_powiadomien": "Godzina codziennego wpisu",
+          "agent_id": "Asystent do rozmów (puste = jak w Assist)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "polaczenie": {
+        "name": "Połączenie z Discordem"
+      }
+    }
+  },
+  "services": {
+    "wyslij": {
+      "name": "Wyślij na Discord",
+      "description": "Wysyła wiadomość na kanał (domyślnie kanał z ustawień) albo prywatnie do użytkownika.",
+      "fields": {
+        "wiadomosc": {
+          "name": "Wiadomość",
+          "description": "Treść wiadomości."
+        },
+        "tytul": {
+          "name": "Tytuł",
+          "description": "Jeśli podany, wiadomość będzie ładną kartą z tytułem."
+        },
+        "kanal_id": {
+          "name": "ID kanału",
+          "description": "Inny kanał niż domyślny."
+        },
+        "uzytkownik_id": {
+          "name": "ID użytkownika",
+          "description": "Wyślij prywatnie do tej osoby."
+        }
+      }
+    }
+  }
+}

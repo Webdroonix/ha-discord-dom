@@ -1,0 +1,71 @@
+<img src="images/icon.png" width="96" align="right" alt="ikona">
+
+# 🏠 Discord – bot domowy (Home Assistant)
+
+[![HACS](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz) [![Release](https://img.shields.io/github/v/release/Webdroonix/ha-discord-dom)](https://github.com/Webdroonix/ha-discord-dom/releases) [![Validate](https://github.com/Webdroonix/ha-discord-dom/actions/workflows/validate.yml/badge.svg)](https://github.com/Webdroonix/ha-discord-dom/actions/workflows/validate.yml) ![License](https://img.shields.io/github/license/Webdroonix/ha-discord-dom)
+
+[![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Webdroonix&repository=ha-discord-dom&category=integration)
+
+Twój dom na Discordzie: **pogadaj z asystentem Home Assistanta (AI)**, włącz światło komendą `/wlacz`,
+dostawaj powiadomienia z automatyzacji, a w grudniu – **codzienne okienko kalendarza adwentowego**,
+odliczanie do Wigilii i Sylwestra oraz życzenia w polskie święta.
+
+Bot działa **wewnątrz Home Assistanta** – bez dodatkowego serwera, bez Dockera. Tylko token bota.
+
+## Komendy
+
+| Komenda | Kto | Co robi |
+|---|---|---|
+| `/pomoc` | wszyscy | lista komend |
+| `/swieta` | wszyscy | odliczanie do Wigilii, dzisiejsze święto, 6 najbliższych polskich świąt |
+| `/adwent` | wszyscy | dzisiejsze okienko kalendarza adwentowego (1–24 grudnia) |
+| `/sylwester` | wszyscy | ile zostało do Nowego Roku |
+| `/zart` | wszyscy | suchar – w grudniu świąteczny |
+| `/zapytaj` | domownicy | pytanie do asystenta HA (ten sam co w Assist – np. Claude, Gemini, OpenAI) |
+| `/dom` | domownicy | kto jest w domu, ile świateł się świeci, pogoda (widzisz tylko Ty) |
+| `/stan` | domownicy | stan encji (z podpowiedziami) |
+| `/wlacz`, `/wylacz` | domownicy | światła, gniazdka, sceny, skrypty, odkurzacz… |
+| `@bot …` / wiadomość prywatna | domownicy | zwykła rozmowa z asystentem, pamięta kontekst |
+
+**Bezpieczeństwo:** bot steruje tylko encjami **udostępnionymi asystentowi** (Ustawienia → Asystenci głosowi → Udostępnij).
+Domownikiem jest automatycznie twórca aplikacji Discord + osoby, których ID wpiszesz. Reszta serwera ma tylko święta i żarty.
+
+## Święta 🎄
+- **1–24 grudnia** o wybranej godzinie bot publikuje okienko adwentowe z trikiem do Home Assistanta,
+- w **polskie święta** (Mikołajki, Wigilia, Boże Narodzenie, Sylwester, Nowy Rok, Trzech Króli, Wielkanoc, Tłusty Czwartek, 11 listopada…) – życzenia,
+- **status bota** pokazuje „🎄 Do Wigilii: 24 dni”, w święta „Wesołych Świąt!”, w Sylwestra „🥂 Sylwester!”.
+
+Daty ruchome (Wielkanoc, Boże Ciało…) liczone są offline.
+
+## Powiadomienia z Home Assistanta
+```yaml
+action: discord_dom.wyslij
+data:
+  tytul: "👕 Pralnia"
+  wiadomosc: "Pranie skończone – czas wywiesić!"
+  # kanal_id: "123…"      # inny kanał niż domyślny
+  # uzytkownik_id: "123…" # prywatnie do osoby
+```
+Każda wiadomość do bota wywołuje też zdarzenie `discord_dom_wiadomosc` (użytkownik, kanał, treść, czy domownik) – możesz na nie reagować automatyzacją.
+
+## Instalacja
+1. HACS → ⋮ → *Własne repozytoria* → `https://github.com/Webdroonix/ha-discord-dom` (Integracja) → zainstaluj → restart HA.
+2. [discord.com/developers/applications](https://discord.com/developers/applications) → **New Application** → zakładka **Bot** → **Reset Token** → skopiuj.
+3. Ustawienia → Urządzenia i usługi → **Dodaj integrację** → *Discord – bot domowy* → wklej token.
+4. Dostaniesz powiadomienie z linkiem **„Dodaj go do swojego serwera”** – kliknij i wybierz serwer.
+5. Opcjonalnie: ID kanału na powiadomienia (Discord → Ustawienia → Zaawansowane → Tryb dewelopera → prawy klik na kanał → Kopiuj ID).
+
+Komendy pojawiają się po kilku minutach od pierwszego uruchomienia.
+
+---
+
+## English
+
+A Discord bot that runs **inside Home Assistant** (no extra server): chat with your Assist agent (AI), control exposed
+entities with `/wlacz` / `/wylacz` (on/off) and `/stan` (state), get `/dom` (home summary), send messages from automations
+with `discord_dom.wyslij`, plus Polish holiday fun: a daily advent calendar post (1–24 Dec), Christmas Eve and New Year
+countdowns, holiday wishes and jokes. Only entities exposed to Assist can be controlled; only the Discord app owner and
+listed user IDs count as household members. Commands are in Polish.
+
+## Licencja / License
+MIT

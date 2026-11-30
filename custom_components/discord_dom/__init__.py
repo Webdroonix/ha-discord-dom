@@ -1,0 +1,102 @@
+"""Discord – bot domowy: bot Discord dla Home Assistanta (rozmowa z Assist, sterowanie, święta)."""
+from __future__ import annotations
+
+import logging
+
+import voluptuous as vol
+
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import Platform
+from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.event import async_track_time_change
+
+from .bot import DomBot
+from .const import CONF_AGENT, CONF_GODZINA, CONF_KANAL, CONF_SWIETA, CONF_TOKEN, CONF_UZYTKOWNICY, DOMAIN, DOMYSLNA_GODZINA
+
+_LOGGER = logging.getLogger(__name__)
+PLATFORMS = [Platform.BINARY_SENSOR]
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
+SCHEMAT_WYSLIJ = vol.Schema({
+    vol.Required("wiadomosc"): cv.string,
+    vol.Optional("tytul"): cv.string,
+    vol.Optional("kanal_id"): vol.Coerce(int),
+    vol.Optional("uzytkownik_id"): vol.Coerce(int),
+})
+
+
+def _ids(txt) -> set[int]:
+    out = set()
+    for cz in str(txt or "").replace(";", ",").replace(" ", ",").split(","):
+        if cz.strip().isdigit():
+            out.add(int(cz.strip()))
+    return out
+
+
+def _opcja(entry: ConfigEntry, klucz, domyslna=None):
+    return entry.options.get(klucz, entry.data.get(klucz, domyslna))
+
+
+async def async_setup(hass: HomeAssistant, config) -> bool:
+    async def wyslij(call: ServiceCall) -> None:
+        boty = [e.runtime_data for e in hass.config_entries.async_loaded_entries(DOMAIN)]
+        if not boty:
+            raise HomeAssistantError("Bot Discord nie jest skonfigurowany")
+        try:
+            await boty[0].wyslij(call.data["wiadomosc"], call.data.get("kanal_id"), call.data.get("uzytkownik_id"), call.data.get("tytul"))
+        except Exception as err:
+            raise HomeAssistantError(f"Nie udało się wysłać na Discord: {err}") from err
+
+    hass.services.async_register(DOMAIN, "wyslij", wyslij, schema=SCHEMAT_WYSLIJ)
+    return True
+
+
+async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    kanal = _opcja(entry, CONF_KANAL)
+    bot = DomBot(
+        hass,
+        entry.data[CONF_TOKEN],
+        int(kanal) if str(kanal or "").strip().isdigit() else None,
+        _ids(_opcja(entry, CONF_UZYTKOWNICY, "")),
+        _opcja(entry, CONF_AGENT) or None,
+    )
+    entry.runtime_data = bot
+    await bot.start()
+
+    if _opcja(entry, CONF_SWIETA, True):
+        godz = str(_opcja(entry, CONF_GODZINA, DOMYSLNA_GODZINA) or DOMYSLNA_GODZINA)
+        try:
+            h, m = (int(x) for x in godz.split(":")[:2])
+        except ValueError:
+            h, m = 8, 0
+
+        async def codziennie(_now) -> None:
+            try:
+                await bot.codzienny_wpis()
+            except Exception:  # noqa: BLE001
+                _LOGGER.exception("Nie udało się wysłać codziennego wpisu na Discord")
+
+        entry.async_on_unload(async_track_time_change(hass, codziennie, hour=h, minute=m, second=0))
+
+    async def status(_now) -> None:
+        try:
+            await bot.aktualizuj_status()
+        except Exception:  # noqa: BLE001
+            pass
+
+    entry.async_on_unload(async_track_time_change(hass, status, minute=0, second=5))
+    entry.async_on_unload(entry.add_update_listener(_przeladuj))
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    return True
+
+
+async def _przeladuj(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    await hass.config_entries.async_reload(entry.entry_id)
+
+
+async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    await entry.runtime_data.stop()
+    return ok
