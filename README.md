@@ -60,6 +60,11 @@ Po świętach `/usun_swieta` sprząta kanały, rangi i przywraca nazwę serwera.
 | `/mikolajki moj` · `/mikolajki zyczenia` | Komu kupujesz prezent · Twoja lista życzeń dla Mikołaja |
 | `/ranking` · `/ranking_reset` | Tabela punktów · zerowanie (domownicy/admin) |
 
+## Awatar 🖼️
+Bot sam ustawia sobie awatar: **świąteczny** od 1 grudnia do 6 stycznia, a **domowy** przez resztę roku. Jeśli ustawisz własny awatar w Discord Developer Portal, bot go nie ruszy.
+
+<img src="custom_components/discord_dom/awatary/dom.png" width="96"> <img src="custom_components/discord_dom/awatary/swieta.png" width="96">
+
 ## Święta 🎄
 - **1–24 grudnia** o wybranej godzinie bot publikuje okienko adwentowe z trikiem do Home Assistanta,
 - w **polskie święta** (Mikołajki, Wigilia, Boże Narodzenie, Sylwester, Nowy Rok, Trzech Króli, Wielkanoc, Tłusty Czwartek, 11 listopada…) – życzenia,

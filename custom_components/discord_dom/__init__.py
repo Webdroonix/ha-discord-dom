@@ -85,6 +85,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         try:
             await bot.aktualizuj_status()
             await bot.wygas()
+            await bot.ustaw_awatar()
         except Exception:  # noqa: BLE001
             _LOGGER.debug("Godzinna obsługa bota nie powiodła się", exc_info=True)
 

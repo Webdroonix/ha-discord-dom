@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 from datetime import date, datetime, timedelta
 import logging
+from pathlib import Path
 import random
 from typing import Any
 
@@ -172,6 +173,28 @@ class DomBot:
         else:
             await cel.send(tresc[:2000])
 
+    async def ustaw_awatar(self) -> None:
+        """Świąteczny awatar 1.12–6.01, domowy przez resztę roku. Własnego awatara z portalu nie rusza."""
+        u = self.client.user
+        if u is None or not self.client.is_ready():
+            return
+        chce = "swieta" if S.sezon(self._dzis()) else "dom"
+        if self.dane.get("awatar") == chce:
+            return
+        if u.avatar is not None and self.dane.get("awatar_hash") != u.avatar.key:
+            return
+        plik = Path(__file__).parent / "awatary" / f"{chce}.png"
+        dane = await self.hass.async_add_executor_job(plik.read_bytes)
+        try:
+            await u.edit(avatar=dane)
+        except nextcord.HTTPException as err:
+            _LOGGER.debug("Nie udało się zmienić awatara: %s", err)
+            return
+        self.dane["awatar"] = chce
+        self.dane["awatar_hash"] = self.client.user.avatar.key if self.client.user.avatar else None
+        await self.zapisz()
+        _LOGGER.info("Ustawiono awatar bota: %s", chce)
+
     async def aktualizuj_status(self) -> None:
         d = self._dzis()
         if d.month == 12 and d.day < 24:
@@ -329,6 +352,10 @@ class DomBot:
                 persistent_notification.async_dismiss(bot.hass, f"{DOMAIN}_zaproszenie")
             bot._ustaw(True)
             await bot.aktualizuj_status()
+            try:
+                await bot.ustaw_awatar()
+            except Exception:  # noqa: BLE001
+                _LOGGER.debug("Awatar", exc_info=True)
 
         @c.event
         async def on_disconnect():
