@@ -3,6 +3,7 @@
 # 🏠 Discord – bot domowy (Home Assistant)
 
 [![HACS](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz) [![Release](https://img.shields.io/github/v/release/Webdroonix/ha-discord-dom)](https://github.com/Webdroonix/ha-discord-dom/releases) [![Validate](https://github.com/Webdroonix/ha-discord-dom/actions/workflows/validate.yml/badge.svg)](https://github.com/Webdroonix/ha-discord-dom/actions/workflows/validate.yml) ![License](https://img.shields.io/github/license/Webdroonix/ha-discord-dom)
+[![Discord](https://img.shields.io/badge/Discord-zobacz_bota_w_akcji-5865F2?logo=discord&logoColor=white)](https://discord.gg/45AjPntgNy)
 
 [![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Webdroonix&repository=ha-discord-dom&category=integration)
 
