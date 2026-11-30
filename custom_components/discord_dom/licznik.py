@@ -154,6 +154,12 @@ async def aktualizuj_kanaly(bot) -> None:
     except Exception:  # noqa: BLE001
         _LOGGER.debug("Ogłoszenie startu", exc_info=True)
     nowa = nazwa_kanalu()
+    teraz = dt_util.now()
+    evs = [x for x in _wydarzenia(None, teraz) if x["start"] > teraz]
+    cel = (next((x for x in evs if x["nazwa"] == START and (x["start"] - teraz).days < 40), None)
+           or next((x for x in evs if "Wigilia" in x["nazwa"]), None) or (evs[0] if evs else None))
+    poczatek = teraz.month == 12 and teraz.day == 1 and teraz.hour == 0  # tuż po starcie świąt – świeży licznik do Wigilii
+    wpis = teraz.minute < 5 and (poczatek or (bool(cel) and _czas_na_wpis(teraz, cel["start"])))
     for gid, dane in list(bot.dane["serwery"].items()):
         g = bot.client.get_guild(int(gid))
         if g is None:
@@ -169,11 +175,63 @@ async def aktualizuj_kanaly(bot) -> None:
                 except nextcord.HTTPException:
                     _LOGGER.debug("Nie mogę utworzyć licznika na %s", gid, exc_info=True)
             continue
+        if dane.get("licznik_v") != 2:
+            # starszy kanał-licznik: nadaj uprawnienia jak w kategorii, bez pisania
+            try:
+                await ch.edit(overwrites=_uprawnienia(g, ch.category), reason="Licznik: tylko do czytania")
+                dane["licznik_v"] = 2
+                await bot.zapisz()
+            except nextcord.HTTPException:
+                _LOGGER.debug("Uprawnienia licznika na %s", gid, exc_info=True)
         if ch.name != nowa:
             try:
                 await ch.edit(name=nowa, reason="Licznik do świąt")
             except nextcord.HTTPException:
                 _LOGGER.debug("Nie mogę zmienić nazwy licznika na %s", gid, exc_info=True)
+        if wpis or not dane.get("licznik_msg"):
+            try:
+                await wpis_odliczania(bot, g, ch, dane)
+            except nextcord.HTTPException:
+                _LOGGER.debug("Wpis odliczania na %s", gid, exc_info=True)
+
+
+def _uprawnienia(g: nextcord.Guild, kat) -> dict:
+    """Jak w kategorii świątecznej (kto widzi, ten widzi), ale nikt poza botem nie pisze ani nie wchodzi."""
+    ow = dict(kat.overwrites) if kat else {}
+    for cel, p in list(ow.items()):
+        p = nextcord.PermissionOverwrite(**dict(p))
+        p.update(send_messages=False, connect=False, speak=False, create_public_threads=False, create_private_threads=False,
+                 send_messages_in_threads=False, attach_files=False)
+        ow[cel] = p
+    p = ow.get(g.default_role) or nextcord.PermissionOverwrite()
+    p.update(send_messages=False, connect=False, speak=False, attach_files=False, add_reactions=True, read_message_history=True)
+    ow[g.default_role] = p
+    ow[g.me] = nextcord.PermissionOverwrite(view_channel=True, send_messages=True, embed_links=True, manage_channels=True,
+                                            manage_messages=True, connect=True, read_message_history=True)
+    return ow
+
+
+def _czas_na_wpis(teraz: datetime, start: datetime) -> bool:
+    """Wywoływane co godzinę (o :00): codziennie o 18:00, a w ostatniej dobie 12, 6, 3, 2 i 1 h przed startem."""
+    zostalo = (start - teraz).total_seconds() / 3600
+    if zostalo <= 0:
+        return False
+    if zostalo <= 24.1 and round(zostalo) in (12, 6, 3, 2, 1):
+        return True
+    return teraz.hour == 18
+
+
+async def wpis_odliczania(bot, g: nextcord.Guild, ch, dane: dict) -> None:
+    """Nowy wpis z odliczaniem w czacie kanału-licznika; poprzedni wpis bota jest usuwany, żeby był porządek."""
+    stary = dane.get("licznik_msg")
+    if stary:
+        try:
+            await (await ch.fetch_message(int(stary))).delete()
+        except nextcord.HTTPException:
+            pass
+    msg = await ch.send(embed=embed_odliczania(g))
+    dane["licznik_msg"] = msg.id
+    await bot.zapisz()
 
 
 async def utworz_kanal(bot, g: nextcord.Guild) -> nextcord.VoiceChannel:
@@ -184,13 +242,15 @@ async def utworz_kanal(bot, g: nextcord.Guild) -> nextcord.VoiceChannel:
     ch = g.get_channel(int(dane["licznik"])) if dane.get("licznik") else None
     if ch is None:
         kat = g.get_channel(dane.get("kategoria") or 0) or nextcord.utils.get(g.categories, name=KATEGORIA)
-        ch = await g.create_voice_channel(
-            nazwa_kanalu(), category=kat, position=0, reason="Licznik do świąt",
-            overwrites={g.default_role: nextcord.PermissionOverwrite(connect=False, view_channel=True),
-                        g.me: nextcord.PermissionOverwrite(connect=True, manage_channels=True, view_channel=True)},
-        )
+        ch = await g.create_voice_channel(nazwa_kanalu(), category=kat, position=0, reason="Licznik do świąt",
+                                          overwrites=_uprawnienia(g, kat))
         dane["licznik"] = ch.id
+        dane["licznik_v"] = 2
         await bot.zapisz()
+        try:
+            await wpis_odliczania(bot, g, ch, dane)
+        except nextcord.HTTPException:
+            pass
     return ch
 
 
