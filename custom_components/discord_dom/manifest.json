@@ -9,6 +9,6 @@
   "iot_class": "cloud_push",
   "issue_tracker": "https://github.com/Webdroonix/ha-discord-dom/issues",
   "loggers": ["nextcord"],
-  "requirements": ["nextcord==3.1.0"],
+  "requirements": ["nextcord>=3.1.0"],
   "version": "0.1.0"
 }
