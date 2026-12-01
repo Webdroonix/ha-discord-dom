@@ -18,7 +18,41 @@ _LOGGER = logging.getLogger(__name__)
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
       "Accept-Language": "pl-PL,pl;q=0.9,en;q=0.8", "Cookie": "SOCS=CAI"}  # SOCS = pominięcie strony zgody YouTube (UE)
 PLATFORMY = {"youtube": ("YouTube", 0xFF0000, "▶️"), "twitch": ("Twitch", 0x9146FF, "🟣"), "kick": ("Kick", 0x53FC18, "🟢")}
-MAX = 30
+MAX = 60
+LIMIT_OSOBA = 3
+KATEGORIA = "📺 PROMO"
+KANALY_PLATFORM = {"youtube": ("▶️┃youtube", "Nowe filmy i streamy z YouTube – kanały ludzi z serwera. Dodaj swój: /promuj"),
+                   "twitch": ("🟣┃twitch", "Kto teraz streamuje na Twitchu. Dodaj swój kanał: /promuj"),
+                   "kick": ("🟢┃kick", "Kto teraz streamuje na Kicku. Dodaj swój kanał: /promuj")}
+
+
+async def utworz_kanaly(bot, g: nextcord.Guild) -> dict:
+    """Kategoria 📺 PROMO z osobnym kanałem dla każdej platformy (pisze tylko bot)."""
+    dane = bot.serwer(g.id)
+    mapa = dane.setdefault("streamy_kanaly", {})
+    kat = g.get_channel(int(dane.get("streamy_kat") or 0)) or nextcord.utils.get(g.categories, name=KATEGORIA)
+    if kat is None:
+        kat = await g.create_category(KATEGORIA, reason="Kanały promo", overwrites={
+            g.default_role: nextcord.PermissionOverwrite(send_messages=False, add_reactions=True),
+            g.me: nextcord.PermissionOverwrite(view_channel=True, send_messages=True, embed_links=True, mention_everyone=True)})
+    dane["streamy_kat"] = kat.id
+    for p, (nazwa, temat) in KANALY_PLATFORM.items():
+        ch = g.get_channel(int(mapa.get(p) or 0))
+        if ch is None:
+            ch = await g.create_text_channel(nazwa, category=kat, topic=temat, reason="Kanały promo")
+        mapa[p] = ch.id
+    dane.setdefault("promo_otwarte", True)
+    await bot.zapisz()
+    return mapa
+
+
+def kanal_dla(bot, gid: int, platforma: str, kanal_id: int | None) -> int:
+    if kanal_id:
+        return int(kanal_id)
+    k = ((bot.dane["serwery"].get(str(gid)) or {}).get("streamy_kanaly") or {}).get(platforma)
+    if not k:
+        raise ValueError("Wybierz kanał albo najpierw utwórz kanały promo (YouTube/Twitch/Kick)")
+    return int(k)
 
 
 def _nazwa(tekst: str, platforma: str) -> str:
@@ -53,11 +87,16 @@ def rozbij(tekst: str, domyslna: str) -> list[tuple[str, str]]:
     return out[:MAX]
 
 
-async def dodaj_wiele(bot, g: nextcord.Guild, tekst: str, domyslna: str, kanal_id: int, ping: str = "") -> list[dict]:
+async def dodaj_wiele(bot, g: nextcord.Guild, tekst: str, domyslna: str, kanal_id: int | None, ping: str = "",
+                      osoba: nextcord.Member | None = None) -> list[dict]:
     wyniki = []
     for p, k in rozbij(tekst, domyslna):
         try:
-            w = await dodaj(bot, g, p, k, kanal_id, ping)
+            if osoba is not None:
+                moje = [x for x in bot.serwer(g.id).get("streamy", []) if x.get("osoba") == str(osoba.id)]
+                if len(moje) >= LIMIT_OSOBA:
+                    raise ValueError(f"Masz już {LIMIT_OSOBA} kanały – usuń któryś: /promuj usun")
+            w = await dodaj(bot, g, p, k, kanal_dla(bot, g.id, p, kanal_id), ping, osoba)
             wyniki.append({"ok": True, "platforma": p, "pokaz": w["pokaz"], "live": w["live"]})
         except Exception as err:  # noqa: BLE001
             wyniki.append({"ok": False, "platforma": p, "pokaz": k[:60], "blad": str(err)[:120]})
@@ -123,7 +162,8 @@ async def stan(hass, w: dict) -> dict:
             "link": f"https://kick.com/{w['nazwa']}", "obraz": ((ls.get("thumbnail") or {}).get("url")) if ls else None, "film": None}
 
 
-async def dodaj(bot, g: nextcord.Guild, platforma: str, tekst: str, kanal_id: int, ping: str = "") -> dict:
+async def dodaj(bot, g: nextcord.Guild, platforma: str, tekst: str, kanal_id: int, ping: str = "",
+                osoba: nextcord.Member | None = None) -> dict:
     dane = bot.serwer(g.id)
     lista = dane.setdefault("streamy", [])
     if len(lista) >= MAX:
@@ -134,7 +174,8 @@ async def dodaj(bot, g: nextcord.Guild, platforma: str, tekst: str, kanal_id: in
     if not re.fullmatch(r"@?[\w.-]{2,60}", nazwa):
         raise ValueError("Zła nazwa kanału")
     w = {"id": secrets.token_hex(4), "platforma": platforma, "nazwa": nazwa, "pokaz": nazwa, "kanal": int(kanal_id),
-         "ping": ping if ping in ("", "everyone", "here") or ping.isdigit() else "", "live": False, "live_id": None, "film": None}
+         "ping": ping if ping in ("", "everyone", "here") or ping.isdigit() else "", "live": False, "live_id": None, "film": None,
+         "osoba": str(osoba.id) if osoba else None, "osoba_nazwa": osoba.display_name if osoba else None}
     if platforma == "youtube":
         w["cid"], w["pokaz"] = await yt_id(bot.hass, nazwa)
     elif platforma == "kick":
@@ -143,8 +184,8 @@ async def dodaj(bot, g: nextcord.Guild, platforma: str, tekst: str, kanal_id: in
     s = await stan(bot.hass, w)  # stan startowy po cichu
     w["live"], w["live_id"] = s["live"], s.get("live_id")
     w["film"] = s["film"][0] if s.get("film") else None
-    if any(x["platforma"] == platforma and x["nazwa"] == nazwa and x["kanal"] == w["kanal"] for x in lista):
-        raise ValueError("Już obserwowany na tym kanale")
+    if any(x["platforma"] == platforma and x["nazwa"] == nazwa for x in lista):
+        raise ValueError("Ten kanał już jest obserwowany")
     lista.append(w)
     await bot.zapisz()
     return w
@@ -157,12 +198,14 @@ async def _oglos(bot, g: nextcord.Guild, w: dict, s: dict, film: bool) -> None:
     nazwa, kolor, ikona = PLATFORMY[w["platforma"]]
     if film:
         fid, tytul, link = s["film"]
-        e = nextcord.Embed(title=tytul[:256], url=link, color=kolor, description=f"🎬 **{w['pokaz']}** wrzucił(a) nowy film na YouTube!")
+        e = nextcord.Embed(title=tytul[:256], url=link, color=kolor, description=f"🎬 **{w['pokaz']}** wrzucił(a) nowy film na YouTube!"
+                           + (f"\n👤 kanał <@{w['osoba']}> z naszego serwera" if w.get("osoba") else ""))
         e.set_image(url=f"https://i.ytimg.com/vi/{fid}/hqdefault.jpg")
     else:
         link = s["link"]
         e = nextcord.Embed(title=(s.get("tytul") or f"{w['pokaz']} na żywo")[:256], url=link, color=kolor,
-                           description=f"🔴 **{w['pokaz']}** właśnie odpala **stream** na {nazwa}!")
+                           description=f"🔴 **{w['pokaz']}** właśnie odpala **stream** na {nazwa}!"
+                           + (f"\n👤 <@{w['osoba']}> z naszego serwera – wpadnijcie wesprzeć! 💜" if w.get("osoba") else ""))
         if s.get("obraz"):
             e.set_image(url=s["obraz"])
     e.set_footer(text=f"{ikona} {nazwa}")
@@ -208,6 +251,13 @@ async def sprawdz(bot) -> None:
         await bot.zapisz()
 
 
+def _raport(wyn: list[dict]) -> str:
+    if not wyn:
+        return "😕 Nic nie podałeś."
+    return "\n".join((f"✅ {PLATFORMY[x['platforma']][2]} **{x['pokaz']}**" + (" 🔴 live" if x.get("live") else "")) if x["ok"]
+                     else f"❌ {x['pokaz']} – {x['blad']}" for x in wyn)[:1900]
+
+
 def rejestruj(c: nextcord.Client, bot) -> None:
     from .serwer import _moze
 
@@ -220,16 +270,60 @@ def rejestruj(c: nextcord.Client, bot) -> None:
                         platforma: str = nextcord.SlashOption(description="Dla samych nazw (z linków bot pozna sam)",
                                                               choices={"▶️ YouTube": "youtube", "🟣 Twitch": "twitch", "🟢 Kick": "kick"}),
                         kto: str = nextcord.SlashOption(description="Link(i) albo nazwy – kilka oddziel spacją lub przecinkiem"),
-                        kanal: nextcord.TextChannel = nextcord.SlashOption(description="Gdzie ogłaszać?"),
+                        kanal: nextcord.TextChannel = nextcord.SlashOption(description="Gdzie ogłaszać? (puste = osobny kanał dla platformy)", required=False, default=None),
                         ping: nextcord.Role = nextcord.SlashOption(description="Kogo oznaczyć (opcjonalnie)", required=False, default=None)):
         if not _moze(bot, inter):
             return await inter.response.send_message("🔒 Tylko domownicy albo administrator serwera.", ephemeral=True)
         await inter.response.defer(ephemeral=True)
         p = ("everyone" if ping.is_default() else str(ping.id)) if ping else ""
-        wyn = await dodaj_wiele(bot, inter.guild, kto, platforma, kanal.id, p)
-        linie = [(f"✅ {PLATFORMY[x['platforma']][2]} **{x['pokaz']}**" + (" 🔴 live" if x.get("live") else "")) if x["ok"]
-                 else f"❌ {x['pokaz']} – {x['blad']}" for x in wyn]
-        await inter.followup.send((f"Ogłoszenia na {kanal.mention}:\n" + "\n".join(linie))[:1900] if wyn else "😕 Nic nie podałeś.", ephemeral=True)
+        wyn = await dodaj_wiele(bot, inter.guild, kto, platforma, kanal.id if kanal else None, p)
+        await inter.followup.send(_raport(wyn), ephemeral=True)
+
+    @streamy.subcommand(name="kanaly", description="Utwórz osobne kanały ▶️youtube 🟣twitch 🟢kick w kategorii 📺 PROMO (domownicy/admin)")
+    async def kanaly_cmd(inter: nextcord.Interaction):
+        if not _moze(bot, inter):
+            return await inter.response.send_message("🔒 Tylko domownicy albo administrator serwera.", ephemeral=True)
+        await inter.response.defer(ephemeral=True)
+        try:
+            mapa = await utworz_kanaly(bot, inter.guild)
+        except nextcord.Forbidden:
+            return await inter.followup.send("⚠️ Brak uprawnień do tworzenia kanałów.", ephemeral=True)
+        await inter.followup.send("✅ Kanały promo gotowe: " + " ".join(f"<#{v}>" for v in mapa.values())
+                                  + "\nKażdy może dodać swój kanał komendą `/promuj`.", ephemeral=True)
+
+    @c.slash_command(name="promuj", description="Wypromuj swój kanał YouTube / Twitch / Kick na serwerze 📣", contexts=[nextcord.InteractionContextType.guild])
+    async def promuj(inter: nextcord.Interaction):
+        pass
+
+    @promuj.subcommand(name="dodaj", description=f"Dodaj swój kanał – bot ogłosi Twoje streamy i filmy (max {LIMIT_OSOBA})")
+    async def promuj_dodaj(inter: nextcord.Interaction,
+                           linki: str = nextcord.SlashOption(description="Link(i) do Twojego kanału – YouTube, Twitch, Kick")):
+        dane = bot.serwer(inter.guild.id)
+        if not dane.get("streamy_kanaly"):
+            return await inter.response.send_message("📺 Kanały promo nie są jeszcze utworzone – poproś admina o `/streamy kanaly`.", ephemeral=True)
+        if not dane.get("promo_otwarte", True):
+            return await inter.response.send_message("🔒 Samodzielne promowanie jest teraz wyłączone.", ephemeral=True)
+        if not re.search(r"youtube\.com|youtu\.be|twitch\.tv|kick\.com", linki, re.I):
+            return await inter.response.send_message("🔗 Wklej pełny link do swojego kanału, np. `https://kick.com/twojanazwa`.", ephemeral=True)
+        await inter.response.defer(ephemeral=True)
+        wyn = await dodaj_wiele(bot, inter.guild, linki, "youtube", None, "", inter.user)
+        await inter.followup.send(_raport(wyn) + "\n\nGdy zaczniesz stream albo wrzucisz film, bot ogłosi to na kanale promo 📣", ephemeral=True)
+
+    @promuj.subcommand(name="moje", description="Twoje promowane kanały")
+    async def promuj_moje(inter: nextcord.Interaction):
+        l = [w for w in bot.serwer(inter.guild.id).get("streamy", []) if w.get("osoba") == str(inter.user.id)]
+        await inter.response.send_message("\n".join(f"{PLATFORMY[w['platforma']][2]} **{w['pokaz']}** → <#{w['kanal']}>" for w in l)
+                                          or "Nie masz jeszcze kanałów. `/promuj dodaj`", ephemeral=True)
+
+    @promuj.subcommand(name="usun", description="Usuń swój promowany kanał")
+    async def promuj_usun(inter: nextcord.Interaction, nazwa: str = nextcord.SlashOption(description="Nazwa z /promuj moje")):
+        dane = bot.serwer(inter.guild.id)
+        k = nazwa.strip().lower().lstrip("@")
+        przed = len(dane.get("streamy", []))
+        dane["streamy"] = [w for w in dane.get("streamy", []) if not (w.get("osoba") == str(inter.user.id)
+                                                                         and k in (w["nazwa"].lower().lstrip("@"), w["pokaz"].lower()))]
+        await bot.zapisz()
+        await inter.response.send_message("🗑️ Usunięte." if len(dane["streamy"]) < przed else "Nie znalazłem – sprawdź `/promuj moje`.", ephemeral=True)
 
     @streamy.subcommand(name="lista", description="Kogo obserwuję")
     async def lista_cmd(inter: nextcord.Interaction):

@@ -374,22 +374,30 @@ async function upr(T) {
 // ---------------------------------------------------------------- streamy
 const PLAT = {youtube: ["▶️", "YouTube", "#ff0000"], twitch: ["🟣", "Twitch", "#9146ff"], kick: ["🟢", "Kick", "#53fc18"]};
 async function streamy(T) {
-  T.innerHTML = `<div class="k"><h2>📺 Dodaj kanał do obserwowania</h2>
+  T.innerHTML = `<div class="k" id="stPromo"></div><div class="k"><h2>📺 Dodaj kanał do obserwowania</h2>
     <p class="mut">Bot sprawdza co 3 minuty i ogłasza na wybranym kanale, gdy ktoś <b>zacznie stream</b> (YouTube, Twitch, Kick) albo <b>wrzuci nowy film</b> na YouTube.</p>
     <form id="fSt" class="rz">
       <div style="flex:0 0 170px"><label>Platforma (dla nazw)</label><select name="p"><option value="youtube">▶️ YouTube</option><option value="twitch">🟣 Twitch</option><option value="kick">🟢 Kick</option></select></div>
       <div style="flex:1 0 100%"><label>Linki do kanałów albo nazwy – możesz wkleić kilka (każdy w nowej linii albo po przecinku)</label>
         <textarea name="kto" required style="min-height:80px" placeholder="https://youtube.com/@nazwa&#10;https://twitch.tv/nazwa&#10;https://kick.com/nazwa"></textarea>
         <small class="mut">Platformę bot rozpozna sam po linku. Pole „Platforma” liczy się tylko dla samych nazw bez linku.</small></div>
-      <div><label>Gdzie ogłaszać</label><select name="k">${kanaly("tekst")}</select></div>
+      <div><label>Gdzie ogłaszać</label><select name="k"><option value="">📺 osobny kanał dla platformy</option>${kanaly("tekst")}</select></div>
       <div><label>Kogo oznaczyć</label><select name="ping"><option value="">nikogo</option><option value="here">@here</option><option value="everyone">@everyone</option>${rangiOpt(false)}</select></div>
       <button class="g">➕ Dodaj</button></form></div>
     <div class="k"><h2>👀 Obserwowani</h2><div class="lista" id="lSt"><p class="mut">Wczytuję…</p></div></div>`;
   const kn = Object.fromEntries((S.serwer?.kanaly || []).map(k => [k.id, k.nazwa]));
-  const rysuj = async () => { const l = await api("streamy").catch(e => (toast(e.message, true), []));
+  const rysuj = async () => { const d = await api("streamy").catch(e => (toast(e.message, true), {lista: [], kanaly: {}})), l = d.lista;
+    const ma = Object.keys(d.kanaly).length > 0;
+    $("#stPromo").innerHTML = `<h2>📣 Kanały promo i samodzielne promowanie</h2>
+      ${ma ? `<p>Ogłoszenia lecą osobno: ${Object.entries(d.kanaly).map(([p, id]) => `<span class="tag">${PLAT[p]?.[0] || ""} #${esc(kn[id] || "kanał")}</span>`).join(" ")}</p>
+        <label class="mut"><input type="checkbox" id="prOt" style="width:auto" ${d.promo_otwarte ? "checked" : ""}> każdy na serwerze może dodać swój kanał komendą <b>/promuj dodaj</b> (max 3 na osobę)</label>`
+      : `<p class="mut">Utwórz kategorię <b>📺 PROMO</b> z kanałami ▶️youtube, 🟣twitch, 🟢kick – wtedy każdy streamer z serwera może sam się wypromować komendą <b>/promuj dodaj</b>.</p>
+        <button class="g" id="prUtw">📺 Utwórz kanały promo</button>`}`;
+    if ($("#prUtw")) $("#prUtw").onclick = e => zrob(e.target, () => api("streamy_kanaly"), "Kanały promo gotowe 📺").then(async () => { await wczytajSerwer(); streamy(T); });
+    if ($("#prOt")) $("#prOt").onchange = e => zrob(null, () => api("promo_ust", {otwarte: e.target.checked}), e.target.checked ? "Promowanie otwarte 📣" : "Promowanie zamknięte");
     $("#lSt").innerHTML = l.map(w => { const [ik, nz, kol] = PLAT[w.platforma] || ["📺", w.platforma, "#888"];
       return `<div class="os"><span style="font-size:1.5em">${ik}</span><div class="n"><b>${esc(w.pokaz)}</b> ${w.live ? '<span class="tag" style="border-color:var(--red);color:#ff8a80">🔴 LIVE</span>' : ""}
-        <small><span style="color:${kol}">${nz}</span> · ogłoszenia na #${esc(kn[w.kanal] || w.kanal)}${w.ping ? " · ping: " + esc(w.ping === "everyone" ? "@everyone" : w.ping === "here" ? "@here" : (S.serwer?.rangi.find(r => r.id === w.ping)?.nazwa || "ranga")) : ""}</small></div>
+        <small><span style="color:${kol}">${nz}</span>${w.osoba_nazwa ? ` · 👤 ${esc(w.osoba_nazwa)}` : ""} · ogłoszenia na #${esc(kn[w.kanal] || w.kanal)}${w.ping ? " · ping: " + esc(w.ping === "everyone" ? "@everyone" : w.ping === "here" ? "@here" : (S.serwer?.rangi.find(r => r.id === w.ping)?.nazwa || "ranga")) : ""}</small></div>
         <div class="a"><button class="r" data-us="${esc(w.id)}">🗑️ Usuń</button></div></div>`; }).join("") || '<p class="mut">Nikogo jeszcze nie obserwujesz.</p>'; };
   await rysuj();
   $("#fSt").onsubmit = e => { e.preventDefault(); const f = e.target;

@@ -319,8 +319,10 @@ class Panel:
             return {"rangi": out_r, "kanaly": kanaly, "upr": UPR, "grozne": sorted(GROZNE),
                     "wlasciciel": wl.display_name if wl else "?", "bot_ranga": g.me.top_role.name}
         if akcja == "streamy":
-            return [{k: w.get(k) for k in ("id", "platforma", "nazwa", "pokaz", "kanal", "ping", "live")} | {"kanal": str(w["kanal"])}
-                    for w in b.serwer(g.id).get("streamy", [])]
+            dn = b.serwer(g.id)
+            return {"lista": [{k: w.get(k) for k in ("id", "platforma", "nazwa", "pokaz", "ping", "live", "osoba_nazwa")} | {"kanal": str(w["kanal"])}
+                              for w in dn.get("streamy", [])],
+                    "kanaly": {k: str(v) for k, v in (dn.get("streamy_kanaly") or {}).items()}, "promo_otwarte": dn.get("promo_otwarte", True)}
         if akcja == "warny":
             return mod("straznik").warny(b, g.id, int(d.get("u") or 0))
         if akcja == "bany":
@@ -478,13 +480,22 @@ class Panel:
                 self.loguj(login, f"🔐 {r.name}: {' '.join(zmiany)[:200]} ({g.name})")
                 return {"zmiany": len(zmiany)}
             if akcja == "streamy_dodaj":
-                if not isinstance(g.get_channel(int(d.get("kanal") or 0)), nextcord.TextChannel):
+                kid = int(d.get("kanal") or 0) or None
+                if kid and not isinstance(g.get_channel(kid), nextcord.TextChannel):
                     raise Blad("Wybierz kanał tekstowy")
-                wyn = await mod("streamy").dodaj_wiele(b, g, str(d.get("kto", ""))[:4000], str(d.get("platforma")), int(d["kanal"]), str(d.get("ping") or ""))
+                wyn = await mod("streamy").dodaj_wiele(b, g, str(d.get("kto", ""))[:4000], str(d.get("platforma")), kid, str(d.get("ping") or ""))
                 ok = [x["pokaz"] for x in wyn if x["ok"]]
                 if ok:
                     self.loguj(login, f"📺 obserwuję: {', '.join(ok)[:200]} ({g.name})")
                 return wyn
+            if akcja == "streamy_kanaly":
+                mapa = await mod("streamy").utworz_kanaly(b, g)
+                self.loguj(login, f"📺 kanały promo ({g.name})")
+                return {k: str(v) for k, v in mapa.items()}
+            if akcja == "promo_ust":
+                b.serwer(g.id)["promo_otwarte"] = bool(d.get("otwarte"))
+                await b.zapisz()
+                return True
             if akcja == "streamy_usun":
                 dn = b.serwer(g.id)
                 dn["streamy"] = [w for w in dn.get("streamy", []) if w["id"] != d.get("id")]
