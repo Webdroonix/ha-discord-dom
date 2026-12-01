@@ -75,6 +75,50 @@ body.jasny td{border-color:#e1e8ef}
 .staty{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .stat{background:var(--pan2);border-radius:12px;padding:12px 14px}.stat b{display:block;font-size:1.6em;line-height:1.2}.stat span{color:var(--mut);font-size:.85em}
 
+
+/* ================= v2.1: animacje ================= */
+@keyframes wjazd{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+#tresc>div>.k,#tresc>div>.lista>.os{animation:wjazd .45s cubic-bezier(.2,.9,.3,1) both}
+#tresc>div>.k:nth-child(2){animation-delay:.06s}#tresc>div>.k:nth-child(3){animation-delay:.12s}#tresc>div>.k:nth-child(4){animation-delay:.18s}
+#tresc>div>.k:nth-child(5){animation-delay:.24s}#tresc>div>.k:nth-child(n+6){animation-delay:.3s}
+.stat{animation:wjazd .5s both;transform-style:preserve-3d;transition:transform .15s ease-out,box-shadow .2s}
+.stat:nth-child(2){animation-delay:.05s}.stat:nth-child(3){animation-delay:.1s}.stat:nth-child(4){animation-delay:.15s}.stat:nth-child(5){animation-delay:.2s}.stat:nth-child(6){animation-delay:.25s}.stat:nth-child(n+7){animation-delay:.3s}
+.stat:hover{box-shadow:0 14px 40px #7c5cff40}
+.lista .os{transition:transform .15s,border-color .2s,background .2s}
+.lista .os:hover{transform:translateX(3px);border-color:rgba(124,92,255,.35);background:rgba(124,92,255,.07)}
+/* fala po kliknięciu */
+button{position:relative;overflow:hidden}
+.fala{position:absolute;border-radius:50%;transform:scale(0);background:rgba(255,255,255,.45);animation:fala .6s ease-out forwards;pointer-events:none}
+@keyframes fala{to{transform:scale(4);opacity:0}}
+/* świecący kursor */
+#kursor{position:fixed;width:420px;height:420px;border-radius:50%;pointer-events:none;z-index:0;left:0;top:0;
+  background:radial-gradient(circle,rgba(124,92,255,.16),rgba(0,212,255,.06) 40%,transparent 70%);transform:translate(-50%,-50%);transition:opacity .3s;opacity:0}
+@media (hover:hover){body.mysz #kursor{opacity:1}}
+/* szkielet ładowania */
+.mut:only-child:is(p){position:relative}
+.k>p.mut:only-child{height:64px;border-radius:12px;color:transparent!important;background:linear-gradient(90deg,rgba(255,255,255,.04) 25%,rgba(255,255,255,.12) 50%,rgba(255,255,255,.04) 75%);background-size:300% 100%;animation:szkielet 1.2s linear infinite}
+@keyframes szkielet{from{background-position:100% 0}to{background-position:-100% 0}}
+/* powiadomienia */
+#toast div{position:relative;overflow:hidden;animation:toastIn .45s cubic-bezier(.2,1.3,.4,1) both;background:var(--pan);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.1);border-left:4px solid var(--g1)}
+#toast div::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:100%;background:linear-gradient(90deg,var(--a1),var(--a2));animation:pasek 4.5s linear forwards}
+#toast div.e::after{background:var(--red)}
+#toast div.out{animation:toastOut .35s ease-in forwards}
+@keyframes toastIn{from{opacity:0;transform:translateX(110%) scale(.9)}to{opacity:1;transform:none}}
+@keyframes toastOut{to{opacity:0;transform:translateX(110%)}}
+@keyframes pasek{from{width:100%}to{width:0}}
+/* konfetti */
+.konf{position:fixed;width:9px;height:14px;border-radius:2px;z-index:80;pointer-events:none;animation:konf 1.2s cubic-bezier(.2,.8,.4,1) forwards}
+@keyframes konf{to{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
+/* logowanie */
+.login{animation:wjazd .7s cubic-bezier(.2,.9,.3,1) both}
+.login.odlot{animation:odlot .6s cubic-bezier(.6,0,.4,1) forwards}
+@keyframes odlot{to{opacity:0;transform:translateY(-40px) scale(.92);filter:blur(6px)}}
+.pisz::after{content:"▍";margin-left:2px;animation:migaj 1s steps(1) infinite;color:var(--a2)}
+@keyframes migaj{50%{opacity:0}}
+#app:not(.ukryj){animation:wjazd .5s both}
+header .t{animation:tytul 6s ease-in-out infinite;background-size:200% 100%}
+@keyframes tytul{50%{background-position:100% 0}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}#kursor{display:none}}
 /* ================= v2: nowy wygląd ================= */
 :root{--bg:#07090f;--pan:rgba(22,28,40,.62);--pan2:rgba(255,255,255,.05);--txt:#eef2ff;--mut:#93a1b8;--r:18px;
   --a1:#7c5cff;--a2:#00d4ff;--a3:#ff4d9d;--g1:#22c55e;--g2:#14b8a6;--red:#ff4d6d;--gold:#ffd166;--blu:#6d5cff}
@@ -192,6 +236,7 @@ body.papiez #papiez{transform:translateX(-50%) translateY(0)}
   <main id="tresc"></main>
 </div>
 <div id="toast"></div>
+<div id="kursor" aria-hidden="true"></div>
 <dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
 
 <script>
@@ -222,10 +267,18 @@ async function api(akcja, dane = {}) {
   if (!r.ok || j.blad) throw new Error(j.blad || ("Błąd " + r.status));
   return akcja === "zaloguj" ? j : j.ok;
 }
-function toast(t, blad) { const d = document.createElement("div"); d.textContent = t; if (blad) d.className = "e"; $("#toast").append(d); setTimeout(() => d.remove(), 4500); }
+function toast(t, blad) { const d = document.createElement("div"); d.textContent = t; if (blad) d.className = "e"; $("#toast").append(d);
+  setTimeout(() => { d.classList.add("out"); setTimeout(() => d.remove(), 360); }, 4500); }
+function konfetti(el) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const r = el ? el.getBoundingClientRect() : {left: innerWidth / 2, top: innerHeight / 2, width: 0, height: 0}, x = r.left + r.width / 2, y = r.top + r.height / 2;
+  const kol = ["#7c5cff", "#00d4ff", "#ff4d9d", "#22c55e", "#ffd166"];
+  for (let i = 0; i < 26; i++) { const k = document.createElement("div"); k.className = "konf"; const a = Math.random() * Math.PI * 2, v = 80 + Math.random() * 160;
+    k.style.cssText = `left:${x}px;top:${y}px;background:${kol[i % 5]};--dx:${Math.cos(a) * v}px;--dy:${Math.sin(a) * v - 60}px;--r:${Math.random() * 720 - 360}deg`;
+    document.body.append(k); setTimeout(() => k.remove(), 1300); } }
 async function zrob(btn, fn, ok) {
   if (btn) btn.disabled = true;
-  try { const w = await fn(); if (ok) toast(typeof ok === "function" ? ok(w) : ok); return w; }
+  try { const w = await fn(); if (ok) { toast(typeof ok === "function" ? ok(w) : ok); konfetti(btn); } return w; }
   catch (e) { toast(e.message, true); }
   finally { if (btn) btn.disabled = false; }
 }
@@ -243,6 +296,7 @@ $("#fLogin").addEventListener("submit", async e => {
   try {
     const j = await api("zaloguj", {login: $("#login").value, haslo: $("#haslo").value});
     S.token = j.token; localStorage.setItem("dd_token", j.token); $("#haslo").value = "";
+    $("#ekranLogin").classList.add("odlot"); await new Promise(r => setTimeout(r, 550)); $("#ekranLogin").classList.remove("odlot");
     start();
   } catch (err) { $("#bladLogin").textContent = err.message; }
 });
@@ -983,6 +1037,29 @@ if (S.token && S.adres) start();
   setInterval(() => { const n = new Date(), h = n.getHours() + ":" + n.getMinutes(); if (h === "21:37" && ost !== n.toDateString()) { ost = n.toDateString(); godzinaPapieska(); } }, 15000);
   let buf = "";
   addEventListener("keydown", e => { if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return; buf = (buf + e.key).slice(-4); if (buf === "2137") godzinaPapieska(); });
+})();
+
+// ================= v2.1: animacje =================
+(() => {
+  const ruch = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // fala po kliknięciu
+  addEventListener("pointerdown", e => { const b = e.target.closest("button"); if (!b || !ruch) return;
+    const r = b.getBoundingClientRect(), f = document.createElement("span"), d = Math.max(r.width, r.height);
+    f.className = "fala"; f.style.cssText = `width:${d}px;height:${d}px;left:${e.clientX - r.left - d / 2}px;top:${e.clientY - r.top - d / 2}px`;
+    b.append(f); setTimeout(() => f.remove(), 650); });
+  // świecący kursor
+  const kur = $("#kursor");
+  addEventListener("pointermove", e => { if (e.pointerType !== "mouse") return; document.body.classList.add("mysz");
+    kur.style.left = e.clientX + "px"; kur.style.top = e.clientY + "px"; }, {passive: true});
+  // kafelki 3D za myszką
+  addEventListener("pointermove", e => { const st = e.target.closest && e.target.closest(".stat"); if (!st || !ruch) return;
+    const r = st.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+    st.style.transform = `perspective(600px) rotateY(${x * 14}deg) rotateX(${-y * 14}deg) translateY(-3px)`; }, {passive: true});
+  addEventListener("pointerout", e => { const st = e.target.closest && e.target.closest(".stat"); if (st && !st.contains(e.relatedTarget)) st.style.transform = ""; });
+  // pisanie na maszynie na ekranie logowania
+  const p = $("#ekranLogin p"); if (p && ruch) { const html = p.innerHTML, txt = p.textContent.split("Ctrl")[0].trim(); let i = 0;
+    p.innerHTML = '<span class="pisz"></span>'; const s = p.firstChild;
+    const t = setInterval(() => { s.textContent = txt.slice(0, ++i); if (i >= txt.length) { clearInterval(t); setTimeout(() => p.innerHTML = html, 900); } }, 45); }
 })();
 </script>
 </body>
