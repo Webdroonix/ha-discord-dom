@@ -442,7 +442,7 @@ class Panel:
                 if akcja == "weryfikacja":
                     return wf.stan(b, g) | {"regulamin": wf.regulamin(b, g.id), "domyslny": wf.REGULAMIN}
                 if akcja == "weryfikacja_role":
-                    ids = [str(int(x)) for x in (d.get("role") or []) if str(x).isdigit()][:5]
+                    ids = [str(int(x)) for x in (d.get("role") or []) if str(x).isdigit()][:10]
                     for i in ids:
                         r = g.get_role(int(i))
                         if r is None or r.managed or not r < g.me.top_role:

@@ -501,8 +501,15 @@ function swieta(T) {
       ${w.wlaczona ? `<p>Zweryfikowani: <b>${w.zweryfikowani}</b> · czekają: <b>${w.czekaja.length}</b></p>
         <div class="lista">${w.czekaja.map(o => `<div class="os"><div class="n"><b>${esc(o.nazwa)}</b></div><div class="a"><button data-wu="${esc(o.id)}" class="g">✅ Wpuść</button></div></div>`).join("")}</div>` : ""}
       <h2 style="margin-top:16px">🏷️ Rangi po weryfikacji</h2>
-      <p class="mut">Oprócz „✅ Zweryfikowany” osoba dostaje te rangi (np. <b>Members</b>). Przytrzymaj Ctrl, żeby wybrać kilka.</p>
-      <select id="wfRole" multiple size="6">${(S.serwer?.rangi || []).filter(r => r.moge && r.nazwa !== "✅ Zweryfikowany").map(r => `<option value="${esc(r.id)}" ${w.role_po.includes(r.id) ? "selected" : ""}>${esc(r.nazwa)}</option>`).join("")}</select>
+      <p class="mut">Zaznacz, jakie rangi ma dostać osoba po zaakceptowaniu regulaminu (oprócz „✅ Zweryfikowany”).</p>
+      ${w.za_wysoko && !w.role_po.length ? `<p class="err">⚠️ Ranga <b>${esc(w.za_wysoko)}</b> jest wyżej niż ranga bota <b>${esc(w.bot_ranga)}</b> – bot nie może jej nadać. Discord → Ustawienia serwera → Role → przeciągnij <b>${esc(w.bot_ranga)}</b> nad <b>${esc(w.za_wysoko)}</b>, potem odśwież tę stronę.</p>` : ""}
+      <div id="wfRole" class="staty" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr));max-height:340px;overflow:auto;padding:4px">
+        ${(S.serwer?.rangi || []).filter(r => r.nazwa !== "✅ Zweryfikowany" && !/^[━─-]+$/.test(r.nazwa.trim())).map(r => `<label class="os" style="margin:0;gap:8px;cursor:${r.moge ? "pointer" : "not-allowed"};opacity:${r.moge ? 1 : .55}" title="${r.moge ? "" : "Ranga wyżej niż ranga bota albo ranga innego bota – bot nie może jej nadać"}">
+          <input type="checkbox" value="${esc(r.id)}" style="width:18px;height:18px;flex:none" ${w.role_po.includes(r.id) ? "checked" : ""} ${r.moge ? "" : "disabled"}>
+          <span style="width:12px;height:12px;border-radius:50%;flex:none;background:${esc(r.kolor === "#000000" ? "#8ea3b8" : r.kolor)}"></span>
+          <span style="flex:1">${esc(r.nazwa)}</span>${r.moge ? "" : '<span title="bot nie może nadać">🔒</span>'}</label>`).join("")}
+      </div>
+      <p class="mut" style="margin-top:6px">🔒 = bot nie może nadać (ranga jest wyżej niż <b>${esc(w.bot_ranga)}</b>). Przesuń rangę bota wyżej w ustawieniach serwera, żeby je odblokować.</p>
       <div class="rz" style="margin-top:8px"><label class="mut" style="flex:none"><input type="checkbox" id="wfObec" style="width:auto"> nadaj też wszystkim już zweryfikowanym</label><button class="g" type="button" id="wfRZap">💾 Zapisz rangi</button></div>
       <h2 style="margin-top:16px">📜 Regulamin</h2>
       <p class="mut">Wyświetla się w #weryfikacja – nowa osoba musi go zaakceptować przyciskiem. Działa też <b>/regulamin</b>. Pogrubienie: **tekst**.</p>
@@ -510,7 +517,7 @@ function swieta(T) {
       <div class="rz" style="margin-top:8px"><button type="button" id="wfDom">↺ Przywróć domyślny</button><button class="g" type="button" id="wfZap">💾 Zapisz regulamin</button></div>
       <div class="rz" style="margin-top:10px">${w.wlaczona ? '<button class="r" id="wfOff">🔓 Wyłącz i przywróć kanały</button>' : '<button class="g" id="wfOn">🛡️ Włącz weryfikację</button>'}</div>`;
     if ($("#wfOn")) $("#wfOn").onclick = e => confirm("Włączyć weryfikację? Obecni członkowie dostaną rangę „✅ Zweryfikowany”, nowi zobaczą tylko #weryfikacja.") && zrob(e.target, () => api("weryfikacja_wl"), "Weryfikacja włączona 🛡️").then(() => swieta(T));
-    $("#wfRZap").onclick = e => zrob(e.target, () => api("weryfikacja_role", {role: [...$("#wfRole").selectedOptions].map(o => o.value), obecnym: $("#wfObec").checked}),
+    $("#wfRZap").onclick = e => zrob(e.target, () => api("weryfikacja_role", {role: [...$("#wfRole").querySelectorAll("input:checked")].map(c => c.value), obecnym: $("#wfObec").checked}),
       w => "Zapisane 🏷️" + (w.nadane ? ` · nadane ${w.nadane} os.` : ""));
     $("#wfDom").onclick = () => { $("#wfReg").value = w.domyslny; };
     $("#wfZap").onclick = e => zrob(e.target, () => api("weryfikacja_regulamin", {tekst: $("#wfReg").value}), w.wlaczona ? "Regulamin zapisany i zaktualizowany w #weryfikacja 📜" : "Regulamin zapisany 📜");

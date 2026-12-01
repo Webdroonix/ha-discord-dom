@@ -12,6 +12,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import random
+import re
 import time
 
 import nextcord
@@ -38,10 +39,20 @@ def role_po(bot, g: nextcord.Guild) -> list[nextcord.Role]:
     if "role_po" in w:
         ids = w["role_po"] or []
         return [r for r in (g.get_role(int(i)) for i in ids) if r and not r.managed and r < g.me.top_role]
-    for r in g.roles:
-        if r.name.strip().lower().lstrip("@").strip() in ("members", "member", "członek", "członkowie", "czlonek") and not r.managed and r < g.me.top_role:
+    for r in sorted(g.roles, key=lambda r: -r.position):
+        rdzen = re.sub(r"^[^\w]+|[^\w]+$", "", r.name.lower(), flags=re.UNICODE)  # „🧸┆Member” → „member”
+        if rdzen in ("members", "member", "członek", "członkowie", "czlonek", "członkini") and not r.managed and r < g.me.top_role:
             return [r]
     return []
+
+
+def ranga_member_za_wysoko(g: nextcord.Guild) -> str | None:
+    """Nazwa rangi Member, jeśli istnieje, ale jest wyżej niż ranga bota (bot nie może jej nadać)."""
+    for r in g.roles:
+        rdzen = re.sub(r"^[^\w]+|[^\w]+$", "", r.name.lower(), flags=re.UNICODE)
+        if rdzen in ("members", "member", "członek", "członkowie", "czlonek") and not r < g.me.top_role:
+            return r.name
+    return None
 
 
 def _ow_dane(ow: nextcord.PermissionOverwrite) -> list[int]:
@@ -54,6 +65,7 @@ def stan(bot, g: nextcord.Guild) -> dict:
     rola = g.get_role(int(w.get("rola") or 0))
     return {
         "role_po": [str(r.id) for r in role_po(bot, g)],
+        "za_wysoko": ranga_member_za_wysoko(g), "bot_ranga": g.me.top_role.name,
         "wlaczona": bool(w.get("wl")),
         "kanal": w.get("kanal"),
         "zweryfikowani": len(rola.members) if rola else 0,
