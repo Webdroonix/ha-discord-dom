@@ -382,26 +382,29 @@ async function streamy(T) {
         <textarea name="kto" required style="min-height:80px" placeholder="https://youtube.com/@nazwa&#10;https://twitch.tv/nazwa&#10;https://kick.com/nazwa"></textarea>
         <small class="mut">Platformę bot rozpozna sam po linku. Pole „Platforma” liczy się tylko dla samych nazw bez linku.</small></div>
       <div><label>Gdzie ogłaszać</label><select name="k"><option value="">📺 osobny kanał dla platformy</option>${kanaly("tekst")}</select></div>
+      <div><label>Czyj to kanał (opcjonalnie)</label><select name="os"><option value="">— nikogo nie oznaczaj —</option>${(S.ludzie || []).filter(o => !o.bot).map(o => `<option value="${esc(o.id)}">${esc(o.nazwa)}</option>`).join("")}</select></div>
       <div><label>Kogo oznaczyć</label><select name="ping"><option value="">nikogo</option><option value="here">@here</option><option value="everyone">@everyone</option>${rangiOpt(false)}</select></div>
       <button class="g">➕ Dodaj</button></form></div>
     <div class="k"><h2>👀 Obserwowani</h2><div class="lista" id="lSt"><p class="mut">Wczytuję…</p></div></div>`;
   const kn = Object.fromEntries((S.serwer?.kanaly || []).map(k => [k.id, k.nazwa]));
+  if (!S.ludzie?.length) { S.ludzie = await api("czlonkowie").catch(() => []); const sel = T.querySelector("[name=os]");
+    if (sel) sel.insertAdjacentHTML("beforeend", S.ludzie.filter(o => !o.bot).map(o => `<option value="${esc(o.id)}">${esc(o.nazwa)}</option>`).join("")); }
   const rysuj = async () => { const d = await api("streamy").catch(e => (toast(e.message, true), {lista: [], kanaly: {}})), l = d.lista;
     const ma = Object.keys(d.kanaly).length > 0;
-    $("#stPromo").innerHTML = `<h2>📣 Kanały promo i samodzielne promowanie</h2>
+    $("#stPromo").innerHTML = `<h2>📣 Kanały promo</h2>
       ${ma ? `<p>Ogłoszenia lecą osobno: ${Object.entries(d.kanaly).map(([p, id]) => `<span class="tag">${PLAT[p]?.[0] || ""} #${esc(kn[id] || "kanał")}</span>`).join(" ")}</p>
-        <label class="mut"><input type="checkbox" id="prOt" style="width:auto" ${d.promo_otwarte ? "checked" : ""}> każdy na serwerze może dodać swój kanał komendą <b>/promuj dodaj</b> (max 3 na osobę)</label>`
-      : `<p class="mut">Utwórz kategorię <b>📺 PROMO</b> z kanałami ▶️youtube, 🟣twitch, 🟢kick – wtedy każdy streamer z serwera może sam się wypromować komendą <b>/promuj dodaj</b>.</p>
+        <p class="mut">Promować może tylko admin – tutaj albo komendą <b>/promuj dodaj</b> (wybierz osobę, czyj to kanał – ogłoszenie ją oznaczy).</p>`
+      : `<p class="mut">Utwórz kategorię <b>📺 PROMO</b> z osobnymi kanałami ▶️youtube, 🟣twitch, 🟢kick – ogłoszenia każdej platformy trafią na swój kanał.</p>
         <button class="g" id="prUtw">📺 Utwórz kanały promo</button>`}`;
     if ($("#prUtw")) $("#prUtw").onclick = e => zrob(e.target, () => api("streamy_kanaly"), "Kanały promo gotowe 📺").then(async () => { await wczytajSerwer(); streamy(T); });
-    if ($("#prOt")) $("#prOt").onchange = e => zrob(null, () => api("promo_ust", {otwarte: e.target.checked}), e.target.checked ? "Promowanie otwarte 📣" : "Promowanie zamknięte");
+
     $("#lSt").innerHTML = l.map(w => { const [ik, nz, kol] = PLAT[w.platforma] || ["📺", w.platforma, "#888"];
       return `<div class="os"><span style="font-size:1.5em">${ik}</span><div class="n"><b>${esc(w.pokaz)}</b> ${w.live ? '<span class="tag" style="border-color:var(--red);color:#ff8a80">🔴 LIVE</span>' : ""}
         <small><span style="color:${kol}">${nz}</span>${w.osoba_nazwa ? ` · 👤 ${esc(w.osoba_nazwa)}` : ""} · ogłoszenia na #${esc(kn[w.kanal] || w.kanal)}${w.ping ? " · ping: " + esc(w.ping === "everyone" ? "@everyone" : w.ping === "here" ? "@here" : (S.serwer?.rangi.find(r => r.id === w.ping)?.nazwa || "ranga")) : ""}</small></div>
         <div class="a"><button class="r" data-us="${esc(w.id)}">🗑️ Usuń</button></div></div>`; }).join("") || '<p class="mut">Nikogo jeszcze nie obserwujesz.</p>'; };
   await rysuj();
   $("#fSt").onsubmit = e => { e.preventDefault(); const f = e.target;
-    zrob(e.submitter, () => api("streamy_dodaj", {platforma: f.p.value, kto: f.kto.value, kanal: f.k.value, ping: f.ping.value})).then(wyn => {
+    zrob(e.submitter, () => api("streamy_dodaj", {platforma: f.p.value, kto: f.kto.value, kanal: f.k.value, ping: f.ping.value, osoba: f.os.value})).then(wyn => {
       if (!wyn) return;
       const ok = wyn.filter(x => x.ok), zle = wyn.filter(x => !x.ok);
       if (ok.length) toast(`Dodane: ${ok.length} 📺` + (ok.some(x => x.live) ? " · ktoś jest LIVE 🔴" : ""));

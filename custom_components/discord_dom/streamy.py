@@ -21,9 +21,9 @@ PLATFORMY = {"youtube": ("YouTube", 0xFF0000, "▶️"), "twitch": ("Twitch", 0x
 MAX = 60
 LIMIT_OSOBA = 3
 KATEGORIA = "📺 PROMO"
-KANALY_PLATFORM = {"youtube": ("▶️┃youtube", "Nowe filmy i streamy z YouTube – kanały ludzi z serwera. Dodaj swój: /promuj"),
-                   "twitch": ("🟣┃twitch", "Kto teraz streamuje na Twitchu. Dodaj swój kanał: /promuj"),
-                   "kick": ("🟢┃kick", "Kto teraz streamuje na Kicku. Dodaj swój kanał: /promuj")}
+KANALY_PLATFORM = {"youtube": ("▶️┃youtube", "Nowe filmy i streamy z YouTube – kanały ludzi z serwera 📣"),
+                   "twitch": ("🟣┃twitch", "Kto z serwera teraz streamuje na Twitchu 🟣"),
+                   "kick": ("🟢┃kick", "Kto z serwera teraz streamuje na Kicku 🟢")}
 
 
 async def utworz_kanaly(bot, g: nextcord.Guild) -> dict:
@@ -41,7 +41,6 @@ async def utworz_kanaly(bot, g: nextcord.Guild) -> dict:
         if ch is None:
             ch = await g.create_text_channel(nazwa, category=kat, topic=temat, reason="Kanały promo")
         mapa[p] = ch.id
-    dane.setdefault("promo_otwarte", True)
     await bot.zapisz()
     return mapa
 
@@ -291,37 +290,42 @@ def rejestruj(c: nextcord.Client, bot) -> None:
         await inter.followup.send("✅ Kanały promo gotowe: " + " ".join(f"<#{v}>" for v in mapa.values())
                                   + "\nKażdy może dodać swój kanał komendą `/promuj`.", ephemeral=True)
 
-    @c.slash_command(name="promuj", description="Wypromuj swój kanał YouTube / Twitch / Kick na serwerze 📣", contexts=[nextcord.InteractionContextType.guild])
+    @c.slash_command(name="promuj", description="Promuj kanał YouTube / Twitch / Kick osoby z serwera 📣 (domownicy/admin)", contexts=[nextcord.InteractionContextType.guild])
     async def promuj(inter: nextcord.Interaction):
         pass
 
-    @promuj.subcommand(name="dodaj", description=f"Dodaj swój kanał – bot ogłosi Twoje streamy i filmy (max {LIMIT_OSOBA})")
+    @promuj.subcommand(name="dodaj", description=f"Dodaj kanał osoby – bot ogłosi jej streamy i filmy z oznaczeniem (max {LIMIT_OSOBA} na osobę)")
     async def promuj_dodaj(inter: nextcord.Interaction,
-                           linki: str = nextcord.SlashOption(description="Link(i) do Twojego kanału – YouTube, Twitch, Kick")):
+                           linki: str = nextcord.SlashOption(description="Link(i) do kanału – YouTube, Twitch, Kick"),
+                           osoba: nextcord.Member = nextcord.SlashOption(description="Czyj to kanał? (puste = Twój)", required=False, default=None)):
+        if not _moze(bot, inter):
+            return await inter.response.send_message("🔒 Promować kanały mogą tylko domownicy i administratorzy.", ephemeral=True)
         dane = bot.serwer(inter.guild.id)
         if not dane.get("streamy_kanaly"):
-            return await inter.response.send_message("📺 Kanały promo nie są jeszcze utworzone – poproś admina o `/streamy kanaly`.", ephemeral=True)
-        if not dane.get("promo_otwarte", True):
-            return await inter.response.send_message("🔒 Samodzielne promowanie jest teraz wyłączone.", ephemeral=True)
+            return await inter.response.send_message("📺 Najpierw utwórz kanały promo: `/streamy kanaly`.", ephemeral=True)
         if not re.search(r"youtube\.com|youtu\.be|twitch\.tv|kick\.com", linki, re.I):
             return await inter.response.send_message("🔗 Wklej pełny link do swojego kanału, np. `https://kick.com/twojanazwa`.", ephemeral=True)
         await inter.response.defer(ephemeral=True)
-        wyn = await dodaj_wiele(bot, inter.guild, linki, "youtube", None, "", inter.user)
-        await inter.followup.send(_raport(wyn) + "\n\nGdy zaczniesz stream albo wrzucisz film, bot ogłosi to na kanale promo 📣", ephemeral=True)
+        kto = osoba or inter.user
+        wyn = await dodaj_wiele(bot, inter.guild, linki, "youtube", None, "", kto)
+        await inter.followup.send(_raport(wyn) + f"\n\nGdy {kto.mention} zacznie stream albo wrzuci film, bot ogłosi to na kanale promo 📣", ephemeral=True)
 
-    @promuj.subcommand(name="moje", description="Twoje promowane kanały")
+    @promuj.subcommand(name="lista", description="Promowane kanały osób z serwera")
     async def promuj_moje(inter: nextcord.Interaction):
-        l = [w for w in bot.serwer(inter.guild.id).get("streamy", []) if w.get("osoba") == str(inter.user.id)]
-        await inter.response.send_message("\n".join(f"{PLATFORMY[w['platforma']][2]} **{w['pokaz']}** → <#{w['kanal']}>" for w in l)
-                                          or "Nie masz jeszcze kanałów. `/promuj dodaj`", ephemeral=True)
+        if not _moze(bot, inter):
+            return await inter.response.send_message("🔒 Tylko domownicy albo administrator serwera.", ephemeral=True)
+        l = [w for w in bot.serwer(inter.guild.id).get("streamy", []) if w.get("osoba")]
+        await inter.response.send_message("\n".join(f"{PLATFORMY[w['platforma']][2]} **{w['pokaz']}** – <@{w['osoba']}> → <#{w['kanal']}>" for w in l)
+                                          or "Nikt nie jest promowany. `/promuj dodaj`", ephemeral=True)
 
-    @promuj.subcommand(name="usun", description="Usuń swój promowany kanał")
-    async def promuj_usun(inter: nextcord.Interaction, nazwa: str = nextcord.SlashOption(description="Nazwa z /promuj moje")):
+    @promuj.subcommand(name="usun", description="Usuń promowany kanał")
+    async def promuj_usun(inter: nextcord.Interaction, nazwa: str = nextcord.SlashOption(description="Nazwa z /promuj lista")):
+        if not _moze(bot, inter):
+            return await inter.response.send_message("🔒 Tylko domownicy albo administrator serwera.", ephemeral=True)
         dane = bot.serwer(inter.guild.id)
         k = nazwa.strip().lower().lstrip("@")
         przed = len(dane.get("streamy", []))
-        dane["streamy"] = [w for w in dane.get("streamy", []) if not (w.get("osoba") == str(inter.user.id)
-                                                                         and k in (w["nazwa"].lower().lstrip("@"), w["pokaz"].lower()))]
+        dane["streamy"] = [w for w in dane.get("streamy", []) if k not in (w["nazwa"].lower().lstrip("@"), w["pokaz"].lower())]
         await bot.zapisz()
         await inter.response.send_message("🗑️ Usunięte." if len(dane["streamy"]) < przed else "Nie znalazłem – sprawdź `/promuj moje`.", ephemeral=True)
 
