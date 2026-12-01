@@ -32,7 +32,10 @@ async def wyslij(bot, tekst: str, link: str | None = None, obraz: str | None = N
     f = ust(bot)
     if not f.get("webhook"):
         raise ValueError("Najpierw wklej adres webhooka z Make.com")
-    dane = {"tekst": tekst.strip()[:5000], "link": link or "", "obraz": obraz or "", "zrodlo": zrodlo}
+    t = tekst.strip()[:5000]
+    # Instagram: zawsze potrzebuje zdjęcia, a linki w opisie nie są klikalne
+    ig = (t + (f"\n\n🔗 {link.replace('https://', '')} – link w bio" if link else ""))[:2200]
+    dane = {"tekst": t, "link": link or "", "obraz": obraz or (GRAFIKI + "post-swieta.png"), "tekst_ig": ig, "zrodlo": zrodlo}
     async with async_get_clientsession(bot.hass).post(f["webhook"], json=dane, timeout=20) as r:
         if r.status >= 300:
             raise ValueError(f"Make.com odpowiedział błędem {r.status} – czy scenariusz jest włączony?")
