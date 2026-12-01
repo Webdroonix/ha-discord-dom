@@ -184,7 +184,7 @@ function wyloguj(cicho) {
 $("#wyloguj").onclick = () => wyloguj();
 
 const ZAKLADKI = [
-  ["pulpit", "📊 Pulpit"], ["ludzie", "👥 Ludzie"], ["bany", "🔨 Bany"], ["logi", "📜 Logi"], ["linki", "🔗 Linki"], ["upr", "🔐 Uprawnienia"], ["wiadomosci", "💬 Wiadomości"], ["streamy", "📺 Streamy"], ["muzyka", "🎶 Muzyka"],
+  ["pulpit", "📊 Pulpit"], ["ludzie", "👥 Ludzie"], ["bany", "🔨 Bany"], ["logi", "📜 Logi"], ["linki", "🔗 Linki"], ["upr", "🔐 Uprawnienia"], ["wiadomosci", "💬 Wiadomości"], ["ankiety", "📊 Ankiety"], ["skrzynka", "📬 Skrzynka", true], ["streamy", "📺 Streamy"], ["muzyka", "🎶 Muzyka"],
   ["claude", "✨ Claude"], ["swieta", "🛠️ Serwer"], ["strona", "🌐 Strona", true], ["fb", "📘 Facebook", true], ["konta", "🔑 Dostęp", true], ["dziennik", "📒 Dziennik", true], ["ja", "⚙️ Moje konto"]
 ];
 async function start() {
@@ -211,7 +211,7 @@ function pokaz(z) {
   document.querySelectorAll("#zakladki button").forEach(b => { b.classList.toggle("on", b.dataset.z === z); if (b.dataset.z === z) b.scrollIntoView({inline: "center", block: "nearest"}); });
   /* każda zakładka dostaje świeży kontener – spóźnione ładowanie poprzedniej nie nadpisze nowej */
   const T = document.createElement("div"); $("#tresc").replaceChildren(T);
-  ({pulpit, ludzie, bany, logi, linki, upr, streamy, fb, wiadomosci, muzyka, claude, swieta, strona, konta, dziennik, ja})[z]?.(T);
+  ({pulpit, ludzie, bany, logi, linki, ankiety, skrzynka, upr, streamy, fb, wiadomosci, muzyka, claude, swieta, strona, konta, dziennik, ja})[z]?.(T);
 }
 
 // ---------------------------------------------------------------- pulpit
@@ -265,6 +265,10 @@ async function ludzie(T) {
     const o = S.ludzie.find(x => x.id === b.closest(".os").dataset.u); akcjaOsoby(b.dataset.a, o, b);
   };
 }
+$("#dlgForm").addEventListener("click", e => {
+  const b = e.target.closest("button[data-wu]"); if (!b || !S.warnOsoba) return; e.preventDefault();
+  zrob(b, () => api("warn_usun", {u: S.warnOsoba.id, i: +b.dataset.wu}), "Ostrzeżenie usunięte 🗑️").then(r => { if (r) { $("#dlg").close(); pokaz("ludzie"); } });
+});
 function okno(html, onOk) {
   const f = $("#dlgForm");
   f.innerHTML = html + `<div class="rz" style="margin-top:14px"><button value="anuluj" formnovalidate>Anuluj</button><button value="ok" class="g" id="dlgOk">OK</button></div>`;
@@ -283,10 +287,11 @@ function akcjaOsoby(a, o, btn) {
   if (a === "warn") api("warny", {u: o.id}).catch(() => []).then(h => okno(`<h3>⚠️ Ostrzeżenie dla ${n}</h3>
       <p class="mut">3 ostrzeżenia w 30 dni = automatyczne wyciszenie na 1 h. Osoba dostanie prywatną wiadomość.</p>
       <label>Za co?</label><input name="p" required maxlength="300">
-      ${h.length ? `<label>Dotychczasowe (${h.length})</label><div style="max-height:150px;overflow:auto">${h.slice().reverse().map(w => `<div class="mut" style="font-size:.88em">• ${esc(w.t.slice(0, 10))} – ${esc(w.powod)} <i>(${esc(w.kto)})</i></div>`).join("")}</div>
+      ${h.length ? `<label>Dotychczasowe (${h.length})</label><div style="max-height:150px;overflow:auto">${h.map((w, i) => `<div class="mut" style="font-size:.88em;display:flex;gap:6px;align-items:center"><span style="flex:1">${i + 1}. ${esc(w.t.slice(0, 10))} – ${esc(w.powod)} <i>(${esc(w.kto)})</i></span><button type="button" data-wu="${i}" title="Usuń to ostrzeżenie" style="padding:.1em .45em">🗑️</button></div>`).reverse().join("")}</div>
         <label class="mut"><input type="checkbox" name="czysc" style="width:auto"> zamiast tego wyczyść wszystkie ostrzeżenia</label>` : ""}`,
     f => (f.czysc?.checked ? zrob(btn, () => api("warny_usun", {u: o.id, nazwa: o.nazwa}), "Ostrzeżenia wyczyszczone 🧽")
       : zrob(btn, () => api("warn", {u: o.id, powod: f.p.value}), w => `Ostrzeżenie ${w.ile}/3` + (w.kara ? " → " + w.kara : "") + (w.dm ? "" : " (DM zablokowane)"))).then(po)));
+  if (a === "warn") S.warnOsoba = o;
   if (a === "odcisz") zrob(btn, () => api("odcisz", {u: o.id}), "Odciszony 🔊").then(po);
   if (a === "kick") okno(`<h3>👢 Wyrzucić ${n}?</h3><p class="mut">Może wrócić z zaproszeniem.</p><label>Powód</label><input name="p">`,
     f => zrob(btn, () => api("kick", {u: o.id, powod: f.p.value}), "Wyrzucony 👢").then(po));
@@ -474,6 +479,55 @@ async function streamy(T) {
       zle.forEach(x => toast(`❌ ${x.pokaz}: ${x.blad}`, true));
       f.kto.value = zle.map(x => x.pokaz).join("\n"); rysuj(); }); };
   $("#lSt").onclick = e => { const b = e.target.closest("button[data-us]"); if (b && confirm("Przestać obserwować?")) zrob(b, () => api("streamy_usun", {id: b.dataset.us}), "Usunięte").then(rysuj); };
+}
+
+// ---------------------------------------------------------------- ankiety
+async function ankiety(T) {
+  T.innerHTML = `<div class="k"><h2>📊 Nowa ankieta</h2><form id="fA2">
+      <label>Pytanie</label><input name="p" required maxlength="240" placeholder="np. Co robimy w sobotę?">
+      <label>Odpowiedzi (każda w nowej linii, 2–10)</label><textarea name="o" required style="min-height:110px" placeholder="Gramy w Minecrafta&#10;Oglądamy film&#10;Kolędujemy 🎶"></textarea>
+      <div class="rz"><div><label>Kanał</label><select name="k">${kanaly("tekst")}</select></div>
+        <div><label>Czas trwania</label><select name="g"><option value="0">do ręcznego zakończenia</option><option value="1">1 godzina</option><option value="6">6 godzin</option><option value="24" selected>1 dzień</option><option value="72">3 dni</option><option value="168">tydzień</option></select></div>
+        <label class="mut" style="flex:none"><input type="checkbox" name="an" style="width:auto" checked> 🕶️ anonimowa</label>
+        <button class="g">📊 Opublikuj</button></div></form></div>
+    <div class="k"><h2>🗳️ Ankiety</h2><div class="lista" id="lAn"><p class="mut">Wczytuję…</p></div></div>`;
+  const kn = Object.fromEntries((S.serwer?.kanaly || []).map(k => [k.id, k.nazwa]));
+  const rysuj = async () => { const l = await api("ankiety").catch(e => (toast(e.message, true), []));
+    $("#lAn").innerHTML = l.map(a => { const maks = Math.max(1, ...a.wyniki);
+      return `<div class="os" style="display:block"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="flex:1">📊 ${esc(a.pytanie)}</b>
+        <span class="tag">${a.zamknieta ? "✅ zakończona" : "🟢 trwa"}</span><span class="mut">#${esc(kn[a.kanal] || "")} · ${a.razem} głosów · ${a.anonimowa ? "anonimowa" : "jawna"}</span></div>
+        ${a.opcje.map((o, i) => `<div style="margin-top:6px"><div style="display:flex;justify-content:space-between"><span>${esc(o)}</span><span class="mut">${a.wyniki[i]} (${a.razem ? Math.round(100 * a.wyniki[i] / a.razem) : 0}%)</span></div>
+          <div style="height:8px;background:#0c131b;border-radius:99px;overflow:hidden"><div style="height:100%;width:${100 * a.wyniki[i] / maks}%;background:${a.wyniki[i] === maks && a.razem ? "var(--gold)" : "var(--blu)"}"></div></div></div>`).join("")}
+        <div class="rz" style="margin-top:8px">${a.zamknieta ? "" : `<button data-z="${esc(a.id)}">⏹️ Zakończ</button>`}<button class="r" data-u="${esc(a.id)}">🗑️ Usuń</button></div></div>`; }).join("") || '<p class="mut">Jeszcze nie było ankiet.</p>'; };
+  await rysuj();
+  $("#fA2").onsubmit = e => { e.preventDefault(); const f = e.target;
+    zrob(e.submitter, () => api("ankieta_nowa", {pytanie: f.p.value, opcje: f.o.value, kanal: f.k.value, godziny: +f.g.value, anonimowa: f.an.checked}), "Ankieta opublikowana 📊").then(r => { if (r) { f.reset(); rysuj(); } }); };
+  $("#lAn").onclick = e => { const z = e.target.closest("button[data-z]"), u = e.target.closest("button[data-u]");
+    if (z) zrob(z, () => api("ankieta_zamknij", {id: z.dataset.z}), "Zakończona ✅").then(rysuj);
+    if (u && confirm("Usunąć ankietę razem z wiadomością na Discordzie?")) zrob(u, () => api("ankieta_usun", {id: u.dataset.u}), "Usunięta 🗑️").then(rysuj); };
+}
+
+// ---------------------------------------------------------------- skrzynka DM bota
+async function skrzynka(T) {
+  T.innerHTML = `<div class="k"><p class="mut">Wczytuję…</p></div>`;
+  let d; try { d = await api("skrzynka"); } catch (e) { T.innerHTML = `<div class="k err">${esc(e.message)}</div>`; return; }
+  const ludzie = [...new Map(d.lista.filter(w => !w.odpowiedz && !w.wlasciciel).map(w => [w.kto_id, w])).values()];
+  T.innerHTML = `<div class="k"><h2>📬 Kto pisał do bota na PV</h2>
+      <label class="mut"><input type="checkbox" id="sPrz" style="width:auto" ${d.przekazuj ? "checked" : ""}> 📨 przekazuj mi każdą wiadomość prywatnie na Discordzie (kto, treść, wspólne serwery)</label>
+      <div class="rz" style="margin-top:8px"><select id="sOs"><option value="">👥 Wszyscy (${ludzie.length})</option>${ludzie.map(w => `<option value="${esc(w.kto_id)}">${esc(w.kto)} (@${esc(w.login || "")})</option>`).join("")}</select></div></div>
+    <div class="k"><div class="lista" id="sLi"></div></div>`;
+  const rysuj = () => { const o = $("#sOs").value;
+    $("#sLi").innerHTML = d.lista.filter(w => !o || w.kto_id === o).map(w => `<div class="os" style="align-items:start;${w.odpowiedz ? "opacity:.8;margin-left:30px" : ""}">
+      <img src="${esc(w.awatar || "")}" alt=""><div class="n"><b>${esc(w.kto)}</b> ${w.login ? `<span class="mut">@${esc(w.login)}</span>` : ""} ${w.wlasciciel ? '<span class="tag">to Ty</span>' : ""}
+      <small>${esc(w.t.replace("T", " ").slice(0, 16))} · ID ${esc(w.kto_id)}</small>
+      <div style="white-space:pre-wrap;margin-top:4px">${esc(w.tresc) || '<span class="mut">(bez tekstu)</span>'}</div>
+      ${(w.zal || []).map(z => `<div><a href="${esc(z)}" target="_blank" rel="noopener" style="color:var(--gold)">📎 załącznik</a></div>`).join("")}</div>
+      ${w.odpowiedz || w.wlasciciel ? "" : `<div class="a"><button data-odp="${esc(w.kto_id)}" data-n="${esc(w.kto)}">↩️ Odpowiedz</button></div>`}</div>`).join("") || '<p class="mut">Nikt jeszcze nie pisał do bota.</p>'; };
+  rysuj(); $("#sOs").onchange = rysuj;
+  $("#sPrz").onchange = e => zrob(null, () => api("dm_przekazuj", {wl: e.target.checked}), e.target.checked ? "Przekazuję DM-y 📨" : "Nie przekazuję");
+  $("#sLi").onclick = e => { const b = e.target.closest("button[data-odp]"); if (!b) return;
+    okno(`<h3>↩️ Odpowiedź do ${esc(b.dataset.n)}</h3><label>Treść (bot wyśle ją prywatnie)</label><textarea name="t" required></textarea>`,
+      f => zrob(b, () => api("dm_odpowiedz", {u: b.dataset.odp, tresc: f.t.value}), "Wysłane ✉️").then(r => r && pokaz("skrzynka"))); };
 }
 
 // ---------------------------------------------------------------- wiadomości

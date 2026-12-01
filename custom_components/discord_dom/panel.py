@@ -333,6 +333,28 @@ class Panel:
 
         b = self.bot()
         c = b.client
+        if akcja in ("skrzynka", "dm_odpowiedz", "dm_przekazuj"):
+            if not wl:
+                raise Blad("Skrzynkę bota widzi tylko właściciel", 403)
+            if akcja == "skrzynka":
+                return {"lista": (b.dane.get("dm_skrzynka") or [])[:300], "przekazuj": b.dane.get("dm_przekazuj") is not False}
+            if akcja == "dm_przekazuj":
+                b.dane["dm_przekazuj"] = bool(d.get("wl"))
+                await b.zapisz()
+                return True
+            tresc = str(d.get("tresc", "")).strip()[:2000]
+            if not tresc:
+                raise Blad("Napisz odpowiedź")
+            try:
+                u = c.get_user(int(d.get("u") or 0)) or await c.fetch_user(int(d.get("u") or 0))
+                await u.send(tresc)
+            except nextcord.HTTPException as err:
+                raise Blad("Nie mogę napisać do tej osoby (zablokowane DM albo brak wspólnego serwera)") from err
+            b.dane.setdefault("dm_skrzynka", []).insert(0, {"t": dt_util.now().isoformat(timespec="seconds"), "kto": f"➡️ do {u.display_name}",
+                                                             "kto_id": str(u.id), "tresc": tresc, "zal": [], "odpowiedz": True, "awatar": c.user.display_avatar.url})
+            await b.zapisz()
+            self.loguj(login, f"📬 odpowiedź DM do {u.display_name}")
+            return True
         if akcja == "serwery":
             return [{"id": str(g.id), "nazwa": g.name, "ikona": g.icon.url if g.icon else None, "ludzie": g.member_count}
                     for g in c.guilds]
@@ -415,6 +437,10 @@ class Panel:
             ranking = sorted((dn.get("zaproszenia_ranking") or {}).values(), key=lambda x: -x["ile"])
             return {"lista": dn.get("logi", [])[:1000], "log_kanal": str(dn.get("log_kanal") or ""), "zaproszenia": zapr[:50], "ranking": ranking[:20],
                     "na_kanal": bool(dn.get("log_wszystko")), "wyl": bool(dn.get("logi_wyl"))}
+        if akcja == "ankiety":
+            return [{"id": k, **{x: v.get(x) for x in ("pytanie", "opcje", "anonimowa", "koniec", "zamknieta", "t", "autor")},
+                     "kanal": str(v.get("kanal")), "wyniki": [list(v["glosy"].values()).count(i) for i in range(len(v["opcje"]))],
+                     "razem": len(v["glosy"])} for k, v in sorted(b.serwer(g.id).get("ankiety", {}).items(), key=lambda x: x[1].get("t", ""), reverse=True)]
         if akcja == "streamy":
             dn = b.serwer(g.id)
             return {"lista": [{k: w.get(k) for k in ("id", "platforma", "nazwa", "pokaz", "ping", "live", "osoba_nazwa")} | {"kanal": str(w["kanal"])}
@@ -656,6 +682,39 @@ class Panel:
                 w = await mod("straznik").warn(b, g, m, str(d.get("powod", "")), konto.get("nazwa") or login)
                 self.loguj(login, f"⚠️ ostrzeżenie dla {m.display_name} ({w['ile']}/3){' → ' + w['kara'] if w['kara'] else ''} ({g.name})")
                 return w
+            if akcja == "warn_usun":
+                w = await mod("straznik").usun_warn(b, g.id, int(d.get("u") or 0), int(d.get("i", -1)))
+                if not w:
+                    raise Blad("Nie ma takiego ostrzeżenia", 404)
+                self.loguj(login, f"🗑️ usunięte ostrzeżenie ({w['powod'][:60]}) ({g.name})")
+                return True
+            if akcja.startswith("ankieta_"):
+                an = mod("ankiety")
+                if akcja == "ankieta_nowa":
+                    ch = g.get_channel(int(d.get("kanal") or 0))
+                    if not isinstance(ch, nextcord.TextChannel):
+                        raise Blad("Wybierz kanał tekstowy")
+                    try:
+                        aid = await an.nowa(b, g, ch, str(d.get("pytanie", "")), [x for x in str(d.get("opcje", "")).replace(";", "\n").split("\n")],
+                                            float(d.get("godziny") or 0), bool(d.get("anonimowa", True)), konto.get("nazwa") or login)
+                    except ValueError as err:
+                        raise Blad(str(err)) from err
+                    self.loguj(login, f"📊 ankieta: {str(d.get('pytanie'))[:60]} ({g.name})")
+                    return {"id": aid}
+                if akcja == "ankieta_zamknij":
+                    await an.zamknij(b, g, str(d.get("id")))
+                    return True
+                if akcja == "ankieta_usun":
+                    a = b.serwer(g.id).get("ankiety", {}).pop(str(d.get("id")), None)
+                    if a:
+                        ch = g.get_channel(int(a["kanal"]))
+                        try:
+                            if ch:
+                                await (await ch.fetch_message(int(a["msg"]))).delete()
+                        except nextcord.HTTPException:
+                            pass
+                    await b.zapisz()
+                    return True
             if akcja == "warny_usun":
                 dn = b.serwer(g.id)
                 (dn.get("warny") or {}).pop(str(d.get("u")), None)

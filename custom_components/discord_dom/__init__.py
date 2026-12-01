@@ -135,6 +135,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             await sprawdz(bot)
         except Exception:  # noqa: BLE001
             _LOGGER.debug("Sprawdzanie streamów nie powiodło się", exc_info=True)
+        try:
+            from .ankiety import sprawdz as ankiety_koniec
+
+            await ankiety_koniec(bot)
+        except Exception:  # noqa: BLE001
+            _LOGGER.debug("Ankiety – zamykanie nie powiodło się", exc_info=True)
 
     entry.async_on_unload(async_track_time_change(hass, streamy, minute=list(range(1, 60, 3)), second=30))
     entry.async_on_unload(entry.add_update_listener(_przeladuj))

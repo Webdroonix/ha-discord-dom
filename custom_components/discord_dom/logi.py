@@ -156,6 +156,34 @@ def rejestruj(c: nextcord.Client, bot) -> None:
     async def kanal_usuniety(ch):
         await zapisz(bot, ch.guild, "kanal", "—", f"usunięto kanał {ch.name}", ch.name)
 
+    async def dm(msg: nextcord.Message):
+        if msg.guild is not None or msg.author.bot or not isinstance(msg.channel, nextcord.DMChannel):
+            return
+        wlasc = getattr(bot, "wlasciciele", set())
+        wpis = {"t": dt_util.now().isoformat(timespec="seconds"), "kto": msg.author.display_name, "login": str(msg.author),
+                "kto_id": str(msg.author.id), "awatar": msg.author.display_avatar.url, "tresc": (msg.content or "")[:2000],
+                "zal": [a.url for a in msg.attachments][:5], "wlasciciel": msg.author.id in wlasc}
+        skr = bot.dane.setdefault("dm_skrzynka", [])
+        skr.insert(0, wpis)
+        del skr[300:]
+        bot.store.async_delay_save(lambda: bot.dane, 10)
+        if msg.author.id in wlasc or bot.dane.get("dm_przekazuj") is False:
+            return
+        wspolne = [g.name for g in c.guilds if g.get_member(msg.author.id)]
+        e = nextcord.Embed(color=0x5865F2, description=(msg.content or "*(bez tekstu)*")[:4000], timestamp=dt_util.utcnow())
+        e.set_author(name=f"📬 {msg.author.display_name} (@{msg.author}) napisał(a) do bota", icon_url=msg.author.display_avatar.url)
+        e.add_field(name="ID", value=str(msg.author.id))
+        e.add_field(name="Wspólne serwery", value=", ".join(wspolne)[:1000] or "—")
+        if msg.attachments:
+            e.add_field(name="Załączniki", value="\n".join(a.url for a in msg.attachments)[:1000], inline=False)
+        e.set_footer(text="Odpowiesz w panelu → 📬 Skrzynka")
+        for uid in wlasc:
+            try:
+                u = c.get_user(uid) or await c.fetch_user(uid)
+                await u.send(embed=e)
+            except nextcord.HTTPException:
+                pass
+
     async def start():
         for g in c.guilds:
             ZAPR[g.id] = await _odswiez_zaproszenia(g)
@@ -173,7 +201,7 @@ def rejestruj(c: nextcord.Client, bot) -> None:
         if i.guild and isinstance(i.guild, nextcord.Guild):
             ZAPR.get(i.guild.id, {}).pop(i.code, None)
 
-    for f, n in ((start, "on_ready"), (zapr_nowe, "on_invite_create"), (zapr_usuniete, "on_invite_delete"), (wejscie, "on_member_join"), (wyjscie, "on_member_remove"), (ban, "on_member_ban"), (unban, "on_member_unban"),
+    for f, n in ((dm, "on_message"), (start, "on_ready"), (zapr_nowe, "on_invite_create"), (zapr_usuniete, "on_invite_delete"), (wejscie, "on_member_join"), (wyjscie, "on_member_remove"), (ban, "on_member_ban"), (unban, "on_member_unban"),
                  (usunieta, "on_message_delete"), (edytowana, "on_message_edit"), (czlonek, "on_member_update"),
                  (glos, "on_voice_state_update"), (kanal_nowy, "on_guild_channel_create"), (kanal_usuniety, "on_guild_channel_delete")):
         c.add_listener(f, n)

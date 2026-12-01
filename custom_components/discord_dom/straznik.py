@@ -160,6 +160,17 @@ async def warn(bot, g: nextcord.Guild, m: nextcord.Member, powod: str, kto: str)
     return {"ile": len(ostatnie), "razem": len(lista), "kara": kara, "dm": dm}
 
 
+async def usun_warn(bot, gid: int, uid: int, nr: int) -> dict | None:
+    lista = (bot.serwer(gid).get("warny") or {}).get(str(uid)) or []
+    if not 0 <= nr < len(lista):
+        return None
+    w = lista.pop(nr)
+    if not lista:
+        bot.serwer(gid)["warny"].pop(str(uid), None)
+    await bot.zapisz()
+    return w
+
+
 def dziennik(bot, gid: int) -> list[dict]:
     return (bot.dane["serwery"].get(str(gid)) or {}).get("linki", [])
 
@@ -241,10 +252,20 @@ def rejestruj(c: nextcord.Client, bot) -> None:
         await inter.followup.send(f"⚠️ Ostrzeżenie dla {osoba.mention}: **{w['ile']}/3** (30 dni)" + (f" → {w['kara']}" if w["kara"] else "")
                                   + ("" if w["dm"] else "\n(nie dostał(a) prywatnej wiadomości – ma je zablokowane)"), ephemeral=True)
 
+    @c.slash_command(name="warn_usun", description="Usuń jedno ostrzeżenie (numer z /warny) (domownicy/admin)", contexts=[nextcord.InteractionContextType.guild])
+    async def warn_usun_cmd(inter: nextcord.Interaction,
+                            osoba: nextcord.Member = nextcord.SlashOption(description="Kto?"),
+                            numer: int = nextcord.SlashOption(description="Numer ostrzeżenia z /warny (1 = najstarsze)", min_value=1)):
+        if not _moze(bot, inter):
+            return await inter.response.send_message("🔒 Tylko domownicy albo administrator serwera.", ephemeral=True)
+        w = await usun_warn(bot, inter.guild.id, osoba.id, numer - 1)
+        await inter.response.send_message(f"🗑️ Usunięte ostrzeżenie #{numer} dla {osoba.mention}: {w['powod']}" if w else "Nie ma takiego ostrzeżenia – sprawdź `/warny`.",
+                                          ephemeral=True)
+
     @c.slash_command(name="warny", description="Ostrzeżenia danej osoby (domownicy/admin)", contexts=[nextcord.InteractionContextType.guild])
     async def warny_cmd(inter: nextcord.Interaction, osoba: nextcord.Member = nextcord.SlashOption(description="Kto?")):
         if not _moze(bot, inter):
             return await inter.response.send_message("🔒 Tylko domownicy albo administrator serwera.", ephemeral=True)
         l = warny(bot, inter.guild.id, osoba.id)
-        txt = "\n".join(f"`{w['t'][:10]}` {w['powod']} – *{w['kto']}*" for w in l[-15:]) or "Brak ostrzeżeń 😇"
+        txt = "\n".join(f"**{i}.** `{w['t'][:10]}` {w['powod']} – *{w['kto']}*" for i, w in enumerate(l, 1))[-1800:] or "Brak ostrzeżeń 😇"
         await inter.response.send_message(f"⚠️ **{osoba.display_name}** – ostrzeżeń: {len(l)}\n{txt}"[:1900], ephemeral=True)
