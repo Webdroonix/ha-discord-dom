@@ -186,7 +186,7 @@ const rangiOpt = (tylkoMoge, pusta) => (pusta ? `<option value="">${pusta}</opti
 function pokaz(z) {
   S.zakl = z;
   document.querySelectorAll("#zakladki button").forEach(b => b.classList.toggle("on", b.dataset.z === z));
-  const T = $("#tresc"); T.innerHTML = "";
+  const T = $("#tresc"); T.innerHTML = ""; T.onclick = null;
   ({pulpit, ludzie, bany, wiadomosci, muzyka, claude, swieta, strona, konta, dziennik, ja})[z]?.(T);
 }
 
@@ -212,12 +212,12 @@ async function pulpit(T) {
 
 // ---------------------------------------------------------------- ludzie
 async function ludzie(T) {
-  T.innerHTML = `<div class="k"><div class="rz"><input id="szukaj" placeholder="🔍 Szukaj osoby…"><label class="mut" style="flex:none"><input type="checkbox" id="boty" style="width:auto"> boty</label></div></div><div class="lista" id="ll"><p class="mut">Wczytuję…</p></div>`;
+  T.innerHTML = `<div class="k"><input id="szukaj" placeholder="🔍 Szukaj osoby albo bota…"></div>
+    <div class="k"><h2>👥 Ludzie <span class="mut" id="ileL"></span></h2><div class="lista" id="ll"><p class="mut">Wczytuję…</p></div></div>
+    <div class="k"><h2>🤖 Boty <span class="mut" id="ileB"></span></h2><div class="lista" id="lbot"></div></div>`;
   S.ludzie = await api("czlonkowie").catch(e => (toast(e.message, true), []));
   const rangi = Object.fromEntries((S.serwer?.rangi || []).map(r => [r.id, r]));
-  const rysuj = () => {
-    const q = $("#szukaj").value.toLowerCase(), b = $("#boty").checked;
-    $("#ll").innerHTML = S.ludzie.filter(o => (b || !o.bot) && (o.nazwa + o.login).toLowerCase().includes(q)).slice(0, 200).map(o => `
+  const karta = o => `
       <div class="os" data-u="${esc(o.id)}">
         <img src="${esc(o.awatar)}" alt="" loading="lazy">
         <div class="n"><b>${o.wlasciciel ? "👑 " : ""}${esc(o.nazwa)}</b> ${o.bot ? '<span class="tag">BOT</span>' : ""} ${o.wyciszony ? '<span class="tag">🔇 wyciszony</span>' : ""}
@@ -227,10 +227,16 @@ async function ludzie(T) {
           <button data-a="dm">✉️ DM</button><button data-a="ranga">🏷️ Ranga</button>
           ${o.wyciszony ? '<button data-a="odcisz">🔊 Odcisz</button>' : '<button data-a="wycisz">🔇 Wycisz</button>'}
           <button data-a="kick" class="r">👢 Wyrzuć</button><button data-a="ban" class="r">🔨 Ban</button>
-        </div></div>`).join("") || '<p class="mut">Nikogo nie ma.</p>';
+        </div></div>`;
+  const rysuj = () => {
+    const q = $("#szukaj").value.toLowerCase(), pas = S.ludzie.filter(o => (o.nazwa + o.login).toLowerCase().includes(q));
+    const l = pas.filter(o => !o.bot), b = pas.filter(o => o.bot);
+    $("#ileL").textContent = `(${l.length})`; $("#ileB").textContent = `(${b.length})`;
+    $("#ll").innerHTML = l.slice(0, 300).map(karta).join("") || '<p class="mut">Nikogo nie ma.</p>';
+    $("#lbot").innerHTML = b.map(karta).join("") || '<p class="mut">Brak botów.</p>';
   };
-  $("#szukaj").oninput = rysuj; $("#boty").onchange = rysuj; rysuj();
-  $("#ll").onclick = e => {
+  $("#szukaj").oninput = rysuj; rysuj();
+  T.onclick = e => {
     const b = e.target.closest("button[data-a]"); if (!b) return;
     const o = S.ludzie.find(x => x.id === b.closest(".os").dataset.u); akcjaOsoby(b.dataset.a, o, b);
   };
@@ -259,11 +265,37 @@ function akcjaOsoby(a, o, btn) {
 
 // ---------------------------------------------------------------- bany
 async function bany(T) {
-  T.innerHTML = `<div class="k"><h2>🔨 Zbanowani</h2><div class="lista" id="lb"><p class="mut">Wczytuję…</p></div></div>`;
+  T.innerHTML = `<div class="k"><h2>🔨 Zbanowani <span class="mut" id="ileZ"></span></h2>
+    <div class="rz" id="bPas" style="margin-bottom:10px"><label class="mut" style="flex:none"><input type="checkbox" id="bWsz" style="width:auto"> zaznacz wszystkich</label>
+      <input id="bSzuk" placeholder="🔍 Szukaj…"><button class="g" id="bOdb" disabled>🕊️ Odbanuj zaznaczonych (0)</button></div>
+    <div class="lista" id="lb"><p class="mut">Wczytuję…</p></div></div>`;
   const l = await api("bany").catch(e => (toast(e.message, true), []));
-  $("#lb").innerHTML = l.map(o => `<div class="os"><img src="${esc(o.awatar)}" alt=""><div class="n"><b>${esc(o.nazwa)}</b><small>${esc(o.powod || "bez powodu")}</small></div>
-    <div class="a"><button class="g" data-u="${esc(o.id)}" data-n="${esc(o.nazwa)}">🕊️ Odbanuj</button></div></div>`).join("") || '<p class="mut">Nikt nie ma bana 🎉</p>';
-  $("#lb").onclick = e => { const b = e.target.closest("button[data-u]"); if (b) zrob(b, () => api("odbanuj", {u: b.dataset.u, nazwa: b.dataset.n}), "Odbanowany 🕊️").then(() => bany(T)); };
+  $("#ileZ").textContent = `(${l.length})`;
+  if (!l.length) { $("#bPas").remove(); $("#lb").innerHTML = '<p class="mut">Nikt nie ma bana 🎉</p>'; return; }
+  const zazn = new Set();
+  const licz = () => { $("#bOdb").textContent = `🕊️ Odbanuj zaznaczonych (${zazn.size})`; $("#bOdb").disabled = !zazn.size;
+    const widoczne = [...$("#lb").querySelectorAll("input[data-z]")]; $("#bWsz").checked = widoczne.length > 0 && widoczne.every(c => c.checked); };
+  const rysuj = () => { const q = $("#bSzuk").value.toLowerCase();
+    $("#lb").innerHTML = l.filter(o => (o.nazwa + (o.powod || "")).toLowerCase().includes(q)).map(o => `<label class="os" style="cursor:pointer">
+      <input type="checkbox" data-z="${esc(o.id)}" style="width:20px;height:20px;flex:none" ${zazn.has(o.id) ? "checked" : ""}>
+      <img src="${esc(o.awatar)}" alt=""><div class="n"><b>${esc(o.nazwa)}</b><small>${esc(o.powod || "bez powodu")}</small></div>
+      <div class="a"><button type="button" class="g" data-u="${esc(o.id)}" data-n="${esc(o.nazwa)}">🕊️ Odbanuj</button></div></label>`).join("") || '<p class="mut">Nic nie pasuje.</p>';
+    licz(); };
+  $("#bSzuk").oninput = rysuj; rysuj();
+  $("#lb").onchange = e => { const c = e.target.closest("input[data-z]"); if (!c) return; c.checked ? zazn.add(c.dataset.z) : zazn.delete(c.dataset.z); licz(); };
+  $("#bWsz").onchange = e => { $("#lb").querySelectorAll("input[data-z]").forEach(c => { c.checked = e.target.checked; e.target.checked ? zazn.add(c.dataset.z) : zazn.delete(c.dataset.z); }); licz(); };
+  $("#lb").onclick = e => { const b = e.target.closest("button[data-u]"); if (!b) return; e.preventDefault();
+    zrob(b, () => api("odbanuj", {u: b.dataset.u, nazwa: b.dataset.n}), "Odbanowany 🕊️").then(() => bany(T)); };
+  $("#bOdb").onclick = async e => {
+    const ids = [...zazn]; if (!confirm(`Odbanować ${ids.length} os.?`)) return;
+    e.target.disabled = true; let ok = 0, zle = 0;
+    for (const [i, id] of ids.entries()) {
+      e.target.textContent = `🕊️ Odbanowuję… ${i + 1}/${ids.length}`;
+      const o = l.find(x => x.id === id);
+      try { await api("odbanuj", {u: id, nazwa: o?.nazwa}); ok++; } catch { zle++; }
+    }
+    toast(`Odbanowani: ${ok}` + (zle ? ` · nie udało się: ${zle}` : "") + " 🕊️", zle > 0); bany(T);
+  };
 }
 
 // ---------------------------------------------------------------- wiadomości
