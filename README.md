@@ -119,3 +119,10 @@ Zrobione przez **[Webdroonix](https://webdroonix.netlify.app/)** · [Discord](ht
 
 ## Licencja / License
 MIT
+
+## 🎄 Panel admina (v0.10)
+
+Strona `docs/index.html` (GitHub Pages) i ta sama strona w HA: `http://<ha>:8123/discord_dom_panel/index.html`.
+Ludzie (DM, rangi, wyciszenie, wyrzucenie, ban), bany (odbanowanie), wiadomości na kanał i do wszystkich, muzyka, czat z asystentem (Claude), świąteczne przebranie, konta z dostępem, dziennik akcji.
+
+Bezpieczeństwo: hasła tylko jako PBKDF2 w `.storage/discord_dom.panel` (nigdy w repo), tokeny sesji 7 dni, blokada IP po 5 złych próbach na 15 min, CORS tylko dla `https://webdroonix.github.io`. Pierwsze konto tworzy właściciel HA; kolejne dodaje się w zakładce „Dostęp”. Spoza domu panel potrzebuje adresu https do HA (np. Tailscale Funnel) – wtedy ustaw `http: use_x_forwarded_for` i `trusted_proxies`, żeby blokada działała per osoba.

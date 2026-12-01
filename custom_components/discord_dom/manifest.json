@@ -6,8 +6,9 @@
   ],
   "config_flow": true,
   "dependencies": [
+    "assist_pipeline",
     "conversation",
-    "assist_pipeline"
+    "http"
   ],
   "documentation": "https://github.com/Webdroonix/ha-discord-dom",
   "integration_type": "service",

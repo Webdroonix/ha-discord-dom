@@ -51,6 +51,9 @@ async def async_setup(hass: HomeAssistant, config) -> bool:
             raise HomeAssistantError(f"Nie udało się wysłać na Discord: {err}") from err
 
     hass.services.async_register(DOMAIN, "wyslij", wyslij, schema=SCHEMAT_WYSLIJ)
+    from .panel import async_setup_panel
+
+    await async_setup_panel(hass)
     return True
 
 
