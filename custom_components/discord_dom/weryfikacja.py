@@ -155,7 +155,7 @@ async def _wiadomosc(bot, ch: nextcord.TextChannel, odswiez: bool = False) -> No
     wit = nextcord.Embed(color=0x2E9E57, description=(
         f"👋 Witaj na **{g.name}**!\n\nPrzeczytaj regulamin powyżej i kliknij **„Akceptuję regulamin”**, a potem wybierz właściwą ikonkę. "
         "Wtedy zobaczysz resztę serwera. To chroni nas przed botami i spamem."))
-    v = nextcord.ui.View(timeout=None)
+    v = nextcord.ui.View(timeout=None, auto_defer=False)
     v.add_item(nextcord.ui.Button(label="Akceptuję regulamin", emoji="✅", style=nextcord.ButtonStyle.success, custom_id="wf_start"))
     stara = None
     if w.get("wiadomosc"):
@@ -248,29 +248,42 @@ def rejestruj(c: nextcord.Client, bot) -> None:
                 wybor = random.sample(range(len(IKONY)), 4)
                 dobra = random.choice(wybor)
                 ZADANIA[(g.id, u.id)] = (dobra, time.time() + 300)
-                v = nextcord.ui.View(timeout=300)
+                v = nextcord.ui.View(timeout=300, auto_defer=False)
                 for i in wybor:
                     v.add_item(nextcord.ui.Button(emoji=IKONY[i][0], style=nextcord.ButtonStyle.secondary, custom_id=f"wf_i:{i}"))
                 return await inter.response.send_message(f"✅ Regulamin zaakceptowany. Ostatni krok – kliknij **{IKONY[dobra][1]}** 👇", view=v, ephemeral=True)
             if cid.startswith("wf_i:"):
                 z = ZADANIA.pop((g.id, u.id), None)
                 if not z or z[1] < time.time():
-                    return await inter.response.send_message("⌛ Za długo – kliknij jeszcze raz „Zweryfikuj mnie”.", ephemeral=True)
+                    return await inter.response.send_message("⌛ Za długo – kliknij jeszcze raz „Akceptuję regulamin”.", ephemeral=True)
                 if int(cid.split(":")[1]) != z[0]:
-                    return await inter.response.send_message("❌ Nie ta ikonka – kliknij jeszcze raz „Zweryfikuj mnie”.", ephemeral=True)
-                await u.add_roles(rola, *[r for r in role_po(bot, g) if r not in u.roles], reason="Weryfikacja przyciskiem")
-                await inter.response.send_message(f"🎉 Gotowe, {u.mention}! Widzisz już cały serwer. Wpisz `/pomoc`, żeby zobaczyć, co potrafię.", ephemeral=True)
+                    return await inter.response.send_message("❌ Nie ta ikonka – kliknij jeszcze raz „Akceptuję regulamin”.", ephemeral=True)
+                await inter.response.defer(ephemeral=True)  # najpierw potwierdź Discordowi (limit 3 s), potem nadaj rangi
+                await u.add_roles(rola, reason="Weryfikacja przyciskiem")
+                dodatkowe = [r for r in role_po(bot, g) if r not in u.roles]
+                if dodatkowe:
+                    try:
+                        await u.add_roles(*dodatkowe, reason="Weryfikacja – rangi po weryfikacji")
+                    except nextcord.HTTPException as err:
+                        _LOGGER.warning("Weryfikacja: nie nadano %s dla %s: %s", [r.name for r in dodatkowe], u, err)
+                await inter.followup.send(f"🎉 Gotowe, {u.mention}! Widzisz już cały serwer. Wpisz `/pomoc`, żeby zobaczyć, co potrafię.", ephemeral=True)
+                _LOGGER.info("Weryfikacja: %s zweryfikowany/a na %s", u, g.name)
                 kid = bot.serwer(g.id).get("kanal")
                 kan = g.get_channel(int(kid)) if kid else None
                 if kan and kan.permissions_for(g.me).send_messages:
                     await kan.send(f"👋 Witamy {u.mention} – właśnie dołączył(a) do nas! 🎄")
-        except nextcord.Forbidden:
+        except nextcord.Forbidden as err:
+            _LOGGER.warning("Weryfikacja: brak uprawnień dla %s: %s", u, err)
             try:
-                await inter.response.send_message("⚠️ Nie mogę nadać roli – moja rola musi być wyżej niż „✅ Zweryfikowany”.", ephemeral=True)
+                tekst = "⚠️ Nie mogę nadać roli – moja rola musi być wyżej niż „✅ Zweryfikowany”. Daj znać administracji."
+                if inter.response.is_done():
+                    await inter.followup.send(tekst, ephemeral=True)
+                else:
+                    await inter.response.send_message(tekst, ephemeral=True)
             except nextcord.HTTPException:
                 pass
-        except nextcord.HTTPException:
-            pass
+        except nextcord.HTTPException as err:
+            _LOGGER.warning("Weryfikacja: błąd Discorda przy %s (%s): %s", cid, u, err)
 
     c.add_listener(_klik, "on_interaction")
 

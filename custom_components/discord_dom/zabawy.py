@@ -84,7 +84,7 @@ def nowy_quiz(bot) -> tuple[nextcord.Embed, nextcord.ui.View]:
             bot.quizy.pop(k, None)
     e = nextcord.Embed(title="🧠 Świąteczny quiz", description=f"**{pyt}**\n\nPierwsza dobra odpowiedź: **+3 pkt**, każda kolejna: **+1 pkt**.", color=ZIELONY)
     e.set_footer(text="Jedna próba na osobę · /ranking")
-    v = nextcord.ui.View(timeout=None)
+    v = nextcord.ui.View(timeout=None, auto_defer=False)
     for i, o in enumerate(odp):
         v.add_item(nextcord.ui.Button(label=o[:80], style=nextcord.ButtonStyle.secondary, custom_id=f"dd_quiz:{qid}:{i}", row=i // 2))
     return e, v
@@ -172,7 +172,7 @@ def embed_mikolajek(g: nextcord.Guild, m: dict) -> nextcord.Embed:
 
 
 def widok_mikolajek(zamkniete: bool = False) -> nextcord.ui.View:
-    v = nextcord.ui.View(timeout=None)
+    v = nextcord.ui.View(timeout=None, auto_defer=False)
     v.add_item(nextcord.ui.Button(label="Dołączam", emoji="🎁", style=nextcord.ButtonStyle.success, custom_id="dd_mik:tak", disabled=zamkniete))
     v.add_item(nextcord.ui.Button(label="Rezygnuję", style=nextcord.ButtonStyle.secondary, custom_id="dd_mik:nie", disabled=zamkniete))
     return v

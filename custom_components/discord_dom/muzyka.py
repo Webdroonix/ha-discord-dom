@@ -224,7 +224,7 @@ class Przyciski(nextcord.ui.View):
     """Przyciski pod „Teraz gra” – obsługiwane przez listener (działają też po restarcie)."""
 
     def __init__(self) -> None:
-        super().__init__(timeout=None)
+        super().__init__(timeout=None, auto_defer=False)
         for cid, emoji, styl in (("mz_pauza", "⏯️", nextcord.ButtonStyle.secondary), ("mz_pomin", "⏭️", nextcord.ButtonStyle.primary),
                                  ("mz_petla", "🔁", nextcord.ButtonStyle.secondary), ("mz_stop", "⏹️", nextcord.ButtonStyle.danger)):
             b = nextcord.ui.Button(emoji=emoji, style=styl, custom_id=cid)
