@@ -429,7 +429,7 @@ class DomBot:
         @c.slash_command(name="pomoc", description="Co potrafi bot domowy")
         async def pomoc(inter: nextcord.Interaction):
             e = nextcord.Embed(title="🏠 Bot domowy", color=KOLOR, description=(
-                "**Dla wszystkich**\n`/rangi` – świąteczne rangi\n`/odliczanie` – licznik do Wigilii i wydarzeń na żywo\n`/kartka` – wyślij komuś świąteczną kartkę (też prywatnie)\n`/dm` – prywatna wiadomość do kogoś z serwera\n`/swieta` – odliczanie do Wigilii i najbliższe święta\n`/adwent` – dzisiejsze okienko kalendarza\n"
+                "**Dla wszystkich**\n`/rangi` – świąteczne rangi\n`/odliczanie` – licznik do Wigilii i wydarzeń na żywo\n`/kartka` – wyślij komuś świąteczną kartkę (też prywatnie)\n`/regulamin` – zasady serwera\n`/dm` – prywatna wiadomość do kogoś z serwera\n`/swieta` – odliczanie do Wigilii i najbliższe święta\n`/adwent` – dzisiejsze okienko kalendarza\n"
                 "`/sylwester` – ile do Nowego Roku\n`/zart` – suchar (w grudniu świąteczny)\n\n**Muzyka** 🎶\n`/muzyka graj` – wklej link YouTube/Spotify albo nazwę piosenki (bot wejdzie na Twój kanał głosowy)\n`/muzyka swieta` – świąteczne radio\n`/muzyka kolejka` · `pomin` · `pauza` · `powtarzaj` · `wymieszaj` · `stop`\n\n"
                 "**Zabawy** 🎮\n`/quiz` – świąteczny quiz z punktami\n`/sniezka` – rzuć śnieżką w kogoś\n`/bombka`, `/choinka` – wspólna choinka serwera\n"
                 "`/mikolajki start` · `losuj` · `moj` · `zyczenia` – losowanie prezentów\n`/ranking` – kto prowadzi\n\n"

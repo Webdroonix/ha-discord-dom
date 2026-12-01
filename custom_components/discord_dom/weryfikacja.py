@@ -20,6 +20,15 @@ _LOGGER = logging.getLogger(__name__)
 ROLA = "✅ Zweryfikowany"
 KANAL = "✅┃weryfikacja"
 IKONY = [("🎄", "choinkę"), ("⛄", "bałwana"), ("🎁", "prezent"), ("🦌", "renifera"), ("⭐", "gwiazdkę"), ("🍪", "piernika"), ("🔔", "dzwonek"), ("🧦", "skarpetę")]
+REGULAMIN = """**1.** Szanuj innych – zero obrażania, hejtu, rasizmu i nękania.
+**2.** Bez spamu i floodu, także emotkami i oznaczeniami.
+**3.** Zakaz reklamowania innych serwerów i wysyłania zaproszeń bez zgody admina.
+**4.** Żadnych treści NSFW, drastycznych ani nielegalnych.
+**5.** Pisz na kanałach zgodnie z ich tematem.
+**6.** Nie podszywaj się pod innych ani pod administrację.
+**7.** Nie udostępniaj cudzych danych osobowych (adresy, numery, zdjęcia).
+**8.** Słuchaj administracji – za łamanie zasad: ostrzeżenie, wyciszenie, wyrzucenie albo ban.
+**9.** Baw się dobrze! 🎄"""
 ZADANIA: dict[tuple[int, int], tuple[int, float]] = {}  # (gid, uid) -> (dobra ikona, ważne do)
 
 
@@ -97,22 +106,58 @@ async def wlacz(bot, g: nextcord.Guild, obecni: bool = True) -> list[str]:
             log.append(f"⚠️ nie mogę zmienić: {k.name}")
     w["wl"] = True
     await bot.zapisz()
-    await _wiadomosc(ch)
+    await _wiadomosc(bot, ch)
     log.append(f"🔒 ukryte przed niezweryfikowanymi: {len(zap)} kanałów/kategorii")
     return log
 
 
-async def _wiadomosc(ch: nextcord.TextChannel) -> None:
-    async for m in ch.history(limit=20):
-        if m.author.id == ch.guild.me.id and m.components:
-            return
-    e = nextcord.Embed(title="✅ Weryfikacja", color=0x2E9E57, description=(
-        f"Witaj na **{ch.guild.name}**! 👋\n\nŻeby zobaczyć resztę serwera, kliknij przycisk poniżej "
-        "i wybierz właściwą ikonkę. To chroni nas przed botami i spamem."))
+def regulamin(bot, gid: int) -> str:
+    return ((bot.dane["serwery"].get(str(gid)) or {}).get("weryfikacja") or {}).get("regulamin") or REGULAMIN
+
+
+def _embed_reg(g: nextcord.Guild, tekst: str) -> nextcord.Embed:
+    e = nextcord.Embed(title=f"📜 Regulamin serwera {g.name}", color=0x2E9E57, description=tekst[:4000])
+    if g.icon:
+        e.set_thumbnail(url=g.icon.url)
+    return e
+
+
+async def _wiadomosc(bot, ch: nextcord.TextChannel, odswiez: bool = False) -> None:
+    """Regulamin + przycisk akceptacji w #weryfikacja (edytuje istniejącą wiadomość bota zamiast dublować)."""
+    g = ch.guild
+    w = bot.serwer(g.id).setdefault("weryfikacja", {})
+    reg = _embed_reg(g, regulamin(bot, g.id))
+    wit = nextcord.Embed(color=0x2E9E57, description=(
+        f"👋 Witaj na **{g.name}**!\n\nPrzeczytaj regulamin powyżej i kliknij **„Akceptuję regulamin”**, a potem wybierz właściwą ikonkę. "
+        "Wtedy zobaczysz resztę serwera. To chroni nas przed botami i spamem."))
     v = nextcord.ui.View(timeout=None)
-    b = nextcord.ui.Button(label="Zweryfikuj mnie", emoji="✅", style=nextcord.ButtonStyle.success, custom_id="wf_start")
-    v.add_item(b)
-    await ch.send(embed=e, view=v)
+    v.add_item(nextcord.ui.Button(label="Akceptuję regulamin", emoji="✅", style=nextcord.ButtonStyle.success, custom_id="wf_start"))
+    stara = None
+    if w.get("wiadomosc"):
+        try:
+            stara = await ch.fetch_message(int(w["wiadomosc"]))
+        except nextcord.HTTPException:
+            stara = None
+    if stara is None:
+        async for m in ch.history(limit=20):
+            if m.author.id == g.me.id and m.components:
+                stara = m
+                break
+    if stara is not None:
+        await stara.edit(embeds=[reg, wit], view=v)
+    else:
+        stara = await ch.send(embeds=[reg, wit], view=v)
+    w["wiadomosc"] = stara.id
+    await bot.zapisz()
+
+
+async def ustaw_regulamin(bot, g: nextcord.Guild, tekst: str) -> None:
+    w = bot.serwer(g.id).setdefault("weryfikacja", {})
+    w["regulamin"] = tekst.strip()[:4000] or None
+    await bot.zapisz()
+    ch = g.get_channel(int(w.get("kanal") or 0))
+    if isinstance(ch, nextcord.TextChannel):
+        await _wiadomosc(bot, ch)
 
 
 async def wylacz(bot, g: nextcord.Guild, usun: bool = True) -> list[str]:
@@ -147,7 +192,10 @@ async def wylacz(bot, g: nextcord.Guild, usun: bool = True) -> list[str]:
                     log.append(f"🗑️ {co.name}")
                 except nextcord.HTTPException:
                     pass
+        reg = w.get("regulamin")
         bot.serwer(g.id).pop("weryfikacja", None)
+        if reg:
+            bot.serwer(g.id)["weryfikacja"] = {"regulamin": reg}
     else:
         w["wl"] = False
     await bot.zapisz()
@@ -178,7 +226,7 @@ def rejestruj(c: nextcord.Client, bot) -> None:
                 v = nextcord.ui.View(timeout=300)
                 for i in wybor:
                     v.add_item(nextcord.ui.Button(emoji=IKONY[i][0], style=nextcord.ButtonStyle.secondary, custom_id=f"wf_i:{i}"))
-                return await inter.response.send_message(f"Kliknij **{IKONY[dobra][1]}** 👇", view=v, ephemeral=True)
+                return await inter.response.send_message(f"✅ Regulamin zaakceptowany. Ostatni krok – kliknij **{IKONY[dobra][1]}** 👇", view=v, ephemeral=True)
             if cid.startswith("wf_i:"):
                 z = ZADANIA.pop((g.id, u.id), None)
                 if not z or z[1] < time.time():
@@ -200,6 +248,23 @@ def rejestruj(c: nextcord.Client, bot) -> None:
             pass
 
     c.add_listener(_klik, "on_interaction")
+
+    async def _start() -> None:
+        """Po starcie bota: odśwież wiadomość w #weryfikacja (regulamin + przycisk)."""
+        for g in c.guilds:
+            w = (bot.dane["serwery"].get(str(g.id)) or {}).get("weryfikacja") or {}
+            ch = g.get_channel(int(w.get("kanal") or 0)) if w.get("wl") else None
+            if isinstance(ch, nextcord.TextChannel):
+                try:
+                    await _wiadomosc(bot, ch)
+                except nextcord.HTTPException as err:
+                    _LOGGER.debug("Nie odświeżono #weryfikacja: %s", err)
+
+    c.add_listener(_start, "on_ready")
+
+    @c.slash_command(name="regulamin", description="Regulamin serwera 📜", contexts=[nextcord.InteractionContextType.guild])
+    async def regulamin_cmd(inter: nextcord.Interaction):
+        await inter.response.send_message(embed=_embed_reg(inter.guild, regulamin(bot, inter.guild.id)), ephemeral=True)
 
     @c.slash_command(name="weryfikacja", description="Weryfikacja nowych osób przyciskiem (domownicy/admin)",
                      contexts=[nextcord.InteractionContextType.guild])

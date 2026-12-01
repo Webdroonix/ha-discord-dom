@@ -440,7 +440,11 @@ class Panel:
             if akcja.startswith("weryfikacja") or akcja == "zweryfikuj":
                 wf = mod("weryfikacja")
                 if akcja == "weryfikacja":
-                    return wf.stan(b, g)
+                    return wf.stan(b, g) | {"regulamin": wf.regulamin(b, g.id), "domyslny": wf.REGULAMIN}
+                if akcja == "weryfikacja_regulamin":
+                    await wf.ustaw_regulamin(b, g, str(d.get("tekst", "")))
+                    self.loguj(login, f"📜 zmieniony regulamin ({g.name})")
+                    return True
                 if akcja == "zweryfikuj":
                     w = b.serwer(g.id).get("weryfikacja") or {}
                     r = g.get_role(int(w.get("rola") or 0))

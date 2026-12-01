@@ -500,8 +500,14 @@ function swieta(T) {
       <p class="mut">Nowa osoba widzi tylko kanał #weryfikacja. Klika przycisk, wybiera właściwą ikonkę i dopiero wtedy widzi resztę serwera. Obecni dostają rangę od razu, kanały prywatne zostają prywatne.</p>
       ${w.wlaczona ? `<p>Zweryfikowani: <b>${w.zweryfikowani}</b> · czekają: <b>${w.czekaja.length}</b></p>
         <div class="lista">${w.czekaja.map(o => `<div class="os"><div class="n"><b>${esc(o.nazwa)}</b></div><div class="a"><button data-wu="${esc(o.id)}" class="g">✅ Wpuść</button></div></div>`).join("")}</div>` : ""}
+      <h2 style="margin-top:16px">📜 Regulamin</h2>
+      <p class="mut">Wyświetla się w #weryfikacja – nowa osoba musi go zaakceptować przyciskiem. Działa też <b>/regulamin</b>. Pogrubienie: **tekst**.</p>
+      <textarea id="wfReg" style="min-height:220px" maxlength="4000">${esc(w.regulamin)}</textarea>
+      <div class="rz" style="margin-top:8px"><button type="button" id="wfDom">↺ Przywróć domyślny</button><button class="g" type="button" id="wfZap">💾 Zapisz regulamin</button></div>
       <div class="rz" style="margin-top:10px">${w.wlaczona ? '<button class="r" id="wfOff">🔓 Wyłącz i przywróć kanały</button>' : '<button class="g" id="wfOn">🛡️ Włącz weryfikację</button>'}</div>`;
     if ($("#wfOn")) $("#wfOn").onclick = e => confirm("Włączyć weryfikację? Obecni członkowie dostaną rangę „✅ Zweryfikowany”, nowi zobaczą tylko #weryfikacja.") && zrob(e.target, () => api("weryfikacja_wl"), "Weryfikacja włączona 🛡️").then(() => swieta(T));
+    $("#wfDom").onclick = () => { $("#wfReg").value = w.domyslny; };
+    $("#wfZap").onclick = e => zrob(e.target, () => api("weryfikacja_regulamin", {tekst: $("#wfReg").value}), w.wlaczona ? "Regulamin zapisany i zaktualizowany w #weryfikacja 📜" : "Regulamin zapisany 📜");
     if ($("#wfOff")) $("#wfOff").onclick = e => confirm("Wyłączyć weryfikację i przywrócić uprawnienia kanałów?") && zrob(e.target, () => api("weryfikacja_wyl"), "Wyłączona 🔓").then(() => swieta(T));
     $("#wf").onclick = e => { const b = e.target.closest("button[data-wu]"); if (b) zrob(b, () => api("zweryfikuj", {u: b.dataset.wu}), "Wpuszczony ✅").then(() => swieta(T)); };
   }).catch(e => $("#wf").innerHTML = `<p class="err">${esc(e.message)}</p>`);
