@@ -621,37 +621,54 @@ async function strona(T) {
 
 // ---------------------------------------------------------------- facebook (Make.com)
 async function fb(T) {
+  const P = S.fbProfil || "webdroonix", A = (akcja, x = {}) => api(akcja, {profil: P, ...x});
   T.innerHTML = `<div class="k"><p class="mut">Wczytuję…</p></div>`;
-  let d; try { d = await api("fb"); } catch (e) { T.innerHTML = `<div class="k err">${esc(e.message)}</div>`; return; }
-  T.innerHTML = `<div class="k"><h2>🔗 Połączenie z Make.com ${d.polaczony ? "✅" : ""}</h2>
-      ${d.polaczony ? `<p class="mut">Webhook: <code>${esc(d.webhook)}</code></p>` : `<p class="mut">Make.com → scenariusz <b>Webhooks → Custom webhook</b> → skopiuj adres i wklej tutaj. Adres zostaje tylko w Twoim HA.</p>`}
+  let d; try { d = await A("fb"); } catch (e) { T.innerHTML = `<div class="k err">${esc(e.message)}</div>`; return; }
+  const firma = P !== "webdroonix", DNI = ["pon", "wt", "śr", "czw", "pt", "sob", "nd"];
+  T.innerHTML = `<div class="k"><h2>👤 Profil</h2><div class="rz">${d.profile.map(p => `<button type="button" data-prof="${esc(p.id)}" class="${p.id === P ? "g" : ""}">${p.id === "webdroonix" ? "🏠" : "🌿"} ${esc(p.nazwa)}</button>`).join("")}</div></div>
+    <div class="k"><h2>🔗 Połączenie z Make.com ${d.polaczony ? "✅" : ""}</h2>
+      ${d.polaczony ? `<p class="mut">Webhook: <code>${esc(d.webhook)}</code></p>` : `<p class="mut">Make.com → scenariusz dla <b>${esc(d.nazwa || "Webdroonix")}</b> → <b>Webhooks → Custom webhook</b> → skopiuj adres i wklej tutaj.</p>`}
       <form id="fW" class="rz"><input name="w" type="password" placeholder="https://hook.eu1.make.com/…" autocomplete="off"><button class="g">Zapisz</button>
       ${d.polaczony ? '<button type="button" class="r" id="wOff">Odłącz</button>' : ""}</form>
-      ${d.polaczony ? `<div class="rz" style="margin-top:10px"><button type="button" class="b" id="wTest">🧪 Wyślij test do Make</button>
-        <span class="mut">Kliknij w Make <b>„Run once”</b>, potem tutaj „Wyślij test” – Make pozna pola <b>tekst</b>, <b>link</b>, <b>obraz</b>. Zmapuj je w „Facebook Pages → Create a Post” (Message = tekst, Link = link).</span></div>` : ""}</div>
-    <div class="k"><h2>✍️ Nowy post</h2><form id="fP">
-      <div class="rz"><input name="temat" placeholder="O czym ma być post? (np. nowa wersja karty pralki, kalendarz adwentowy…)"><button type="button" id="pClaude" class="b">✨ Napisz z Claude</button></div>
+      ${d.polaczony ? `<div class="rz" style="margin-top:10px"><button type="button" class="b" id="wTest">🧪 Wyślij test do Make</button></div>` : ""}</div>
+    ${d.szkice.length ? `<div class="k"><h2>📨 Czekają na akceptację (${d.szkice.length})</h2><p class="mut">Zatwierdzasz je przyciskami w prywatnej wiadomości od bota na Discordzie.</p>
+      ${d.szkice.map(z => `<div class="os" style="align-items:start">${z.obraz ? `<img src="${esc(z.obraz)}" style="width:80px;height:60px;border-radius:8px;object-fit:cover">` : ""}<div class="n" style="white-space:pre-wrap">${esc(z.tekst.slice(0, 300))}</div></div>`).join("")}</div>` : ""}
+    <div class="k"><h2>✍️ Nowy post – ${esc(d.nazwa || "Webdroonix")}</h2><form id="fP">
+      <div class="rz"><input name="temat" placeholder="O czym ma być post? (puste = Claude sam wybierze temat na teraz)"><button type="button" id="pClaude" class="b">✨ Napisz z Claude</button></div>
       <label>Treść</label><textarea name="tekst" style="min-height:150px" required maxlength="5000"></textarea>
-      <div class="rz"><div><label>Link (opcjonalnie)</label><input name="link" placeholder="https://webdroonix.github.io/ha-niezbednik/"></div>
-      <div><label>Obrazek (adres https, opcjonalnie)</label><input name="obraz" placeholder="https://…/obrazek.png"></div></div>
-      <div class="rz" style="margin-top:10px"><span class="mut">Post pójdzie na fanpage przez Twój scenariusz w Make.</span><button class="g">📘 Opublikuj na Facebooku</button></div></form></div>
-    <div class="k"><h2>🤖 Automatyczne posty</h2>
-      <label class="mut"><input type="checkbox" data-a="adwent" style="width:auto" ${d.auto.adwent ? "checked" : ""}> 📅 codziennie okienko kalendarza adwentowego (1–24 grudnia, o godzinie codziennego wpisu bota)</label>
-      <label class="mut"><input type="checkbox" data-a="streamy" style="width:auto" ${d.auto.streamy ? "checked" : ""}> 🔴 gdy obserwowany streamer zaczyna live (zakładka Streamy)</label>
+      <div class="rz"><div><label>Link (opcjonalnie)</label><input name="link" placeholder="${esc(d.link || "https://webdroonix.github.io/ha-niezbednik/")}"></div>
+      <div><label>Obrazek JPG (https; puste = automatycznie)</label><input name="obraz" placeholder="https://…/obrazek.jpg"></div></div>
+      ${d.wizytowka ? `<div class="rz" style="margin-top:8px"><button type="button" id="pWiz">📇 Użyj wizytówki jako zdjęcia</button><img src="${esc(d.wizytowka)}" style="height:54px;border-radius:6px"></div>` : ""}
+      <div class="rz" style="margin-top:10px">${firma ? '<button type="button" id="pAkc">📨 Wyślij mi do akceptacji na Discordzie</button>' : '<span class="mut">Post pójdzie na Facebooka i Instagrama przez Make.</span>'}<button class="g">📘 Opublikuj teraz</button></div></form></div>
+    ${firma ? `<div class="k"><h2>🗓️ Posty sezonowe (Claude pisze sam)</h2>
+      <label class="mut"><input type="checkbox" data-a="sezon" style="width:auto" ${d.auto.sezon ? "checked" : ""}> 🌿 posty sezonowe w wybrane dni (wiosna: koszenie, jesień: liście, zima: planowanie…)</label>
+      <label class="mut"><input type="checkbox" data-a="swieta" style="width:auto" ${d.auto.swieta ? "checked" : ""}> 🎉 życzenia w święta</label>
+      <label class="mut"><input type="checkbox" id="fbAkc" style="width:auto" ${d.akceptacja ? "checked" : ""}> ✅ najpierw do akceptacji na Discordzie (bez tego publikuje od razu)</label>
+      <div class="rz" style="margin-top:8px"><div id="fbDni">${DNI.map((n, i) => `<label class="mut" style="display:inline-flex;gap:4px;margin-right:8px"><input type="checkbox" value="${i}" style="width:auto" ${(d.harmonogram?.dni || []).includes(i) ? "checked" : ""}>${n}</label>`).join("")}</div>
+        <div style="flex:0 0 120px"><label>Godzina</label><input type="number" id="fbGodz" min="0" max="23" value="${esc(d.harmonogram?.godz ?? 9)}"></div></div>
+      <label>O firmie (Claude pisze na tej podstawie)</label><textarea id="fbOpis" style="min-height:90px">${esc(d.opis || "")}</textarea>
+      <label>Hashtagi</label><input id="fbTag" value="${esc(d.hashtagi || "")}">
+      <label>Zdjęcia prac do postów (adresy JPG, każdy w nowej linii – używane po kolei)</label><textarea id="fbZdj" style="min-height:90px">${esc((d.zdjecia || []).join("\n"))}</textarea>
+      <div class="rz" style="margin-top:10px"><button type="button" id="fbZap" class="g">💾 Zapisz ustawienia</button></div></div>`
+    : `<div class="k"><h2>🤖 Automatyczne posty</h2>
+      <label class="mut"><input type="checkbox" data-a="adwent" style="width:auto" ${d.auto.adwent ? "checked" : ""}> 📅 codziennie okienko kalendarza adwentowego (1–24 grudnia)</label>
+      <label class="mut"><input type="checkbox" data-a="streamy" style="width:auto" ${d.auto.streamy ? "checked" : ""}> 🔴 gdy obserwowany streamer zaczyna live</label>
       <label class="mut"><input type="checkbox" data-a="ogloszenia" style="width:auto" ${d.auto.ogloszenia ? "checked" : ""}> 📣 ogłoszenie ustawione w zakładce Strona</label>
-      <label class="mut"><input type="checkbox" data-a="swieta" style="width:auto" ${d.auto.swieta !== false ? "checked" : ""}> 🎉 świąteczne posty – Claude sam pisze post w każde święto (Mikołajki, Wigilia, Sylwester, Wielkanoc…)</label>
-      <label class="mut"><input type="checkbox" data-a="zdjecia" style="width:auto" ${d.auto.zdjecia !== false ? "checked" : ""}> 📸 przypomnienie na Discordzie 1.12 i 7.01: zmień zdjęcia i opis fanpage'a (z gotowymi grafikami)</label></div>
-    <div class="k"><h2>🎨 Grafiki na fanpage</h2><div class="rz">
-      <a href="https://webdroonix.github.io/ha-niezbednik/grafiki/profil-swieta.png" target="_blank" rel="noopener"><button type="button">🖼️ Zdjęcie profilowe (święta)</button></a>
-      <a href="https://webdroonix.github.io/ha-niezbednik/grafiki/okladka-swieta.png" target="_blank" rel="noopener"><button type="button">🌄 Zdjęcie w tle (święta)</button></a></div></div>
+      <label class="mut"><input type="checkbox" data-a="swieta" style="width:auto" ${d.auto.swieta !== false ? "checked" : ""}> 🎉 świąteczne posty – Claude pisze post w każde święto</label>
+      <label class="mut"><input type="checkbox" data-a="zdjecia" style="width:auto" ${d.auto.zdjecia !== false ? "checked" : ""}> 📸 przypomnienie 1.12 i 7.01: zmień zdjęcia i opis fanpage'a</label></div>`}
     <div class="k"><h2>🕘 Ostatnio wysłane</h2><table class="resp">${d.historia.map(h => `<tr><td class="mut" style="white-space:nowrap">${esc(h.t.replace("T", " ").slice(5, 16))}</td><td><span class="tag">${esc(h.zrodlo)}</span></td><td>${esc(h.tekst)}</td></tr>`).join("") || '<tr><td class="mut">Jeszcze nic.</td></tr>'}</table></div>`;
-  $("#fW").onsubmit = e => { e.preventDefault(); const w = e.target.w.value.trim(); if (!w) return; zrob(e.submitter, () => api("fb_ust", {webhook: w}), "Połączone z Make 📘").then(() => pokaz("fb")); };
-  if ($("#wOff")) $("#wOff").onclick = e => confirm("Odłączyć Make.com?") && zrob(e.target, () => api("fb_ust", {webhook: ""}), "Odłączone").then(() => pokaz("fb"));
-  if ($("#wTest")) $("#wTest").onclick = e => zrob(e.target, () => api("fb_post", {test: 1, tekst: "🧪 Test z panelu bota – jeśli to widzisz na fanpage'u, wszystko działa! 🎄", link: "https://webdroonix.github.io/ha-niezbednik/"}), "Test wysłany do Make 🧪");
-  T.querySelectorAll("input[data-a]").forEach(c => c.onchange = () => zrob(null, () => api("fb_ust", {auto: {[c.dataset.a]: c.checked}}), c.checked ? "Włączone 🤖" : "Wyłączone"));
-  $("#pClaude").onclick = e => { const f = $("#fP"); zrob(e.target, () => api("fb_szkic", {temat: f.temat.value}), "Claude napisał propozycję ✨").then(w => { if (w) f.tekst.value = w.tekst; }); };
-  $("#fP").onsubmit = e => { e.preventDefault(); const f = e.target; if (!confirm("Opublikować ten post na fanpage'u?")) return;
-    zrob(e.submitter, () => api("fb_post", {tekst: f.tekst.value, link: f.link.value, obraz: f.obraz.value}), "Wysłane na Facebooka 📘").then(r => { if (r) pokaz("fb"); }); };
+  T.querySelectorAll("[data-prof]").forEach(b => b.onclick = () => { S.fbProfil = b.dataset.prof; pokaz("fb"); });
+  $("#fW").onsubmit = e => { e.preventDefault(); const w = e.target.w.value.trim(); if (!w) return; zrob(e.submitter, () => A("fb_ust", {webhook: w}), "Połączone z Make 📘").then(() => pokaz("fb")); };
+  if ($("#wOff")) $("#wOff").onclick = e => confirm("Odłączyć Make.com?") && zrob(e.target, () => A("fb_ust", {webhook: ""}), "Odłączone").then(() => pokaz("fb"));
+  if ($("#wTest")) $("#wTest").onclick = e => zrob(e.target, () => A("fb_post", {test: 1, tekst: "🧪 Test z panelu – jeśli to widzisz na fanpage'u, wszystko działa!", obraz: d.wizytowka || ""}), "Test wysłany do Make 🧪");
+  T.querySelectorAll("input[data-a]").forEach(c => c.onchange = () => zrob(null, () => A("fb_ust", {auto: {[c.dataset.a]: c.checked}}), c.checked ? "Włączone 🤖" : "Wyłączone"));
+  $("#pClaude").onclick = e => { const f = $("#fP"); zrob(e.target, () => A("fb_szkic", {temat: f.temat.value}), "Claude napisał propozycję ✨").then(w => { if (w) f.tekst.value = w.tekst; }); };
+  if ($("#pWiz")) $("#pWiz").onclick = () => { $("#fP").obraz.value = d.wizytowka; toast("Wizytówka ustawiona jako zdjęcie 📇"); };
+  if ($("#pAkc")) $("#pAkc").onclick = e => zrob(e.target, () => A("fb_do_akceptacji", {tekst: $("#fP").tekst.value}), "Wysłane na Discorda do akceptacji 📨").then(r => r && pokaz("fb"));
+  if ($("#fbZap")) $("#fbZap").onclick = e => zrob(e.target, () => A("fb_ust", {opis: $("#fbOpis").value, hashtagi: $("#fbTag").value, akceptacja: $("#fbAkc").checked, zdjecia: $("#fbZdj").value,
+    harmonogram: {dni: [...$("#fbDni").querySelectorAll("input:checked")].map(c => +c.value), godz: +$("#fbGodz").value}}), "Zapisane 💾");
+  $("#fP").onsubmit = e => { e.preventDefault(); const f = e.target; if (!confirm(`Opublikować ten post na ${d.nazwa || "Webdroonix"}?`)) return;
+    zrob(e.submitter, () => A("fb_post", {tekst: f.tekst.value, link: f.link.value, obraz: f.obraz.value}), "Wysłane na Facebooka i Instagrama 📘").then(r => { if (r) pokaz("fb"); }); };
 }
 
 // ---------------------------------------------------------------- konta / dziennik / ja

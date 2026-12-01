@@ -241,21 +241,46 @@ class Panel:
                 raise Blad("Facebookiem zarządza tylko właściciel", 403)
             f = self._modul("fb")
             b = self.bot()
-            u = f.ust(b)
+            profil = str(d.get("profil") or "webdroonix")
+            if profil != "webdroonix" and profil not in f.PROFILE_DOMYSLNE and profil not in (b.dane.get("fb_profile") or {}):
+                raise Blad("Nieznany profil")
+            u = f.ust(b, profil)
             if akcja == "fb":
                 w = u.get("webhook") or ""
-                return {"polaczony": bool(w), "webhook": (w[:34] + "…") if w else "", "auto": u["auto"], "historia": u["historia"][:30]}
+                profile = [{"id": "webdroonix", "nazwa": "Webdroonix"}] + [{"id": k, "nazwa": f.ust(b, k).get("nazwa", k)} for k in
+                                                                          dict.fromkeys(list(f.PROFILE_DOMYSLNE) + list(b.dane.get("fb_profile") or {}))]
+                szkice = [{"id": k, **{x: v.get(x) for x in ("tekst", "obraz", "t", "status")}} for k, v in (b.dane.get("fb_szkice") or {}).items()
+                          if v.get("profil") == profil and v.get("status") == "czeka"]
+                out = {"profil": profil, "profile": profile, "polaczony": bool(w), "webhook": (w[:34] + "…") if w else "", "auto": u["auto"],
+                       "historia": u["historia"][:30], "szkice": szkice}
+                if profil != "webdroonix":
+                    out.update({k: u.get(k) for k in ("nazwa", "link", "opis", "hashtagi", "zdjecia", "harmonogram", "akceptacja", "wizytowka")})
+                return out
             if akcja == "fb_ust":
                 if "webhook" in d:
                     w = str(d.get("webhook") or "").strip()
                     if w and not f.WEBHOOK_RE.match(w):
                         raise Blad("To nie wygląda na adres webhooka z Make.com (https://hook.eu1.make.com/…)")
                     u["webhook"] = w or None
-                for k in ("adwent", "streamy", "ogloszenia", "swieta", "zdjecia"):
+                for k in ("adwent", "streamy", "ogloszenia", "swieta", "zdjecia", "sezon"):
                     if k in (d.get("auto") or {}):
                         u["auto"][k] = bool(d["auto"][k])
+                if profil != "webdroonix":
+                    if "opis" in d:
+                        u["opis"] = str(d["opis"])[:1500]
+                    if "hashtagi" in d:
+                        u["hashtagi"] = str(d["hashtagi"])[:300]
+                    if "akceptacja" in d:
+                        u["akceptacja"] = bool(d["akceptacja"])
+                    if "zdjecia" in d:
+                        zz = [x.strip() for x in str(d["zdjecia"]).split() if x.strip().startswith("https://")][:20]
+                        u["zdjecia"] = zz
+                    if "harmonogram" in d:
+                        h = d["harmonogram"] or {}
+                        u["harmonogram"] = {"dni": sorted({int(x) for x in h.get("dni", []) if 0 <= int(x) <= 6}),
+                                            "godz": max(0, min(23, int(h.get("godz", 9))))}
                 await b.zapisz()
-                self.loguj(login, "📘 ustawienia Facebooka")
+                self.loguj(login, f"📘 ustawienia Facebooka ({u.get('nazwa', profil)})")
                 return True
             if akcja == "fb_post":
                 tekst = str(d.get("tekst", "")).strip()
@@ -267,17 +292,32 @@ class Panel:
                     if x and not x.startswith("https://"):
                         raise Blad("Link i obrazek muszą zaczynać się od https://")
                 try:
-                    await f.wyslij(b, tekst, link or None, obraz or None, "panel" if not d.get("test") else "test")
+                    await f.wyslij(b, tekst, link or (u.get("link") if profil != "webdroonix" else None), obraz or None,
+                                   "panel" if not d.get("test") else "test", profil)
                 except ValueError as err:
                     raise Blad(str(err)) from err
-                self.loguj(login, f"📘 post na Facebooku: {tekst[:60]}")
+                self.loguj(login, f"📘 post ({u.get('nazwa', 'Webdroonix')}): {tekst[:60]}")
                 return True
             if akcja == "fb_szkic":
-                temat = str(d.get("temat", "")).strip()[:500] or "promocja strony Niezbędnik Home Assistanta"
+                temat = str(d.get("temat", "")).strip()[:500]
+                if profil != "webdroonix":
+                    try:
+                        return {"tekst": await f.napisz_szkic(b, profil, temat or None)}
+                    except ValueError as err:
+                        raise Blad(str(err)) from err
                 pyt = ("Napisz po polsku krótki, chwytliwy post na fanpage na Facebooku (max 600 znaków, kilka emoji, 3-5 hashtagów na końcu, "
-                       "bez nagłówków i bez cudzysłowów, tylko sam tekst posta) na temat: " + temat +
+                       "bez nagłówków i bez cudzysłowów, tylko sam tekst posta) na temat: " + (temat or "promocja strony Niezbędnik Home Assistanta") +
                        ". Kontekst: twórca Webdroonix robi darmowe dodatki do Home Assistanta i stronę https://webdroonix.github.io/ha-niezbednik/ .")
                 return {"tekst": await b.zapytaj(pyt, f"fb:{login}")}
+            if akcja == "fb_do_akceptacji":
+                tekst = str(d.get("tekst", "")).strip()
+                try:
+                    tekst = tekst or await f.napisz_szkic(b, profil)
+                except ValueError as err:
+                    raise Blad(str(err)) from err
+                sid = await f.wyslij_do_akceptacji(b, profil, tekst)
+                self.loguj(login, f"📨 szkic do akceptacji ({u.get('nazwa', profil)})")
+                return {"id": sid}
             raise Blad("Nieznana akcja", 404)
         if akcja == "claude_reset":
             b = self.bot()

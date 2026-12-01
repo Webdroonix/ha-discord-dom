@@ -19,7 +19,30 @@ OPIS_SWIETA = "🎄 Wesołych Świąt! Darmowe dodatki i poradnik do Home Assist
 OPIS_ZWYKLY = "🏠 Darmowe dodatki i poradnik do Home Assistanta po polsku. Karty, integracje, bot Discord ⬇️"
 
 
-def ust(bot) -> dict:
+PROFILE_DOMYSLNE = {
+    "witgarden": {
+        "nazwa": "Witgarden", "link": "https://witgarden.pl/",
+        "opis": ("Witgarden – usługi ogrodnicze w Sycowie i okolicach (gmina Syców). Usługi: pielęgnacja ogrodów i terenów zielonych, "
+                 "kopanie maszynowe i przygotowanie działek, pielęgnacja drzewek, grabienie liści, przycinanie żywopłotów i krzewów, "
+                 "koszenie trawników i wykaszanie nieużytków. Kontakt: tel. 531 670 578, w.rusnak@witgarden.pl, strona witgarden.pl."),
+        "hashtagi": "#Witgarden #Syców #ogród #ogrodnik #usługiogrodnicze",
+        "zdjecia": [f"https://witgarden.pl/images/{n}.jpg" for n in ("zdjecie1", "zdjecie2", "zdjecie3", "zdjecie4", "hero1")],
+        "wizytowka": "https://webdroonix.github.io/ha-niezbednik/grafiki/witgarden/wizytowka.jpg",
+        "harmonogram": {"dni": [1, 4], "godz": 9}, "akceptacja": True,
+    },
+}
+
+
+def ust(bot, profil: str | None = None) -> dict:
+    """Ustawienia profilu: None/„webdroonix” = Twój fanpage (dane["fb"]), inne = dane["fb_profile"][profil]."""
+    if profil and profil != "webdroonix":
+        pr = bot.dane.setdefault("fb_profile", {}).setdefault(profil, {})
+        for k, v in (PROFILE_DOMYSLNE.get(profil) or {}).items():
+            pr.setdefault(k, v if not isinstance(v, (dict, list)) else (dict(v) if isinstance(v, dict) else list(v)))
+        pr.setdefault("webhook", None)
+        pr.setdefault("historia", [])
+        pr.setdefault("auto", {"sezon": True, "swieta": True})
+        return pr
     f = bot.dane.setdefault("fb", {})
     for k, v in DOMYSLNE.items():
         f.setdefault(k, v if not isinstance(v, (dict, list)) else (dict(v) if isinstance(v, dict) else []))
@@ -28,13 +51,15 @@ def ust(bot) -> dict:
     return f
 
 
-async def wyslij(bot, tekst: str, link: str | None = None, obraz: str | None = None, zrodlo: str = "panel") -> None:
-    f = ust(bot)
+async def wyslij(bot, tekst: str, link: str | None = None, obraz: str | None = None, zrodlo: str = "panel", profil: str | None = None) -> None:
+    f = ust(bot, profil)
     if not f.get("webhook"):
         raise ValueError("Najpierw wklej adres webhooka z Make.com")
     t = tekst.strip()[:5000]
     # Instagram: zawsze potrzebuje zdjęcia, a linki w opisie nie są klikalne
     ig = (t + (f"\n\n🔗 {link.replace('https://', '')} – link w bio" if link else ""))[:2200]
+    if not obraz and f.get("zdjecia"):
+        obraz = f["zdjecia"][len(f["historia"]) % len(f["zdjecia"])]  # kolejne zdjęcie prac przy każdym poście
     dane = {"tekst": t, "link": link or "", "obraz": obraz or (GRAFIKI + "post-swieta.jpg"), "tekst_ig": ig, "zrodlo": zrodlo}
     async with async_get_clientsession(bot.hass).post(f["webhook"], json=dane, timeout=20) as r:
         if r.status >= 300:
@@ -111,3 +136,148 @@ async def _przypomnij(bot, na_swieta: bool) -> None:
             await u.send(embed=e)
         except Exception as err:  # noqa: BLE001
             _LOGGER.debug("Przypomnienie FB: %s", err)
+
+
+# ---------------------------------------------------------------- posty sezonowe z akceptacją (np. Witgarden)
+PORY = {
+    (12, 1, 2): "zima – planowanie ogrodu na wiosnę, przycinanie drzew owocowych (koniec zimy), rezerwacja terminów wiosennych, ochrona roślin przed mrozem",
+    (3, 4, 5): "wiosna – pierwsze koszenie, wertykulacja i aeracja trawnika, przygotowanie działek i kopanie, nasadzenia, porządki po zimie",
+    (6, 7, 8): "lato – regularne koszenie, przycinanie żywopłotów, podlewanie, wykaszanie nieużytków, pielęgnacja krzewów",
+    (9, 10, 11): "jesień – grabienie liści, porządki przed zimą, przycinanie krzewów, ostatnie koszenie, przygotowanie ogrodu do zimy",
+}
+RODZAJE = ["praktyczna porada dla właścicieli ogrodów (co zrobić teraz)", "przedstawienie jednej z naszych usług i zachęta do kontaktu",
+           "pokazanie realizacji (zdjęcie naszej pracy) i krótki opis efektu", "pytanie do obserwujących, które zachęci do komentarzy",
+           "przypomnienie o terminach – zapisy na prace w tym sezonie"]
+
+
+def _pora(m: int) -> str:
+    return next(v for k, v in PORY.items() if m in k)
+
+
+async def napisz_szkic(bot, profil: str, temat: str | None = None, swieto: tuple | None = None) -> str:
+    pr = ust(bot, profil)
+    teraz = dt_util.now()
+    nr = len(pr["historia"]) + len(bot.dane.get("fb_szkice", {}))
+    if swieto:
+        zadanie = f"życzenia z okazji: {swieto[1]} ({swieto[2]}) – ciepło, krótko, z akcentem ogrodowym"
+    else:
+        zadanie = temat or RODZAJE[nr % len(RODZAJE)]
+    pyt = (f"Napisz po polsku post na fanpage firmy na Facebooku. Firma: {pr.get('opis')}. "
+           f"Teraz jest {teraz.strftime('%d.%m')}, pora roku: {_pora(teraz.month)}. Rodzaj posta: {zadanie}. "
+           f"Max 600 znaków, naturalny lokalny ton (sąsiedzi z okolicy), kilka emoji, na końcu numer telefonu i hashtagi: {pr.get('hashtagi', '')}. "
+           "Nie wymyślaj cen ani promocji. Tylko sam tekst posta, bez nagłówków i cudzysłowów.")
+    tekst = await bot.zapytaj(pyt, f"fb:{profil}:{nr}")
+    if not tekst or tekst.startswith(("😕", "🤔")):
+        raise ValueError("Claude teraz nie odpowiada – spróbuj za chwilę")
+    return tekst
+
+
+async def wyslij_do_akceptacji(bot, profil: str, tekst: str) -> str:
+    """Szkic → prywatna wiadomość do właścicieli z przyciskami. Zwraca id szkicu."""
+    import secrets
+
+    import nextcord
+
+    pr = ust(bot, profil)
+    sid = secrets.token_hex(4)
+    obraz = (pr.get("zdjecia") or [None])[(len(pr["historia"]) + len(bot.dane.get("fb_szkice", {}))) % max(1, len(pr.get("zdjecia") or [1]))]
+    bot.dane.setdefault("fb_szkice", {})[sid] = {"profil": profil, "tekst": tekst, "obraz": obraz, "t": dt_util.now().isoformat(timespec="seconds"), "status": "czeka"}
+    await bot.zapisz()
+    for uid in getattr(bot, "wlasciciele", set()):
+        try:
+            u = bot.client.get_user(uid) or await bot.client.fetch_user(uid)
+            await u.send(embed=_embed_szkic(pr, tekst, obraz), view=_przyciski(sid))
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.warning("Szkic FB do akceptacji: %s", err)
+    return sid
+
+
+def _embed_szkic(pr: dict, tekst: str, obraz: str | None):
+    import nextcord
+
+    e = nextcord.Embed(title=f"📘 Nowy post dla {pr.get('nazwa')} – opublikować?", description=tekst[:4000], color=0x2E9E57)
+    if obraz:
+        e.set_image(url=obraz)
+    e.set_footer(text="Pójdzie na Facebooka i Instagrama po kliknięciu ✅")
+    return e
+
+
+def _przyciski(sid: str):
+    import nextcord
+
+    v = nextcord.ui.View(timeout=None, auto_defer=False)
+    for cid, et, styl in ((f"fbz:ok:{sid}", "✅ Opublikuj", nextcord.ButtonStyle.success), (f"fbz:inny:{sid}", "✏️ Napisz inaczej", nextcord.ButtonStyle.secondary),
+                          (f"fbz:pom:{sid}", "❌ Pomiń", nextcord.ButtonStyle.danger)):
+        v.add_item(nextcord.ui.Button(label=et, style=styl, custom_id=cid))
+    return v
+
+
+async def co_godzine(bot) -> None:
+    """Harmonogram profili: w wybrane dni o wybranej godzinie szkic do akceptacji (albo od razu, gdy akceptacja wyłączona)."""
+    from . import swieta as S
+
+    teraz = dt_util.now()
+    dzis = teraz.date().isoformat()
+    for profil in list((bot.dane.get("fb_profile") or {}).keys()) + [p for p in PROFILE_DOMYSLNE if p not in (bot.dane.get("fb_profile") or {})]:
+        pr = ust(bot, profil)
+        if not pr.get("webhook"):
+            continue
+        h = pr.get("harmonogram") or {}
+        sw = S.swieto_dzis(teraz.date()) if pr["auto"].get("swieta") else None
+        planowy = pr["auto"].get("sezon") and teraz.weekday() in (h.get("dni") or []) and teraz.hour == int(h.get("godz", 9))
+        swiateczny = sw and teraz.hour == int(h.get("godz", 9))
+        if not (planowy or swiateczny) or pr.get("szkic_ost") == dzis:
+            continue
+        pr["szkic_ost"] = dzis
+        try:
+            tekst = await napisz_szkic(bot, profil, swieto=sw if swiateczny else None)
+            if pr.get("akceptacja", True):
+                await wyslij_do_akceptacji(bot, profil, tekst)
+            else:
+                await wyslij(bot, tekst, pr.get("link"), None, "sezon", profil)
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.warning("Post sezonowy %s: %s", profil, err)
+    await bot.zapisz()
+
+
+def rejestruj(c, bot) -> None:
+    import nextcord
+
+    async def _klik(inter: nextcord.Interaction) -> None:
+        if inter.type != nextcord.InteractionType.component:
+            return
+        cid = (inter.data or {}).get("custom_id", "")
+        if not cid.startswith("fbz:"):
+            return
+        _, co, sid = cid.split(":", 2)
+        if inter.user.id not in getattr(bot, "wlasciciele", set()) and not bot.wolno(inter.user.id):
+            return await inter.response.send_message("🔒 Tylko właściciel.", ephemeral=True)
+        sz = (bot.dane.get("fb_szkice") or {}).get(sid)
+        if not sz or sz.get("status") != "czeka":
+            return await inter.response.send_message("Ten szkic jest już załatwiony.", ephemeral=True)
+        pr = ust(bot, sz["profil"])
+        await inter.response.defer()
+        try:
+            if co == "ok":
+                await wyslij(bot, sz["tekst"], pr.get("link"), sz.get("obraz"), "akceptacja", sz["profil"])
+                sz["status"] = "opublikowany"
+                e = _embed_szkic(pr, sz["tekst"], sz.get("obraz"))
+                e.title, e.colour = f"✅ Opublikowane na {pr.get('nazwa')}", nextcord.Colour(0x1877F2)
+                await inter.message.edit(embed=e, view=None)
+            elif co == "inny":
+                sz["tekst"] = await napisz_szkic(bot, sz["profil"])
+                await inter.message.edit(embed=_embed_szkic(pr, sz["tekst"], sz.get("obraz")), view=_przyciski(sid))
+            else:
+                sz["status"] = "pominiety"
+                e = _embed_szkic(pr, sz["tekst"], None)
+                e.title, e.colour = "❌ Pominięty", nextcord.Colour(0x777777)
+                await inter.message.edit(embed=e, view=None)
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.warning("Akceptacja posta: %s", err)
+            await inter.followup.send(f"⚠️ {err}")
+        szk = bot.dane.get("fb_szkice") or {}
+        for k in [k for k, v in szk.items() if v.get("status") != "czeka"][:-20]:
+            szk.pop(k, None)
+        await bot.zapisz()
+
+    c.add_listener(_klik, "on_interaction")

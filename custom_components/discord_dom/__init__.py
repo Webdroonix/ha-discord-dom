@@ -94,6 +94,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             from .straznik import sprawdz_sezon
 
             await sprawdz_sezon(bot)
+            from .fb import co_godzine
+
+            await co_godzine(bot)
         except Exception:  # noqa: BLE001
             _LOGGER.debug("Godzinna obsługa bota nie powiodła się", exc_info=True)
 
