@@ -287,9 +287,14 @@ class DomBot:
                         await self.losuj(g)
                     except Exception:  # noqa: BLE001
                         _LOGGER.exception("Losowanie rang nie powiodło się")
-        if d.month == 12 and d.day <= 24:
-            from . import fb as FB
+        from . import fb as FB
 
+        try:
+            swiateczny = await FB.codziennie(self)
+        except Exception:  # noqa: BLE001
+            _LOGGER.exception("Facebook – codzienne zadania nie powiodły się")
+            swiateczny = False
+        if d.month == 12 and d.day <= 24 and not swiateczny:
             e = SW.okienko(d)
             tekst = re.sub(r"\*\*|__|`", "", f"{e.title}\n\n{e.description or ''}")
             await FB.auto(self, "adwent", tekst + "\n\n🎄 Cały kalendarz adwentowy Home Assistanta:", STRONA)

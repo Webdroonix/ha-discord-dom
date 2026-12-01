@@ -638,7 +638,12 @@ async function fb(T) {
     <div class="k"><h2>🤖 Automatyczne posty</h2>
       <label class="mut"><input type="checkbox" data-a="adwent" style="width:auto" ${d.auto.adwent ? "checked" : ""}> 📅 codziennie okienko kalendarza adwentowego (1–24 grudnia, o godzinie codziennego wpisu bota)</label>
       <label class="mut"><input type="checkbox" data-a="streamy" style="width:auto" ${d.auto.streamy ? "checked" : ""}> 🔴 gdy obserwowany streamer zaczyna live (zakładka Streamy)</label>
-      <label class="mut"><input type="checkbox" data-a="ogloszenia" style="width:auto" ${d.auto.ogloszenia ? "checked" : ""}> 📣 ogłoszenie ustawione w zakładce Strona</label></div>
+      <label class="mut"><input type="checkbox" data-a="ogloszenia" style="width:auto" ${d.auto.ogloszenia ? "checked" : ""}> 📣 ogłoszenie ustawione w zakładce Strona</label>
+      <label class="mut"><input type="checkbox" data-a="swieta" style="width:auto" ${d.auto.swieta !== false ? "checked" : ""}> 🎉 świąteczne posty – Claude sam pisze post w każde święto (Mikołajki, Wigilia, Sylwester, Wielkanoc…)</label>
+      <label class="mut"><input type="checkbox" data-a="zdjecia" style="width:auto" ${d.auto.zdjecia !== false ? "checked" : ""}> 📸 przypomnienie na Discordzie 1.12 i 7.01: zmień zdjęcia i opis fanpage'a (z gotowymi grafikami)</label></div>
+    <div class="k"><h2>🎨 Grafiki na fanpage</h2><div class="rz">
+      <a href="https://webdroonix.github.io/ha-niezbednik/grafiki/profil-swieta.png" target="_blank" rel="noopener"><button type="button">🖼️ Zdjęcie profilowe (święta)</button></a>
+      <a href="https://webdroonix.github.io/ha-niezbednik/grafiki/okladka-swieta.png" target="_blank" rel="noopener"><button type="button">🌄 Zdjęcie w tle (święta)</button></a></div></div>
     <div class="k"><h2>🕘 Ostatnio wysłane</h2><table class="resp">${d.historia.map(h => `<tr><td class="mut" style="white-space:nowrap">${esc(h.t.replace("T", " ").slice(5, 16))}</td><td><span class="tag">${esc(h.zrodlo)}</span></td><td>${esc(h.tekst)}</td></tr>`).join("") || '<tr><td class="mut">Jeszcze nic.</td></tr>'}</table></div>`;
   $("#fW").onsubmit = e => { e.preventDefault(); const w = e.target.w.value.trim(); if (!w) return; zrob(e.submitter, () => api("fb_ust", {webhook: w}), "Połączone z Make 📘").then(() => pokaz("fb")); };
   if ($("#wOff")) $("#wOff").onclick = e => confirm("Odłączyć Make.com?") && zrob(e.target, () => api("fb_ust", {webhook: ""}), "Odłączone").then(() => pokaz("fb"));

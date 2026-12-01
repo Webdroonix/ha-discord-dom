@@ -251,7 +251,7 @@ class Panel:
                     if w and not f.WEBHOOK_RE.match(w):
                         raise Blad("To nie wygląda na adres webhooka z Make.com (https://hook.eu1.make.com/…)")
                     u["webhook"] = w or None
-                for k in ("adwent", "streamy", "ogloszenia"):
+                for k in ("adwent", "streamy", "ogloszenia", "swieta", "zdjecia"):
                     if k in (d.get("auto") or {}):
                         u["auto"][k] = bool(d["auto"][k])
                 await b.zapisz()
