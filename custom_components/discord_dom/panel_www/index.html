@@ -377,8 +377,10 @@ async function streamy(T) {
   T.innerHTML = `<div class="k"><h2>📺 Dodaj kanał do obserwowania</h2>
     <p class="mut">Bot sprawdza co 3 minuty i ogłasza na wybranym kanale, gdy ktoś <b>zacznie stream</b> (YouTube, Twitch, Kick) albo <b>wrzuci nowy film</b> na YouTube.</p>
     <form id="fSt" class="rz">
-      <div style="flex:0 0 150px"><label>Platforma</label><select name="p"><option value="youtube">▶️ YouTube</option><option value="twitch">🟣 Twitch</option><option value="kick">🟢 Kick</option></select></div>
-      <div style="flex:2"><label>Link do kanału albo nazwa</label><input name="kto" required placeholder="youtube.com/@nazwa · twitch.tv/nazwa · kick.com/nazwa"></div>
+      <div style="flex:0 0 170px"><label>Platforma (dla nazw)</label><select name="p"><option value="youtube">▶️ YouTube</option><option value="twitch">🟣 Twitch</option><option value="kick">🟢 Kick</option></select></div>
+      <div style="flex:1 0 100%"><label>Linki do kanałów albo nazwy – możesz wkleić kilka (każdy w nowej linii albo po przecinku)</label>
+        <textarea name="kto" required style="min-height:80px" placeholder="https://youtube.com/@nazwa&#10;https://twitch.tv/nazwa&#10;https://kick.com/nazwa"></textarea>
+        <small class="mut">Platformę bot rozpozna sam po linku. Pole „Platforma” liczy się tylko dla samych nazw bez linku.</small></div>
       <div><label>Gdzie ogłaszać</label><select name="k">${kanaly("tekst")}</select></div>
       <div><label>Kogo oznaczyć</label><select name="ping"><option value="">nikogo</option><option value="here">@here</option><option value="everyone">@everyone</option>${rangiOpt(false)}</select></div>
       <button class="g">➕ Dodaj</button></form></div>
@@ -391,8 +393,12 @@ async function streamy(T) {
         <div class="a"><button class="r" data-us="${esc(w.id)}">🗑️ Usuń</button></div></div>`; }).join("") || '<p class="mut">Nikogo jeszcze nie obserwujesz.</p>'; };
   await rysuj();
   $("#fSt").onsubmit = e => { e.preventDefault(); const f = e.target;
-    zrob(e.submitter, () => api("streamy_dodaj", {platforma: f.p.value, kto: f.kto.value, kanal: f.k.value, ping: f.ping.value}),
-      w => `Obserwuję ${w.pokaz}` + (w.live ? " – teraz jest LIVE 🔴" : " 📺")).then(w => { if (w) { f.kto.value = ""; rysuj(); } }); };
+    zrob(e.submitter, () => api("streamy_dodaj", {platforma: f.p.value, kto: f.kto.value, kanal: f.k.value, ping: f.ping.value})).then(wyn => {
+      if (!wyn) return;
+      const ok = wyn.filter(x => x.ok), zle = wyn.filter(x => !x.ok);
+      if (ok.length) toast(`Dodane: ${ok.length} 📺` + (ok.some(x => x.live) ? " · ktoś jest LIVE 🔴" : ""));
+      zle.forEach(x => toast(`❌ ${x.pokaz}: ${x.blad}`, true));
+      f.kto.value = zle.map(x => x.pokaz).join("\n"); rysuj(); }); };
   $("#lSt").onclick = e => { const b = e.target.closest("button[data-us]"); if (b && confirm("Przestać obserwować?")) zrob(b, () => api("streamy_usun", {id: b.dataset.us}), "Usunięte").then(rysuj); };
 }
 

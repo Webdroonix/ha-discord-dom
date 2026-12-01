@@ -478,14 +478,13 @@ class Panel:
                 self.loguj(login, f"🔐 {r.name}: {' '.join(zmiany)[:200]} ({g.name})")
                 return {"zmiany": len(zmiany)}
             if akcja == "streamy_dodaj":
-                try:
-                    w = await mod("streamy").dodaj(b, g, str(d.get("platforma")), str(d.get("kto", "")), int(d.get("kanal") or 0), str(d.get("ping") or ""))
-                except ValueError as err:
-                    raise Blad(str(err)) from err
-                except Exception as err:  # noqa: BLE001
-                    raise Blad(f"Nie mogę sprawdzić kanału: {err}") from err
-                self.loguj(login, f"📺 obserwuję {w['pokaz']} ({w['platforma']}) ({g.name})")
-                return {"pokaz": w["pokaz"], "live": w["live"]}
+                if not isinstance(g.get_channel(int(d.get("kanal") or 0)), nextcord.TextChannel):
+                    raise Blad("Wybierz kanał tekstowy")
+                wyn = await mod("streamy").dodaj_wiele(b, g, str(d.get("kto", ""))[:4000], str(d.get("platforma")), int(d["kanal"]), str(d.get("ping") or ""))
+                ok = [x["pokaz"] for x in wyn if x["ok"]]
+                if ok:
+                    self.loguj(login, f"📺 obserwuję: {', '.join(ok)[:200]} ({g.name})")
+                return wyn
             if akcja == "streamy_usun":
                 dn = b.serwer(g.id)
                 dn["streamy"] = [w for w in dn.get("streamy", []) if w["id"] != d.get("id")]

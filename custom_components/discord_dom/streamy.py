@@ -33,6 +33,37 @@ def _nazwa(tekst: str, platforma: str) -> str:
     return (m.group(1) if m else t.lstrip("@")).lower()
 
 
+def rozbij(tekst: str, domyslna: str) -> list[tuple[str, str]]:
+    """Kilka linków/nazw (linie, przecinki, spacje) → [(platforma, tekst)]; platforma z linku, inaczej domyślna."""
+    out = []
+    for kawalek in re.split(r"[\s,;]+", tekst.strip()):
+        k = kawalek.strip().strip("<>")
+        if not k:
+            continue
+        if re.search(r"youtube\.com|youtu\.be", k, re.I):
+            p = "youtube"
+        elif re.search(r"twitch\.tv", k, re.I):
+            p = "twitch"
+        elif re.search(r"kick\.com", k, re.I):
+            p = "kick"
+        else:
+            p = domyslna
+        if (p, k) not in out:
+            out.append((p, k))
+    return out[:MAX]
+
+
+async def dodaj_wiele(bot, g: nextcord.Guild, tekst: str, domyslna: str, kanal_id: int, ping: str = "") -> list[dict]:
+    wyniki = []
+    for p, k in rozbij(tekst, domyslna):
+        try:
+            w = await dodaj(bot, g, p, k, kanal_id, ping)
+            wyniki.append({"ok": True, "platforma": p, "pokaz": w["pokaz"], "live": w["live"]})
+        except Exception as err:  # noqa: BLE001
+            wyniki.append({"ok": False, "platforma": p, "pokaz": k[:60], "blad": str(err)[:120]})
+    return wyniki
+
+
 async def _get(hass, url: str, jsonem: bool = False):
     s = async_get_clientsession(hass)
     async with s.get(url, headers={**UA, **({"Accept": "application/json"} if jsonem else {})}, timeout=20) as r:
@@ -186,20 +217,19 @@ def rejestruj(c: nextcord.Client, bot) -> None:
 
     @streamy.subcommand(name="dodaj", description="Ogłaszaj, gdy ktoś zacznie stream albo wrzuci film (domownicy/admin)")
     async def dodaj_cmd(inter: nextcord.Interaction,
-                        platforma: str = nextcord.SlashOption(choices={"▶️ YouTube": "youtube", "🟣 Twitch": "twitch", "🟢 Kick": "kick"}),
-                        kto: str = nextcord.SlashOption(description="Link do kanału albo nazwa (np. @nazwa, xqc)"),
+                        platforma: str = nextcord.SlashOption(description="Dla samych nazw (z linków bot pozna sam)",
+                                                              choices={"▶️ YouTube": "youtube", "🟣 Twitch": "twitch", "🟢 Kick": "kick"}),
+                        kto: str = nextcord.SlashOption(description="Link(i) albo nazwy – kilka oddziel spacją lub przecinkiem"),
                         kanal: nextcord.TextChannel = nextcord.SlashOption(description="Gdzie ogłaszać?"),
                         ping: nextcord.Role = nextcord.SlashOption(description="Kogo oznaczyć (opcjonalnie)", required=False, default=None)):
         if not _moze(bot, inter):
             return await inter.response.send_message("🔒 Tylko domownicy albo administrator serwera.", ephemeral=True)
         await inter.response.defer(ephemeral=True)
-        try:
-            p = ("everyone" if ping.is_default() else str(ping.id)) if ping else ""
-            w = await dodaj(bot, inter.guild, platforma, kto, kanal.id, p)
-        except Exception as err:  # noqa: BLE001
-            return await inter.followup.send(f"😕 {err}", ephemeral=True)
-        await inter.followup.send(f"✅ Obserwuję **{w['pokaz']}** ({PLATFORMY[platforma][0]}) → ogłoszenia na {kanal.mention}"
-                                  + (" · teraz jest **live** 🔴" if w["live"] else ""), ephemeral=True)
+        p = ("everyone" if ping.is_default() else str(ping.id)) if ping else ""
+        wyn = await dodaj_wiele(bot, inter.guild, kto, platforma, kanal.id, p)
+        linie = [(f"✅ {PLATFORMY[x['platforma']][2]} **{x['pokaz']}**" + (" 🔴 live" if x.get("live") else "")) if x["ok"]
+                 else f"❌ {x['pokaz']} – {x['blad']}" for x in wyn]
+        await inter.followup.send((f"Ogłoszenia na {kanal.mention}:\n" + "\n".join(linie))[:1900] if wyn else "😕 Nic nie podałeś.", ephemeral=True)
 
     @streamy.subcommand(name="lista", description="Kogo obserwuję")
     async def lista_cmd(inter: nextcord.Interaction):
