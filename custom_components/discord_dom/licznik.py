@@ -286,6 +286,7 @@ def rejestruj(c: nextcord.Client, bot) -> None:
         zyczenia: str = nextcord.SlashOption(description="Twoje życzenia (puste = losowe)", required=False, default="", max_length=300),
         wyglad: str = nextcord.SlashOption(description="Wygląd kartki", required=False, default="choinka",
                                           choices={"⭐ Gwiazdka": "gwiazdka", "🎄 Choinka": "choinka", "🎅 Mikołaj": "mikolaj"}),
+        prywatnie: bool = nextcord.SlashOption(description="Wysłać prywatnie (tylko ta osoba ją zobaczy)?", required=False, default=False),
     ):
         m, emoji, kolor = MOTYWY.get(wyglad, MOTYWY["choinka"])
         tekst = (zyczenia or random.choice(ZYCZENIA)).strip()
@@ -293,6 +294,13 @@ def rejestruj(c: nextcord.Client, bot) -> None:
         e = nextcord.Embed(title=f"{emoji} Kartka świąteczna dla {osoba.display_name}", description=f"*{tekst}*\n\n— **{od}**", color=kolor)
         e.add_field(name="✨ Otwórz kartkę z animacją", value=f"[Kliknij tutaj]({link_kartki(osoba.display_name, od, tekst, m)}) – śnieg, prezenty i Twoje życzenia", inline=False)
         e.set_footer(text="Zrób własną: /kartka · ❄️ Wesołych Świąt!")
+        if prywatnie:
+            try:
+                await osoba.send(content=f"🎁 Masz kartkę świąteczną od **{od}** z serwera **{inter.guild.name}**!", embed=e)
+                return await inter.response.send_message(f"✅ Kartka wysłana prywatnie do {osoba.mention} 🎄", ephemeral=True)
+            except (nextcord.Forbidden, nextcord.HTTPException):
+                return await inter.response.send_message(
+                    f"⚠️ {osoba.mention} ma wyłączone wiadomości prywatne – wyślij bez opcji „prywatnie”.", ephemeral=True)
         await inter.response.send_message(content=f"🎁 {osoba.mention}, masz kartkę od {inter.user.mention}!", embed=e,
                                           allowed_mentions=nextcord.AllowedMentions(users=True, everyone=False, roles=False))
 

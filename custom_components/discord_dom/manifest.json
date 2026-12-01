@@ -1,14 +1,23 @@
 {
   "domain": "discord_dom",
   "name": "Discord – bot domowy",
-  "codeowners": ["@Webdroonix"],
+  "codeowners": [
+    "@Webdroonix"
+  ],
   "config_flow": true,
-  "dependencies": ["conversation", "assist_pipeline"],
+  "dependencies": [
+    "conversation",
+    "assist_pipeline"
+  ],
   "documentation": "https://github.com/Webdroonix/ha-discord-dom",
   "integration_type": "service",
   "iot_class": "cloud_push",
   "issue_tracker": "https://github.com/Webdroonix/ha-discord-dom/issues",
-  "loggers": ["nextcord"],
-  "requirements": ["nextcord>=3.1.0"],
-  "version": "0.6.0"
+  "loggers": [
+    "nextcord"
+  ],
+  "requirements": [
+    "nextcord>=3.1.0"
+  ],
+  "version": "0.7.0"
 }
