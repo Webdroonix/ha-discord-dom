@@ -177,6 +177,10 @@ async def zbuduj(bot, g: nextcord.Guild, zmien_nazwe: bool, wydarzenia: bool = T
 async def rozbierz(bot, g: nextcord.Guild) -> list[str]:
     log = []
     dane = bot.serwer(g.id)
+    from .przebranie import wylacz as zdejmij_przebranie
+
+    if dane.get("przebranie"):
+        log += await zdejmij_przebranie(bot, g)
     await bot.wygas(g, wszystko=True)
     lc = g.get_channel(int(dane.get("licznik") or 0))
     if lc and lc.category_id != (dane.get("kategoria") or 0):
@@ -222,12 +226,17 @@ def rejestruj(c: nextcord.Client, bot) -> None:
         zmien_nazwe: bool = nextcord.SlashOption(description="Dodać 🎄 do nazwy serwera?", required=False, default=True),
         losuj_teraz: bool = nextcord.SlashOption(description="Od razu wylosować rangi na 7 dni? (domyślnie nie – losowanie co tydzień o 8:00)", required=False, default=False),
         wydarzenia: bool = nextcord.SlashOption(description="Utworzyć świąteczne wydarzenia (Wigilia, Sylwester…)?", required=False, default=True),
+        przebierz: bool = nextcord.SlashOption(description="Zmienić też nazwy istniejących kanałów i rang na świąteczne?", required=False, default=True),
     ):
         if not _moze(bot, inter):
             return await inter.response.send_message("🔒 Tylko domownicy albo administrator serwera.", ephemeral=True)
         await inter.response.defer(ephemeral=True)
         try:
             log = await zbuduj(bot, inter.guild, zmien_nazwe, wydarzenia)
+            if przebierz:
+                from .przebranie import wlacz as przebierz_serwer
+
+                log += await przebierz_serwer(bot, inter.guild)
             if losuj_teraz:
                 wyn = await bot.losuj(inter.guild)
                 log.append("🎲 wylosowano: " + (", ".join(wyn) if wyn else "brak osób do losowania"))
@@ -237,7 +246,7 @@ def rejestruj(c: nextcord.Client, bot) -> None:
             )
         await inter.followup.send("✅ Świąteczny serwer gotowy!\n" + "\n".join(log)[:1900], ephemeral=True)
 
-    @c.slash_command(name="usun_swieta", description="Po świętach: usuń świąteczne kanały i rangi (domownicy/admin)", contexts=[nextcord.InteractionContextType.guild])
+    @c.slash_command(name="usun_swieta", description="Po świętach: usuń świąteczne kanały i rangi, przywróć stare nazwy (domownicy/admin)", contexts=[nextcord.InteractionContextType.guild])
     async def usun_cmd(
         inter: nextcord.Interaction,
         potwierdzam: bool = nextcord.SlashOption(description="Na pewno usunąć świąteczne kanały razem z wiadomościami?"),
