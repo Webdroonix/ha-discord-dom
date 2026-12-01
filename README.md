@@ -22,6 +22,7 @@ Bot działa **wewnątrz Home Assistanta** – bez dodatkowego serwera, bez Docke
 | `/dm` | wszyscy | prywatna wiadomość przez bota do wybranej osoby z serwera (podpisana nadawcą) |
 | `/dm_wszyscy` | domownicy/admin | prywatna wiadomość do wszystkich na serwerze albo tylko do osób z wybraną rangą |
 | `/przebranie` | domownicy/admin | świąteczne nazwy wszystkich istniejących kategorii, kanałów i rang (np. `📢 ogłoszenia` → `🔔┃ogłoszenia`); stare nazwy są zapamiętane i wracają po „Przywróć” albo `/usun_swieta`. Robi to też `/zbuduj_swieta` (opcja `przebierz`) |
+| `/muzyka graj` | wszyscy | bot wchodzi na Twój kanał głosowy i gra link YouTube (utwór/playlista), Spotify (utwór/album/playlista – szuka ich na YouTube) albo piosenkę po nazwie; `/muzyka swieta` – świąteczne radio; `kolejka`, `pomin`, `pauza`, `powtarzaj`, `wymieszaj`, `stop` + przyciski pod „Teraz gra” |
 | `/odliczanie` | wszyscy | ⏳ licznik do Wigilii (24.12, 17:00) na żywo, pasek adwentu i kolejne wydarzenia serwera z linkami „Interesuje mnie” |
 | `/swieta` | wszyscy | odliczanie do Wigilii, dzisiejsze święto, 6 najbliższych polskich świąt |
 | `/adwent` | wszyscy | dzisiejsze okienko kalendarza adwentowego (1–24 grudnia) |
