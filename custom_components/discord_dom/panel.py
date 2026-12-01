@@ -79,6 +79,7 @@ class Panel:
         self.store = Store(hass, 1, f"{DOMAIN}.panel")
         self.dane: dict[str, Any] = {}
         self.proby: dict[str, list[float]] = {}
+        self.czaty: dict[str, list[dict]] = {}  # login -> historia rozmowy z Claude w panelu (tylko w pamięci)
         self.stany: dict[str, dict] = {}  # OAuth2 state -> {wroc, do}
 
     async def wczytaj(self) -> None:
@@ -122,6 +123,46 @@ class Panel:
         self.loguj(login, f"✅ logowanie z {ip}")
         await self.zapisz()
         return {"token": token, "login": login.strip().lower(), "rola": konto["rola"], "nazwa": konto.get("nazwa") or login}
+
+    async def _claude_czat(self, login: str, pyt: str) -> str:
+        """Czat w panelu: prosto do Claude przez OmniRoute – BEZ dostępu do domu (żadnych narzędzi Home Assistanta)."""
+        import asyncio
+
+        from homeassistant.helpers.aiohttp_client import async_get_clientsession
+
+        cfg = next((e.data for e in self.hass.config_entries.async_entries("ai_subscription_assist") if e.data.get("openai_base_url")), None)
+        if not cfg:
+            raise Blad("Nie znalazłem konfiguracji OmniRoute w Home Assistancie", 503)
+        model = "claude/claude-haiku-5-5"
+        for e in self.hass.config_entries.async_entries("ai_subscription_assist"):
+            for sub in (getattr(e, "subentries", None) or {}).values():
+                model = (sub.data or {}).get("chat_model") or model
+        hist = self.czaty.setdefault(login, [])
+        hist.append({"role": "user", "content": pyt})
+        del hist[:-16]
+        system = ("Jesteś Claude – pomocnik w panelu administratora serwera Discord „Webdroonix” i bota Grażyna_Bot. Pomagasz pisać ogłoszenia, "
+                  "posty, regulaminy, wymyślać konkursy i zabawy, rozwiązywać konflikty na czacie, doradzasz w Home Assistancie i projektach Webdroonix. "
+                  "NIE masz dostępu do urządzeń w domu ani do Home Assistanta użytkownika – niczego nie włączasz ani nie sprawdzasz; jeśli ktoś o to prosi, "
+                  "powiedz krótko, że w panelu tego nie robisz. Odpowiadaj po polsku, konkretnie, z emoji gdy pasuje.")
+        tresc = {"model": model, "messages": [{"role": "system", "content": system}] + hist, "max_tokens": 1200}
+        url = cfg["openai_base_url"].rstrip("/") + "/chat/completions"
+        ostatni = ""
+        for proba in range(3):
+            try:
+                async with async_get_clientsession(self.hass).post(url, json=tresc, timeout=90,
+                                                                   headers={"Authorization": f"Bearer {cfg.get('openai_api_key', '')}"}) as r:
+                    j = await r.json(content_type=None)
+                    if r.status == 200 and j.get("choices"):
+                        odp = (j["choices"][0].get("message") or {}).get("content") or ""
+                        if odp.strip():
+                            hist.append({"role": "assistant", "content": odp})
+                            return odp[:6000]
+                    ostatni = str((j.get("error") or {}).get("message") or r.status)
+            except Exception as err:  # noqa: BLE001
+                ostatni = str(err) or type(err).__name__
+            await asyncio.sleep(3 * (proba + 1))
+        hist.pop()
+        raise Blad(f"Claude teraz nie odpowiada ({ostatni[:120]}) – spróbuj za chwilę", 503)
 
     def _sesja(self, login: str) -> str:
         token = secrets.token_urlsafe(32)
@@ -332,16 +373,13 @@ class Panel:
                 return {"id": sid}
             raise Blad("Nieznana akcja", 404)
         if akcja == "claude_reset":
-            b = self.bot()
-            for k in [k for k in b._rozmowy if isinstance(k, tuple) and k[0] == f"panel:{login}"]:
-                b._rozmowy.pop(k, None)
+            self.czaty.pop(login, None)
             return True
         if akcja == "claude":
-            b = self.bot()
             pyt = str(d.get("pytanie", "")).strip()[:2000]
             if not pyt:
                 raise Blad("Napisz pytanie")
-            return {"odp": await b.zapytaj(pyt, f"panel:{login}")}
+            return {"odp": await self._claude_czat(login, pyt)}
 
         b = self.bot()
         c = b.client

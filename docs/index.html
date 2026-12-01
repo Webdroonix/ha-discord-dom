@@ -90,6 +90,36 @@ body.jasny td{border-color:#e1e8ef}
 
 
 
+
+/* ================= v2.3: telefon ================= */
+#arkusz{position:fixed;inset:0;z-index:55;display:none;background:#000a;backdrop-filter:blur(4px)}
+#arkusz.on{display:block}
+#arkusz .box{position:absolute;left:0;right:0;bottom:0;max-height:78vh;overflow:auto;padding:14px 14px calc(18px + env(safe-area-inset-bottom));
+  border-radius:22px 22px 0 0;background:rgba(10,14,28,.97);border-top:1px solid rgba(255,255,255,.1);animation:arkusz .3s cubic-bezier(.2,.9,.3,1)}
+#arkusz .uchwyt{width:44px;height:5px;border-radius:9px;background:rgba(255,255,255,.25);margin:0 auto 12px}
+#arkusz .siatka{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#arkusz .siatka button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 4px;font-size:.82em;border-radius:14px}
+#arkusz .siatka button .ik{font-size:1.6em;line-height:1}
+#arkusz .siatka button.on{background:linear-gradient(135deg,var(--a1),var(--a2));border-color:transparent;color:#fff}
+@keyframes arkusz{from{transform:translateY(100%)}to{transform:none}}
+.wiecej{display:none}
+@media (max-width:700px){
+  #app>nav{overflow:hidden!important;justify-content:space-between;gap:4px}
+  #app>nav button{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px!important;font-size:.7em;border-radius:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #app>nav button .ik{font-size:1.5em;line-height:1}
+  #app>nav button:not(.glowna):not(.wiecej){display:none}
+  .wiecej{display:flex}
+  .rz>div,.rz>input,.rz>select,.rz>textarea{flex:1 1 100%!important;min-width:0}
+  .rz>label{flex:1 1 100%!important}
+  .k h2{flex-wrap:wrap;font-size:1.05em}
+  #toast{bottom:auto;top:calc(var(--hh,56px) + 8px);left:12px;right:12px}
+  #toast div{max-width:none}
+  .os .a{width:100%}
+  .os .a button{flex:1 1 auto}
+  dialog{max-width:96vw;width:96vw;margin:auto auto 0;border-radius:20px 20px 0 0}
+  header .t{font-size:1em}
+  .stat b{font-size:1.5em}
+}
 /* ================= v2.2: tapety i palety ================= */
 #tlo{position:fixed;inset:0;z-index:0;pointer-events:none}
 body[data-tlo]:not([data-tlo="zorza"]) .zorza{display:none}
@@ -153,7 +183,8 @@ button{position:relative;overflow:hidden}
 @keyframes odlot{to{opacity:0;transform:translateY(-40px) scale(.92);filter:blur(6px)}}
 .pisz::after{content:"▍";margin-left:2px;animation:migaj 1s steps(1) infinite;color:var(--a2)}
 @keyframes migaj{50%{opacity:0}}
-#app:not(.ukryj){animation:wjazd .5s both}
+#app:not(.ukryj){animation:pojaw .5s both}
+@keyframes pojaw{from{opacity:0}to{opacity:1}}
 header .t{animation:tytul 6s ease-in-out infinite;background-size:200% 100%}
 @keyframes tytul{50%{background-position:100% 0}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}#kursor{display:none}}
@@ -288,6 +319,7 @@ body.papiez #papiez{transform:translateX(-50%) translateY(0)}
   <main id="tresc"></main>
 </div>
 <div id="toast"></div>
+<div id="arkusz"><div class="box"><div class="uchwyt"></div><div class="siatka" id="arkSiatka"></div></div></div>
 <div id="kursor" aria-hidden="true"></div>
 <dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
 
@@ -384,9 +416,14 @@ async function start() {
   $("#serwer").innerHTML = serwery.map(s => `<option value="${esc(s.id)}">${esc(s.nazwa)} (${esc(s.ludzie)})</option>`).join("");
   if (!serwery.find(s => s.id === S.g)) S.g = serwery[0]?.id || null;
   $("#serwer").value = S.g || "";
-  $("#zakladki").innerHTML = ZAKLADKI.filter(z => !z[2] || S.ja.rola === "wlasciciel")
-    .map(z => `<button data-z="${z[0]}">${z[1]}</button>`).join("");
-  $("#zakladki").onclick = e => { const b = e.target.closest("button"); if (b) pokaz(b.dataset.z); };
+  const GLOWNE = ["pulpit", "ludzie", "logi", "skrzynka"];
+  const widoczne = ZAKLADKI.filter(z => !z[2] || S.ja.rola === "wlasciciel");
+  const etyk = z => { const [ik, ...r] = z[1].split(" "); return `<span class="ik">${ik}</span><span>${r.join(" ")}</span>`; };
+  $("#zakladki").innerHTML = widoczne.map(z => `<button data-z="${z[0]}" class="${GLOWNE.includes(z[0]) ? "glowna" : ""}">${etyk(z)}</button>`).join("")
+    + `<button type="button" class="wiecej" id="wiecejBtn"><span class="ik">☰</span><span>Więcej</span></button>`;
+  $("#arkSiatka").innerHTML = widoczne.map(z => `<button data-z="${z[0]}">${etyk(z)}</button>`).join("");
+  $("#zakladki").onclick = e => { const b = e.target.closest("button"); if (!b) return; if (b.id === "wiecejBtn") return $("#arkusz").classList.add("on"); pokaz(b.dataset.z); };
+  $("#arkusz").onclick = e => { const b = e.target.closest("button[data-z]"); if (b) pokaz(b.dataset.z); if (b || e.target === $("#arkusz")) $("#arkusz").classList.remove("on"); };
   await wczytajSerwer(); pokaz(S.zakl);
 }
 $("#serwer").onchange = async e => { S.g = e.target.value; localStorage.setItem("dd_g", S.g); await wczytajSerwer(); pokaz(S.zakl); };
@@ -397,7 +434,8 @@ const rangiOpt = (tylkoMoge, pusta) => (pusta ? `<option value="">${pusta}</opti
 
 function pokaz(z) {
   S.zakl = z;
-  document.querySelectorAll("#zakladki button").forEach(b => { b.classList.toggle("on", b.dataset.z === z); if (b.dataset.z === z) b.scrollIntoView({inline: "center", block: "nearest"}); });
+  document.querySelectorAll("#zakladki button[data-z], #arkSiatka button").forEach(b => b.classList.toggle("on", b.dataset.z === z));
+  const wb = $("#wiecejBtn"); if (wb) wb.classList.toggle("on", !["pulpit", "ludzie", "logi", "skrzynka"].includes(z));
   /* każda zakładka dostaje świeży kontener – spóźnione ładowanie poprzedniej nie nadpisze nowej */
   const T = document.createElement("div"); $("#tresc").replaceChildren(T);
   ({pulpit, ludzie, bany, logi, linki, ankiety, skrzynka, upr, streamy, fb, wiadomosci, muzyka, claude, swieta, strona, konta, dziennik, ja})[z]?.(T);
@@ -776,14 +814,14 @@ async function muzyka(T) {
 // ---------------------------------------------------------------- Claude
 function claude(T) {
   T.innerHTML = `<div class="k"><h2>✨ Claude – pomocnik</h2>
-    <p class="mut">Zapytaj o cokolwiek: jak ustawić rangi, co napisać w ogłoszeniu, jak rozwiązać kłótnię na serwerze, albo o dom (asystent Home Assistanta).</p>
+    <p class="mut">Zapytaj o cokolwiek: jak ustawić rangi, co napisać w ogłoszeniu, jak rozwiązać kłótnię na serwerze, pomysły na posty i zabawy. Claude w panelu <b>nie ma dostępu do domu</b> – niczego nie włącza ani nie sprawdza.</p>
     <div class="rz" id="podp" style="margin-bottom:10px;gap:6px"></div>
     <div class="czat" id="czat"></div>
     <form id="fC" class="rz" style="margin-top:10px"><input name="p" placeholder="Napisz pytanie…" required autocomplete="off"><button class="b">Wyślij</button>
       <button type="button" id="cNowa" title="Zacznij nową rozmowę">🧹 Nowa rozmowa</button></form>
-    <p class="mut" style="font-size:.85em;margin:.6em 0 0">Odpowiada Claude przez OmniRoute (gdy nie odpowie – zapasowy asystent HA).</p></div>`;
+    <p class="mut" style="font-size:.85em;margin:.6em 0 0">Odpowiada Claude przez OmniRoute – bez dostępu do urządzeń i Home Assistanta.</p></div>`;
   const PODP = ["📣 Napisz ogłoszenie o świątecznym evencie na serwerze", "🎁 Wymyśl konkurs dla członków serwera z nagrodą", "📜 Jak zrobić dobry regulamin kanału z memami?",
-    "🎮 Pomysły na wieczór gier na Discordzie", "🛡️ Jak uspokoić kłótnię na czacie?", "🏠 Co teraz dzieje się w domu?"];
+    "🎮 Pomysły na wieczór gier na Discordzie", "🛡️ Jak uspokoić kłótnię na czacie?", "🤖 Wymyśl 5 nowych komend dla bota"];
   $("#podp").innerHTML = PODP.map(p => `<button type="button" style="flex:none;max-width:100%;text-align:left;border-radius:999px;font-size:.85em">${esc(p)}</button>`).join("");
   $("#podp").onclick = e => { const b = e.target.closest("button"); if (!b) return; $("#fC").p.value = b.textContent.replace(/^\S+\s/, ""); $("#fC").requestSubmit(); };
   $("#cNowa").onclick = e => zrob(e.target, () => api("claude_reset"), "Nowa rozmowa 🧹").then(() => { S.czat = []; rysuj(); });
@@ -1043,7 +1081,7 @@ if (S.token && S.adres) start();
 (() => {
   const pal = $("#paleta"), palIn = $("#palIn"), palLi = $("#palLi"); let sel = 0, lista = [];
   const rysujPal = () => { const q = palIn.value.toLowerCase();
-    lista = [...document.querySelectorAll("#zakladki button")].filter(b => b.textContent.toLowerCase().includes(q));
+    lista = [...document.querySelectorAll("#zakladki button[data-z]")].filter(b => b.textContent.toLowerCase().includes(q));
     sel = Math.min(sel, Math.max(0, lista.length - 1));
     palLi.innerHTML = lista.map((b, i) => `<li data-i="${i}" class="${i === sel ? "on" : ""}">${esc(b.textContent)}</li>`).join("") || '<li class="mut">Nic nie pasuje</li>'; };
   const otworz = () => { if ($("#app").classList.contains("ukryj")) return; pal.classList.add("on"); palIn.value = ""; sel = 0; rysujPal(); palIn.focus(); };
