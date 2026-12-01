@@ -724,6 +724,12 @@ async function fb(T) {
       <form id="fW" class="rz"><input name="w" type="password" placeholder="https://hook.eu1.make.com/…" autocomplete="off"><button class="g">Zapisz</button>
       ${d.polaczony ? '<button type="button" class="r" id="wOff">Odłącz</button>' : ""}</form>
       ${d.polaczony ? `<div class="rz" style="margin-top:10px"><button type="button" class="b" id="wTest">🧪 Wyślij test do Make</button></div>` : ""}</div>
+    <div class="k"><h2>📣 Promuj posty na Discordzie</h2>
+      <p class="mut">Każdy post, który wyjdzie na fanpage ${esc(d.nazwa || "Webdroonix")}, bot od razu ogłosi na wybranym kanale – z obrazkiem i przyciskami do Facebooka, Instagrama i strony.</p>
+      <div class="rz"><div><label>Kanał na Discordzie</label><select id="pDc"><option value="">— nie promuj —</option>${kanaly("tekst")}</select></div>
+        <div><label>Adres fanpage'a</label><input id="pFb" value="${esc(d.fanpage)}" placeholder="https://www.facebook.com/…"></div>
+        <div><label>Adres Instagrama</label><input id="pIg" value="${esc(d.instagram)}" placeholder="https://www.instagram.com/…"></div>
+        <button type="button" id="pDcZ" class="g">Zapisz</button></div></div>
     ${d.szkice.length ? `<div class="k"><h2>📨 Czekają na akceptację (${d.szkice.length})</h2><p class="mut">Zatwierdzasz je przyciskami w prywatnej wiadomości od bota na Discordzie.</p>
       ${d.szkice.map(z => `<div class="os" style="align-items:start">${z.obraz ? `<img src="${esc(z.obraz)}" style="width:80px;height:60px;border-radius:8px;object-fit:cover">` : ""}<div class="n" style="white-space:pre-wrap">${esc(z.tekst.slice(0, 300))}</div></div>`).join("")}</div>` : ""}
     <div class="k"><h2>✍️ Nowy post – ${esc(d.nazwa || "Webdroonix")}</h2><form id="fP">
@@ -752,6 +758,8 @@ async function fb(T) {
       <label class="mut"><input type="checkbox" data-a="zdjecia" style="width:auto" ${d.auto.zdjecia !== false ? "checked" : ""}> 📸 przypomnienie 1.12 i 7.01: zmień zdjęcia i opis fanpage'a</label></div>`}
     <div class="k"><h2>🕘 Ostatnio wysłane</h2><table class="resp">${d.historia.map(h => `<tr><td class="mut" style="white-space:nowrap">${esc(h.t.replace("T", " ").slice(5, 16))}</td><td><span class="tag">${esc(h.zrodlo)}</span></td><td>${esc(h.tekst)}</td></tr>`).join("") || '<tr><td class="mut">Jeszcze nic.</td></tr>'}</table></div>`;
   T.querySelectorAll("[data-prof]").forEach(b => b.onclick = () => { S.fbProfil = b.dataset.prof; pokaz("fb"); });
+  $("#pDc").value = d.dc_kanal;
+  $("#pDcZ").onclick = e => zrob(e.target, () => A("fb_ust", {dc_kanal: $("#pDc").value, fanpage: $("#pFb").value, instagram: $("#pIg").value}), "Zapisane – posty będą promowane na Discordzie 📣");
   $("#fW").onsubmit = e => { e.preventDefault(); const w = e.target.w.value.trim(); if (!w) return; zrob(e.submitter, () => A("fb_ust", {webhook: w}), "Połączone z Make 📘").then(() => pokaz("fb")); };
   if ($("#wOff")) $("#wOff").onclick = e => confirm("Odłączyć Make.com?") && zrob(e.target, () => A("fb_ust", {webhook: ""}), "Odłączone").then(() => pokaz("fb"));
   if ($("#wTest")) $("#wTest").onclick = e => zrob(e.target, () => A("fb_post", {test: 1, tekst: "🧪 Test z panelu – jeśli to widzisz na fanpage'u, wszystko działa!", obraz: d.wizytowka || ""}), "Test wysłany do Make 🧪");

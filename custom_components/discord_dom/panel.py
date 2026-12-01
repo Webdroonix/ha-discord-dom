@@ -252,6 +252,7 @@ class Panel:
                 szkice = [{"id": k, **{x: v.get(x) for x in ("tekst", "obraz", "t", "status")}} for k, v in (b.dane.get("fb_szkice") or {}).items()
                           if v.get("profil") == profil and v.get("status") == "czeka"]
                 out = {"profil": profil, "profile": profile, "polaczony": bool(w), "webhook": (w[:34] + "…") if w else "", "auto": u["auto"],
+                       "dc_kanal": str(u.get("dc_kanal") or ""), "fanpage": u.get("fanpage") or "", "instagram": u.get("instagram") or "",
                        "historia": u["historia"][:30], "szkice": szkice}
                 if profil != "webdroonix":
                     out.update({k: u.get(k) for k in ("nazwa", "link", "opis", "hashtagi", "zdjecia", "harmonogram", "akceptacja", "wizytowka")})
@@ -265,6 +266,17 @@ class Panel:
                 for k in ("adwent", "streamy", "ogloszenia", "swieta", "zdjecia", "sezon"):
                     if k in (d.get("auto") or {}):
                         u["auto"][k] = bool(d["auto"][k])
+                if "dc_kanal" in d:
+                    kid = str(d.get("dc_kanal") or "")
+                    if kid and not isinstance(b.client.get_channel(int(kid)), nextcord.TextChannel):
+                        raise Blad("Wybierz kanał tekstowy")
+                    u["dc_kanal"] = int(kid) if kid else None
+                for k in ("fanpage", "instagram"):
+                    if k in d:
+                        x = str(d.get(k) or "").strip()
+                        if x and not x.startswith("https://"):
+                            raise Blad("Adres musi zaczynać się od https://")
+                        u[k] = x or None
                 if profil != "webdroonix":
                     if "opis" in d:
                         u["opis"] = str(d["opis"])[:1500]

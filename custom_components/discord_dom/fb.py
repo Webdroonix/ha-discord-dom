@@ -30,6 +30,7 @@ PROFILE_DOMYSLNE = {
         "hashtagi": "#Witgarden #Syców #ogród #ogrodnik #usługiogrodnicze",
         "zdjecia": [f"https://witgarden.pl/images/{n}.jpg" for n in ("zdjecie1", "zdjecie2", "zdjecie3", "zdjecie4", "hero1")],
         "wizytowka": "https://webdroonix.github.io/ha-niezbednik/grafiki/witgarden/wizytowka.jpg",
+        "fanpage": "https://www.facebook.com/profile.php?id=61591755736702",
         "harmonogram": {"dni": [1, 4], "godz": 9}, "akceptacja": True,
     },
 }
@@ -92,6 +93,32 @@ async def wyslij(bot, tekst: str, link: str | None = None, obraz: str | None = N
     f["historia"].insert(0, {"t": dt_util.now().isoformat(timespec="seconds"), "tekst": dane["tekst"][:300], "link": dane["link"], "zrodlo": zrodlo})
     del f["historia"][50:]
     await bot.zapisz()
+    if f.get("dc_kanal") and zrodlo != "test":
+        await promuj_na_dc(bot, f, dane)
+
+
+async def promuj_na_dc(bot, f: dict, dane: dict) -> None:
+    """Każdy post z fanpage'a od razu ogłaszany na wybranym kanale Discord."""
+    import nextcord
+
+    ch = bot.client.get_channel(int(f["dc_kanal"]))
+    if not isinstance(ch, nextcord.TextChannel):
+        return
+    e = nextcord.Embed(title=f"📘 Nowy post na fanpage'u {f.get('nazwa', 'Webdroonix')}", description=dane["tekst"][:4000], color=0x1877F2)
+    if dane.get("obraz"):
+        e.set_image(url=dane["obraz"])
+    e.set_footer(text="Polub i udostępnij – to bardzo pomaga! 💙")
+    v = nextcord.ui.View()
+    if f.get("fanpage"):
+        v.add_item(nextcord.ui.Button(label="Zobacz na Facebooku", url=f["fanpage"], emoji="📘"))
+    if f.get("instagram"):
+        v.add_item(nextcord.ui.Button(label="Instagram", url=f["instagram"], emoji="📸"))
+    if dane.get("link"):
+        v.add_item(nextcord.ui.Button(label="Strona", url=dane["link"], emoji="🌐"))
+    try:
+        await ch.send(embed=e, view=v)
+    except nextcord.HTTPException as err:
+        _LOGGER.warning("Promowanie posta na Discordzie: %s", err)
 
 
 async def auto(bot, rodzaj: str, tekst: str, link: str | None = None, obraz: str | None = None) -> None:
