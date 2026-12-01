@@ -459,29 +459,25 @@ class DomBot:
                 {"uzytkownik": str(msg.author), "uzytkownik_id": msg.author.id, "kanal_id": msg.channel.id, "tresc": tekst, "domownik": bot.wolno(msg.author.id)},
             )
             if not tekst:
-                await msg.reply("Cześć! 👋 Napisz pytanie albo użyj `/pomoc`.")
+                await msg.reply("Cześć! 👋 Jestem Grażyna – helpop serwera. Napisz, w czym pomóc, albo wpisz `/pomoc`. "
+                                "Jeśli potrzebujesz administracji – napisz o co chodzi, przekażę 🙂")
                 return
-            if not bot.wolno(msg.author.id):
-                await msg.reply(f"🎄 {S.zart(bot._dzis())}\n\n*(Rozmawiam z AI tylko z domownikami – spróbuj `/swieta` albo `/zart`.)*")
-                return
+            from . import helpop as HP
+
             async with msg.channel.typing():
-                try:
-                    odp = await bot.zapytaj(tekst, msg.channel.id)
-                except Exception as err:  # noqa: BLE001
-                    _LOGGER.exception("Błąd rozmowy z Assist")
-                    odp = f"⚠️ Nie udało się zapytać Home Assistanta: {err}"
-            await msg.reply(odp)
+                odp = await HP.odpowiedz(bot, msg, tekst)
+            await msg.reply(odp, allowed_mentions=nextcord.AllowedMentions.none())
 
         # --- dla wszystkich
-        @c.slash_command(name="pomoc", description="Co potrafi bot domowy")
+        @c.slash_command(name="pomoc", description="Co potrafi Grażyna_Bot")
         async def pomoc(inter: nextcord.Interaction):
             e = nextcord.Embed(title="🏠 Bot domowy", color=KOLOR, description=(
                 "**Dla wszystkich**\n`/rangi` – świąteczne rangi\n`/odliczanie` – licznik do Wigilii i wydarzeń na żywo\n`/kartka` – wyślij komuś świąteczną kartkę (też prywatnie)\n`/regulamin` – zasady serwera\n`/dm` – prywatna wiadomość do kogoś z serwera\n`/swieta` – odliczanie do Wigilii i najbliższe święta\n`/adwent` – dzisiejsze okienko kalendarza\n"
                 "`/sylwester` – ile do Nowego Roku\n`/zart` – suchar (w grudniu świąteczny)\n\n**Muzyka** 🎶\n`/muzyka graj` – wklej link YouTube/Spotify albo nazwę piosenki (bot wejdzie na Twój kanał głosowy)\n`/muzyka swieta` – świąteczne radio\n`/muzyka kolejka` · `pomin` · `pauza` · `powtarzaj` · `wymieszaj` · `stop`\n\n"
                 "**Zabawy** 🎮\n`/quiz` – świąteczny quiz z punktami\n`/sniezka` – rzuć śnieżką w kogoś\n`/bombka`, `/choinka` – wspólna choinka serwera\n"
                 "`/mikolajki start` · `losuj` · `moj` · `zyczenia` – losowanie prezentów\n`/ranking` – kto prowadzi\n\n"
-                "**Dla domowników**\n`/zapytaj` – pytanie do asystenta Home Assistanta (AI)\n`/dom` – podsumowanie domu\n"
-                "`/stan` – stan encji\n`/wlacz`, `/wylacz` – sterowanie\nOznacz mnie `@` albo napisz prywatnie, żeby pogadać.\n\n"
+                "**🙋 Helpop**\n`/zapytaj` – zapytaj Grażynę o serwer, zasady, komendy\nNapisz do mnie na **PV** albo oznacz `@Grażyna` – pomogę, "
+                "a sprawy dla administracji (zgłoszenia, skargi, rangi, bany) przekażę adminom.\n\n"
                 "**Świąteczny serwer** (domownicy / admin)\n`/zbuduj_swieta` – kanały, rangi i kalendarz adwentowy jednym kliknięciem\n"
                 "`/losuj` – losowanie świątecznych rang na 7 dni (co tydzień też samo)\n`/rangi` – kto ma rangę i do kiedy\n`/wydarzenie` – nowe wydarzenie na serwerze\n`/dm_wszyscy` – prywatna wiadomość do wszystkich (albo jednej rangi)\n`/licznik` – kanał „⏳ Wigilia za X dni”\n`/przebranie` – świąteczne nazwy WSZYSTKICH kanałów i rang (i powrót)\n`/rangi_zabierz` – zabierz wszystkim świąteczne rangi\n`/weryfikacja` – nowi widzą tylko #weryfikacja, dopóki nie klikną przycisku\n`/warn`, `/warny`, `/warn_usun` – ostrzeżenia (3 w 30 dni = wyciszenie 1 h)\n`/ankieta` – ankieta z przyciskami i wynikami na żywo\n`/streamy dodaj` · `kanaly` – ogłaszaj streamy i filmy; osobne kanały ▶️youtube 🟣twitch 🟢kick\n`/promuj dodaj` – promuj kanał osoby z serwera (ogłoszenie ją oznaczy)\n`/usun_swieta` – sprzątanie po świętach"))
             e.add_field(name="💬 Serwer twórcy", value="[discord.gg/45AjPntgNy](https://discord.gg/45AjPntgNy) – pomysły, pomoc, zabawy", inline=False)
@@ -523,82 +519,15 @@ class DomBot:
         async def zart(inter: nextcord.Interaction):
             await inter.response.send_message("😄 " + S.zart(bot._dzis()))
 
-        # --- dla domowników
-        @c.slash_command(name="zapytaj", description="Zapytaj asystenta Home Assistanta (AI)")
-        async def zapytaj(inter: nextcord.Interaction, pytanie: str = nextcord.SlashOption(description="O co zapytać")):
-            if not bot.wolno(inter.user.id):
-                return await bot._odmow(inter)
-            await inter.response.defer()
-            try:
-                odp = await bot.zapytaj(pytanie, inter.channel_id or inter.user.id)
-            except Exception as err:  # noqa: BLE001
-                odp = f"⚠️ {err}"
-            await inter.followup.send(f"> {pytanie[:200]}\n{odp}"[:2000])
+        # --- helpop (bez sterowania domem)
+        @c.slash_command(name="zapytaj", description="Zapytaj Grażynę – pomoc na serwerze 🙋")
+        async def zapytaj(inter: nextcord.Interaction, pytanie: str = nextcord.SlashOption(description="O co chcesz zapytać?", max_length=1500)):
+            from . import helpop as HP
 
-        @c.slash_command(name="dom", description="Podsumowanie domu (tylko dla domowników)")
-        async def dom(inter: nextcord.Interaction):
-            if not bot.wolno(inter.user.id):
-                return await bot._odmow(inter)
-            st = bot.hass.states
-            osoby = st.async_all("person")
-            w_domu = [o.name for o in osoby if o.state == "home"]
-            swiatla = [s for s in st.async_all("light") if s.state == "on"]
-            pogoda = next(iter(st.async_all("weather")), None)
-            linie = [f"👪 W domu: **{', '.join(w_domu) or 'nikogo'}** ({len(w_domu)}/{len(osoby)})",
-                     f"💡 Włączone światła: **{len(swiatla)}**" + (f" ({', '.join(s.name for s in swiatla[:6])})" if swiatla else "")]
-            if pogoda:
-                linie.append(f"🌤️ Pogoda: **{pogoda.state}**, {pogoda.attributes.get('temperature')} {pogoda.attributes.get('temperature_unit', '°C')}")
-            d = bot._dzis()
-            if S.sezon(d):
-                linie.append(f"🎄 Do Wigilii: **{S.dni(S.do_wigilii(d))}**" if d.month == 12 and d.day < 24 else "🎄 Sezon świąteczny")
-            await inter.response.send_message(embed=nextcord.Embed(title="🏠 Dom", description="\n".join(linie), color=KOLOR), ephemeral=True)
+            await inter.response.defer(ephemeral=True)
 
-        @c.slash_command(name="stan", description="Stan encji udostępnionej asystentowi")
-        async def stan(inter: nextcord.Interaction, encja: str = nextcord.SlashOption(description="Encja", autocomplete=True)):
-            if not bot.wolno(inter.user.id):
-                return await bot._odmow(inter)
-            if not async_should_expose(bot.hass, conversation.DOMAIN, encja):
-                return await inter.response.send_message("Ta encja nie jest udostępniona asystentowi.", ephemeral=True)
-            await inter.response.send_message(bot._opis(encja), ephemeral=True)
+            class _Msg:  # minimalny odpowiednik wiadomości dla helpopa
+                author, guild, channel, jump_url = inter.user, inter.guild, inter.channel, ""
 
-        async def steruj(inter: nextcord.Interaction, encja: str, wlacz: bool):
-            if not bot.wolno(inter.user.id):
-                return await bot._odmow(inter)
-            if not async_should_expose(bot.hass, conversation.DOMAIN, encja):
-                return await inter.response.send_message("Ta encja nie jest udostępniona asystentowi.", ephemeral=True)
-            dom_ = encja.split(".")[0]
-            if dom_ not in ON_OFF:
-                return await inter.response.send_message("Tej encji nie da się włączyć/wyłączyć.", ephemeral=True)
-            if dom_ in ("scene", "script", "button"):
-                usl = {"scene": ("scene", "turn_on"), "script": ("script", "turn_on"), "button": ("button", "press")}[dom_]
-            elif dom_ == "lock":
-                usl = ("lock", "unlock" if wlacz else "lock")
-            else:
-                usl = ("homeassistant", "turn_on" if wlacz else "turn_off")
-            await inter.response.defer()
-            try:
-                await bot.hass.services.async_call(usl[0], usl[1], {"entity_id": encja}, blocking=True, context=Context())
-            except Exception as err:  # noqa: BLE001
-                return await inter.followup.send(f"⚠️ Nie udało się: {err}")
-            await asyncio.sleep(0.6)
-            await inter.followup.send(("✅ " if wlacz else "⏹️ ") + bot._opis(encja))
-
-        @c.slash_command(name="wlacz", description="Włącz urządzenie (tylko domownicy)")
-        async def wlacz(inter: nextcord.Interaction, encja: str = nextcord.SlashOption(description="Co włączyć", autocomplete=True)):
-            await steruj(inter, encja, True)
-
-        @c.slash_command(name="wylacz", description="Wyłącz urządzenie (tylko domownicy)")
-        async def wylacz(inter: nextcord.Interaction, encja: str = nextcord.SlashOption(description="Co wyłączyć", autocomplete=True)):
-            await steruj(inter, encja, False)
-
-        async def podpowiedz(inter: nextcord.Interaction, encja: str):
-            if not bot.wolno(inter.user.id):
-                return await inter.response.send_autocomplete([])
-            wynik = {}
-            for e in bot._encje(encja):
-                st = bot.hass.states.get(e)
-                wynik[f"{(st.name if st else e)[:60]} ({e})"[:100]] = e[:100]
-            await inter.response.send_autocomplete(wynik)
-
-        for kom in (stan, wlacz, wylacz):
-            kom.on_autocomplete("encja")(podpowiedz)
+            odp = await HP.odpowiedz(bot, _Msg(), pytanie)
+            await inter.followup.send(f"> {pytanie[:200]}\n{odp}"[:2000], ephemeral=True)

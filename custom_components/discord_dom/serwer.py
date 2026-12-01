@@ -219,6 +219,16 @@ async def rozbierz(bot, g: nextcord.Guild) -> list[str]:
     return log
 
 
+async def powitaj(bot, m: nextcord.Member) -> None:
+    dane = bot.dane["serwery"].get(str(m.guild.id)) or {}
+    ch = m.guild.get_channel(int(dane.get("powitanie_kanal") or 0))
+    if not isinstance(ch, nextcord.TextChannel) or not ch.permissions_for(m.guild.me).send_messages:
+        return
+    tekst = dane.get("powitanie") or "👋 Witamy {osoba} na {serwer}! Rozgość się 🎄"
+    await ch.send(tekst.replace("{osoba}", m.mention).replace("{serwer}", m.guild.name)[:1900],
+                  allowed_mentions=nextcord.AllowedMentions(users=True, everyone=False, roles=False))
+
+
 def rejestruj(c: nextcord.Client, bot) -> None:
     @c.slash_command(name="zbuduj_swieta", description="Urządź świąteczny serwer: kanały, rangi, kalendarz adwentowy (domownicy/admin)", contexts=[nextcord.InteractionContextType.guild])
     async def zbuduj_cmd(
@@ -351,9 +361,8 @@ def rejestruj(c: nextcord.Client, bot) -> None:
 
     @c.event
     async def on_member_join(m: nextcord.Member):
-        kid = bot.serwer(m.guild.id).get("kanal") if str(m.guild.id) in bot.dane["serwery"] else None
-        if not kid:
+        """Powitanie na kanale wybranym w panelu (Serwer → Ustawienia bota). Przy włączonej weryfikacji – dopiero po zweryfikowaniu."""
+        dane = bot.dane["serwery"].get(str(m.guild.id)) or {}
+        if (dane.get("weryfikacja") or {}).get("wl"):
             return
-        ch = m.guild.get_channel(int(kid))
-        if ch:
-            await ch.send(f"🎄 Witaj {m.mention}! Rozgość się – kalendarz adwentowy jest tutaj, a co tydzień losujemy świąteczne rangi 🎲")
+        await powitaj(bot, m)

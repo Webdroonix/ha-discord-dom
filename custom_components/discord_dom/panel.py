@@ -126,43 +126,16 @@ class Panel:
 
     async def _claude_czat(self, login: str, pyt: str) -> str:
         """Czat w panelu: prosto do Claude przez OmniRoute – BEZ dostępu do domu (żadnych narzędzi Home Assistanta)."""
-        import asyncio
+        from . import ai
 
-        from homeassistant.helpers.aiohttp_client import async_get_clientsession
-
-        cfg = next((e.data for e in self.hass.config_entries.async_entries("ai_subscription_assist") if e.data.get("openai_base_url")), None)
-        if not cfg:
-            raise Blad("Nie znalazłem konfiguracji OmniRoute w Home Assistancie", 503)
-        model = "claude/claude-haiku-5-5"
-        for e in self.hass.config_entries.async_entries("ai_subscription_assist"):
-            for sub in (getattr(e, "subentries", None) or {}).values():
-                model = (sub.data or {}).get("chat_model") or model
-        hist = self.czaty.setdefault(login, [])
-        hist.append({"role": "user", "content": pyt})
-        del hist[:-16]
         system = ("Jesteś Claude – pomocnik w panelu administratora serwera Discord „Webdroonix” i bota Grażyna_Bot. Pomagasz pisać ogłoszenia, "
                   "posty, regulaminy, wymyślać konkursy i zabawy, rozwiązywać konflikty na czacie, doradzasz w Home Assistancie i projektach Webdroonix. "
                   "NIE masz dostępu do urządzeń w domu ani do Home Assistanta użytkownika – niczego nie włączasz ani nie sprawdzasz; jeśli ktoś o to prosi, "
                   "powiedz krótko, że w panelu tego nie robisz. Odpowiadaj po polsku, konkretnie, z emoji gdy pasuje.")
-        tresc = {"model": model, "messages": [{"role": "system", "content": system}] + hist, "max_tokens": 1200}
-        url = cfg["openai_base_url"].rstrip("/") + "/chat/completions"
-        ostatni = ""
-        for proba in range(3):
-            try:
-                async with async_get_clientsession(self.hass).post(url, json=tresc, timeout=90,
-                                                                   headers={"Authorization": f"Bearer {cfg.get('openai_api_key', '')}"}) as r:
-                    j = await r.json(content_type=None)
-                    if r.status == 200 and j.get("choices"):
-                        odp = (j["choices"][0].get("message") or {}).get("content") or ""
-                        if odp.strip():
-                            hist.append({"role": "assistant", "content": odp})
-                            return odp[:6000]
-                    ostatni = str((j.get("error") or {}).get("message") or r.status)
-            except Exception as err:  # noqa: BLE001
-                ostatni = str(err) or type(err).__name__
-            await asyncio.sleep(3 * (proba + 1))
-        hist.pop()
-        raise Blad(f"Claude teraz nie odpowiada ({ostatni[:120]}) – spróbuj za chwilę", 503)
+        try:
+            return (await ai.czat(self.hass, self.czaty.setdefault(login, []), pyt, system, 1200))[:6000]
+        except ai.BladAI as err:
+            raise Blad(f"{err} – spróbuj za chwilę", 503) from err
 
     def _sesja(self, login: str) -> str:
         token = secrets.token_urlsafe(32)
@@ -422,7 +395,7 @@ class Panel:
                           for r in sorted(g.roles, key=lambda r: -r.position) if not r.is_default()],
                 "przebrany": bool(b.serwer(g.id).get("przebranie")),
                 "ikona_swieta": bool(b.serwer(g.id).get("ikona_swieta")),
-                "status_wlasny": b.dane.get("status_wlasny") or "", "powitanie": b.serwer(g.id).get("powitanie") or "",
+                "status_wlasny": b.dane.get("status_wlasny") or "", "powitanie": b.serwer(g.id).get("powitanie") or "", "powitanie_kanal": str(b.serwer(g.id).get("powitanie_kanal") or ""),
             }
         if akcja == "czlonkowie":
             out = []
@@ -659,6 +632,11 @@ class Panel:
                 pw = str(d.get("powitanie", "")).strip()[:500]
                 b.dane["status_wlasny"] = st or None
                 b.serwer(g.id)["powitanie"] = pw or None
+                if "powitanie_kanal" in d:
+                    pk = str(d.get("powitanie_kanal") or "")
+                    if pk and not isinstance(g.get_channel(int(pk)), nextcord.TextChannel):
+                        raise Blad("Wybierz kanał tekstowy na powitania")
+                    b.serwer(g.id)["powitanie_kanal"] = int(pk) if pk else None
                 await b.zapisz()
                 await b.aktualizuj_status()
                 self.loguj(login, f"⚙️ ustawienia bota: status „{st or 'automatyczny'}” ({g.name})")

@@ -268,12 +268,9 @@ def rejestruj(c: nextcord.Client, bot) -> None:
                         _LOGGER.warning("Weryfikacja: nie nadano %s dla %s: %s", [r.name for r in dodatkowe], u, err)
                 await inter.followup.send(f"🎉 Gotowe, {u.mention}! Widzisz już cały serwer. Wpisz `/pomoc`, żeby zobaczyć, co potrafię.", ephemeral=True)
                 _LOGGER.info("Weryfikacja: %s zweryfikowany/a na %s", u, g.name)
-                kid = bot.serwer(g.id).get("kanal")
-                kan = g.get_channel(int(kid)) if kid else None
-                if kan and kan.permissions_for(g.me).send_messages:
-                    tekst = (bot.serwer(g.id).get("powitanie") or "👋 Witamy {osoba} – właśnie dołączył(a) do nas! 🎄")
-                    await kan.send(tekst.replace("{osoba}", u.mention).replace("{serwer}", g.name)[:1900],
-                                   allowed_mentions=nextcord.AllowedMentions(users=True, everyone=False, roles=False))
+                from .serwer import powitaj
+
+                await powitaj(bot, u)
         except nextcord.Forbidden as err:
             _LOGGER.warning("Weryfikacja: brak uprawnień dla %s: %s", u, err)
             try:
