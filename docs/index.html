@@ -358,7 +358,7 @@ async function linki(T) {
 }
 
 // ---------------------------------------------------------------- logi serwera
-const LOGI_R = {wejscie: "👋 Dołączenia", wyjscie: "🚪 Wyjścia", ban: "🔨 Bany", unban: "🕊️ Odbanowania", usunieta: "🗑️ Usunięte", edytowana: "✏️ Edytowane",
+const LOGI_R = {wejscie: "👋 Dołączenia", zaproszenie: "📨 Zaproszenia", wyjscie: "🚪 Wyjścia", ban: "🔨 Bany", unban: "🕊️ Odbanowania", usunieta: "🗑️ Usunięte", edytowana: "✏️ Edytowane",
   rangi: "🏷️ Rangi", nick: "📝 Nicki", wyciszenie: "🔇 Wyciszenia", glos: "🔊 Głosowe", kanal: "📁 Kanały"};
 async function logi(T) {
   T.innerHTML = `<div class="k"><p class="mut">Wczytuję…</p></div>`;
@@ -372,6 +372,11 @@ async function logi(T) {
       <div><select id="lKan"><option value="">— wybierz kanał-dziennik —</option>${kanaly("tekst")}</select></div>
       <button id="lZap" class="g">Zapisz</button><button id="lCzy" class="r">🧹 Wyczyść logi</button></div>
       <p class="mut">Usunięte wiadomości mają treść tylko wtedy, gdy zostały wysłane po starcie bota. Zapisuję ostatnie 1000 zdarzeń.</p></div>
+    <div class="k"><h2>📨 Zaproszenia</h2>
+      <div class="rz" style="align-items:start">
+        <div><h3 style="margin:.2em 0 .5em;font-size:1em">🏆 Kto zaprosił najwięcej</h3>${d.ranking.length ? `<table>${d.ranking.map((r, i) => `<tr><td>${["🥇", "🥈", "🥉"][i] || (i + 1) + "."}</td><td><b>${esc(r.nazwa)}</b></td><td class="mut">${r.ile} os.</td></tr>`).join("")}</table>` : '<p class="mut">Liczę od teraz – ranking pojawi się po pierwszych dołączeniach.</p>'}</div>
+        <div style="flex:2"><h3 style="margin:.2em 0 .5em;font-size:1em">🔗 Aktywne linki</h3>${d.zaproszenia.length ? `<table class="resp"><tr class="mut nagl"><td>Link</td><td>Kto stworzył</td><td>Kanał</td><td>Użycia</td></tr>${d.zaproszenia.map(z => `<tr><td><code>discord.gg/${esc(z.kod)}</code></td><td>${esc(z.od)}</td><td class="mut">${z.kanal ? "#" + esc(z.kanal) : ""}</td><td><b>${z.uses}</b>${z.max ? ` / ${z.max}` : ""}</td></tr>`).join("")}</table>` : '<p class="mut">Brak danych o zaproszeniach (bot potrzebuje uprawnienia „Zarządzaj serwerem”).</p>'}</div>
+      </div></div>
     <div class="k"><h2>📜 Co się działo na serwerze <span class="mut">(${d.lista.length})</span></h2>
       <div class="rz" id="lTyp" style="gap:6px;margin-bottom:8px">${Object.entries(LOGI_R).map(([k, n]) => `<button type="button" data-t="${k}" style="flex:none;border-radius:999px;font-size:.85em">${n} <span class="mut">${ile[k] || 0}</span></button>`).join("")}</div>
       <div class="rz" style="margin-bottom:10px"><select id="lOs"><option value="">👥 Wszyscy</option>${osoby.map(([id, n]) => `<option value="${esc(id)}">${esc(n)}</option>`).join("")}</select><input id="lSz" placeholder="🔍 Szukaj w logach…"></div>
@@ -381,7 +386,7 @@ async function logi(T) {
     const l = d.lista.filter(w => (!wyb.size || wyb.has(w.r)) && (!o || w.kto_id === o) && (!q || (w.kto + w.opis + (w.przed || "") + (w.po || "") + w.kanal).toLowerCase().includes(q))).slice(0, 300);
     $("#lTab").innerHTML = l.map(w => `<tr><td class="mut" style="white-space:nowrap">${esc(w.t.replace("T", " ").slice(5, 16))}</td>
       <td style="white-space:nowrap">${(LOGI_R[w.r] || w.r).split(" ")[0]} <b>${esc(w.kto)}</b></td>
-      <td>${esc(w.opis)}${w.kanal ? ` <span class="mut">· #${esc(w.kanal)}</span>` : ""}
+      <td>${esc(w.opis)}${w.kanal ? ` <span class="mut">· #${esc(w.kanal)}</span>` : ""}${w.zapr_kod ? `<div class="mut" style="font-size:.85em">🔗 link <code>discord.gg/${esc(w.zapr_kod)}</code> · zaprosił(a) <b style="color:var(--txt)">${esc(w.zapr_od)}</b></div>` : ""}
         ${w.przed ? `<div style="margin-top:4px;padding:6px 8px;border-left:3px solid ${w.po ? "#e67e22" : "#c0392b"};background:var(--pan2);border-radius:6px;white-space:pre-wrap">${w.po ? "<span class='mut'>przed:</span> " : ""}${esc(w.przed)}</div>` : ""}
         ${w.po ? `<div style="margin-top:4px;padding:6px 8px;border-left:3px solid #27ae60;background:var(--pan2);border-radius:6px;white-space:pre-wrap"><span class='mut'>po:</span> ${esc(w.po)}</div>` : ""}</td></tr>`).join("")
       || '<tr><td class="mut">Brak zdarzeń. Logi zbierają się od teraz.</td></tr>'; };

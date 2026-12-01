@@ -409,7 +409,11 @@ class Panel:
                     "wlasciciel": wl.display_name if wl else "?", "bot_ranga": g.me.top_role.name}
         if akcja == "logi":
             dn = b.serwer(g.id)
-            return {"lista": dn.get("logi", [])[:1000], "log_kanal": str(dn.get("log_kanal") or ""),
+            from .logi import ZAPR
+
+            zapr = sorted(({"kod": k.replace("vanity:", ""), **v} for k, v in ZAPR.get(g.id, {}).items()), key=lambda x: -x["uses"])
+            ranking = sorted((dn.get("zaproszenia_ranking") or {}).values(), key=lambda x: -x["ile"])
+            return {"lista": dn.get("logi", [])[:1000], "log_kanal": str(dn.get("log_kanal") or ""), "zaproszenia": zapr[:50], "ranking": ranking[:20],
                     "na_kanal": bool(dn.get("log_wszystko")), "wyl": bool(dn.get("logi_wyl"))}
         if akcja == "streamy":
             dn = b.serwer(g.id)

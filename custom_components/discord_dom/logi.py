@@ -19,8 +19,42 @@ RODZAJE = {
     "usunieta": ("🗑️", "usunięta wiadomość", 0xE67E22), "edytowana": ("✏️", "edytowana wiadomość", 0xF1C40F),
     "rangi": ("🏷️", "zmiana rang", 0x5865F2), "nick": ("📝", "zmiana nicku", 0x5865F2),
     "wyciszenie": ("🔇", "wyciszenie", 0xC0392B), "glos": ("🔊", "kanał głosowy", 0x3498DB),
-    "kanal": ("📁", "kanał", 0x95A5A6),
+    "kanal": ("📁", "kanał", 0x95A5A6), "zaproszenie": ("📨", "zaproszenie", 0x9B59B6),
 }
+ZAPR: dict[int, dict[str, dict]] = {}  # gid -> kod -> {uses, od, od_id, kanal, max}
+
+
+async def _odswiez_zaproszenia(g: nextcord.Guild) -> dict[str, dict]:
+    stan: dict[str, dict] = {}
+    try:
+        for i in await g.invites():
+            stan[i.code] = {"uses": i.uses or 0, "od": i.inviter.display_name if i.inviter else "?",
+                            "od_id": str(i.inviter.id) if i.inviter else "", "kanal": getattr(i.channel, "name", ""), "max": i.max_uses or 0}
+    except nextcord.HTTPException as err:
+        _LOGGER.debug("Zaproszenia %s: %s", g.name, err)
+        return ZAPR.get(g.id, {})
+    try:
+        v = await g.vanity_invite()
+        if v:
+            stan["vanity:" + v.code] = {"uses": v.uses or 0, "od": "własny adres serwera", "od_id": "", "kanal": "", "max": 0}
+    except nextcord.HTTPException:
+        pass
+    return stan
+
+
+async def ktory_link(g: nextcord.Guild) -> dict | None:
+    """Porównuje liczniki użyć sprzed i po dołączeniu – zwraca użyte zaproszenie."""
+    stare = ZAPR.get(g.id, {})
+    nowe = await _odswiez_zaproszenia(g)
+    ZAPR[g.id] = nowe
+    for kod, n in nowe.items():
+        if n["uses"] > stare.get(kod, {}).get("uses", 0):
+            return {"kod": kod, **n}
+    # jednorazowe zaproszenie znika po użyciu
+    znikniete = [(k, v) for k, v in stare.items() if k not in nowe and (v["max"] == 0 or v["uses"] + 1 >= v["max"])]
+    if len(znikniete) == 1:
+        return {"kod": znikniete[0][0], **znikniete[0][1]}
+    return None
 
 
 def _ok(bot, g) -> bool:
@@ -60,7 +94,19 @@ async def zapisz(bot, g: nextcord.Guild, rodzaj: str, kto, opis: str, kanal: str
 def rejestruj(c: nextcord.Client, bot) -> None:
     async def wejscie(m: nextcord.Member):
         wiek = (dt_util.utcnow() - m.created_at).days
-        await zapisz(bot, m.guild, "wejscie", m, f"dołączył(a) · konto ma {wiek} dni" + (" ⚠️ nowe konto" if wiek < 7 else ""))
+        z = await ktory_link(m.guild)
+        if z:
+            skad = f" z linku discord.gg/{z['kod'].replace('vanity:', '')} od {z['od']}" + (f" (#{z['kanal']})" if z["kanal"] else "")
+            if z.get("od_id"):
+                rk = bot.serwer(m.guild.id).setdefault("zaproszenia_ranking", {})
+                r = rk.setdefault(z["od_id"], {"nazwa": z["od"], "ile": 0})
+                r["nazwa"], r["ile"] = z["od"], r["ile"] + 1
+        else:
+            skad = " (nie wiem z którego linku – bot nie widzi zaproszeń albo link był z innej strony)"
+        await zapisz(bot, m.guild, "wejscie", m, f"dołączył(a){skad} · konto ma {wiek} dni" + (" ⚠️ nowe konto" if wiek < 7 else ""))
+        if z and _ok(bot, m.guild) and bot.serwer(m.guild.id).get("logi"):
+            ost = bot.serwer(m.guild.id)["logi"][0]
+            ost.update({"zapr_kod": z["kod"].replace("vanity:", ""), "zapr_od": z["od"], "zapr_od_id": z.get("od_id", "")})
 
     async def wyjscie(m: nextcord.Member):
         await zapisz(bot, m.guild, "wyjscie", m, "opuścił(a) serwer (albo został(a) wyrzucony/a)")
@@ -110,7 +156,24 @@ def rejestruj(c: nextcord.Client, bot) -> None:
     async def kanal_usuniety(ch):
         await zapisz(bot, ch.guild, "kanal", "—", f"usunięto kanał {ch.name}", ch.name)
 
-    for f, n in ((wejscie, "on_member_join"), (wyjscie, "on_member_remove"), (ban, "on_member_ban"), (unban, "on_member_unban"),
+    async def start():
+        for g in c.guilds:
+            ZAPR[g.id] = await _odswiez_zaproszenia(g)
+
+    async def zapr_nowe(i: nextcord.Invite):
+        if i.guild and isinstance(i.guild, nextcord.Guild):
+            ZAPR.setdefault(i.guild.id, {})[i.code] = {"uses": i.uses or 0, "od": i.inviter.display_name if i.inviter else "?",
+                                                       "od_id": str(i.inviter.id) if i.inviter else "", "kanal": getattr(i.channel, "name", ""),
+                                                       "max": i.max_uses or 0}
+            await zapisz(bot, i.guild, "zaproszenie", i.inviter or "?", f"utworzył(a) zaproszenie discord.gg/{i.code}"
+                         + (f" (max {i.max_uses} użyć)" if i.max_uses else "") + (f", wygasa za {i.max_age // 3600} h" if i.max_age else ""),
+                         getattr(i.channel, "name", ""))
+
+    async def zapr_usuniete(i: nextcord.Invite):
+        if i.guild and isinstance(i.guild, nextcord.Guild):
+            ZAPR.get(i.guild.id, {}).pop(i.code, None)
+
+    for f, n in ((start, "on_ready"), (zapr_nowe, "on_invite_create"), (zapr_usuniete, "on_invite_delete"), (wejscie, "on_member_join"), (wyjscie, "on_member_remove"), (ban, "on_member_ban"), (unban, "on_member_unban"),
                  (usunieta, "on_message_delete"), (edytowana, "on_message_edit"), (czlonek, "on_member_update"),
                  (glos, "on_voice_state_update"), (kanal_nowy, "on_guild_channel_create"), (kanal_usuniety, "on_guild_channel_delete")):
         c.add_listener(f, n)
