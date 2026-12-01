@@ -12,7 +12,8 @@
 *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 body{min-height:100vh;background:radial-gradient(1200px 600px at 10% -10%,#1f3a2a55,transparent),radial-gradient(900px 500px at 110% 0,#5a1a1a55,transparent),var(--bg)}
 #snieg{position:fixed;inset:0;pointer-events:none;z-index:0}
-main,header,nav,.login,#app{position:relative;z-index:1}
+main,nav,.login,#app{position:relative;z-index:1}
+header{z-index:20!important;box-shadow:0 6px 18px #0006}
 button,input,select,textarea{font:inherit;color:inherit}
 button{background:var(--pan2);border:1px solid #2c3e50;border-radius:10px;padding:.5em .9em;cursor:pointer}
 button:hover{border-color:var(--mut)}button.g{background:var(--grn);border-color:var(--grn)}button.r{background:#8e1c1c;border-color:var(--red)}button.b{background:var(--blu);border-color:var(--blu)}
@@ -23,7 +24,7 @@ label{display:block;font-size:.85em;color:var(--mut);margin:.7em 0 .25em}
 .login{max-width:380px;margin:9vh auto;background:var(--pan);padding:28px;border-radius:20px;box-shadow:0 20px 60px #0008;border:1px solid #24364a}
 .login h1{margin:.2em 0 0;font-size:1.5em}.login p{color:var(--mut);margin:.3em 0 1em}
 .czapka{font-size:44px;line-height:1}
-header{display:flex;gap:12px;align-items:center;padding:12px 18px;background:#0c131bcc;backdrop-filter:blur(8px);border-bottom:1px solid #22313f;position:sticky;top:0;flex-wrap:wrap}
+header{display:flex;gap:12px;align-items:center;padding:12px 18px;background:#0c131bf2;backdrop-filter:blur(8px);border-bottom:1px solid #22313f;position:sticky;top:0;flex-wrap:wrap}
 header .t{font-weight:700;font-size:1.1em;margin-right:auto}header select{width:auto;min-width:180px}
 nav{display:flex;gap:6px;flex-wrap:wrap;padding:12px 18px;max-width:1150px;margin:auto}
 nav button{border-radius:999px}nav button.on{background:var(--red);border-color:var(--red)}
@@ -51,9 +52,9 @@ td code{word-break:break-all}
 @media (min-width:701px){.tylko-tel{display:none!important}}
 @media (max-width:700px){.tylko-pc{display:none!important}}
 @media (max-width:700px){
-  header{position:sticky;top:0;z-index:5;padding:10px 12px;gap:8px}
+  header{padding:10px 12px;gap:8px}
   header .t{font-size:1em} header select{order:5;flex:1 0 100%;min-width:0} header #kto{display:none}
-  nav{position:sticky;top:var(--hh,56px);z-index:4;flex-wrap:nowrap;overflow-x:auto;padding:8px 12px;background:#0c131bee;backdrop-filter:blur(8px);scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  nav{position:sticky;top:var(--hh,56px);z-index:15;flex-wrap:nowrap;overflow-x:auto;padding:8px 12px;background:#0c131bee;backdrop-filter:blur(8px);scrollbar-width:none;-webkit-overflow-scrolling:touch}
   nav::-webkit-scrollbar{display:none} nav button{flex:none;white-space:nowrap}
   main{padding:0 10px 40px} .k{padding:12px}
   table.resp,table.resp tbody,table.resp tr,table.resp td{display:block;width:100%}
