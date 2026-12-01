@@ -23,7 +23,8 @@ PROFILE_DOMYSLNE = {
     "witgarden": {
         "nazwa": "Witgarden", "link": "https://witgarden.pl/",
         "opis": ("Witgarden – usługi ogrodnicze w Sycowie i okolicach (gmina Syców). Usługi: pielęgnacja ogrodów i terenów zielonych, "
-                 "kopanie maszynowe i przygotowanie działek, pielęgnacja drzewek, grabienie liści, przycinanie żywopłotów i krzewów, "
+                 "kopanie maszynowe i przygotowanie działek, usługa glebogryzarką separacyjną (spulchnianie i przygotowanie gleby pod trawnik i nasadzenia), "
+                 "wertykulacja i aeracja trawników, pielęgnacja drzewek, grabienie liści, przycinanie żywopłotów i krzewów, "
                  "koszenie trawników i wykaszanie nieużytków. Kontakt: tel. 531 670 578, w.rusnak@witgarden.pl, strona witgarden.pl."),
         "hashtagi": "#Witgarden #Syców #ogród #ogrodnik #usługiogrodnicze",
         "zdjecia": [f"https://witgarden.pl/images/{n}.jpg" for n in ("zdjecie1", "zdjecie2", "zdjecie3", "zdjecie4", "hero1")],
@@ -39,6 +40,8 @@ def ust(bot, profil: str | None = None) -> dict:
         pr = bot.dane.setdefault("fb_profile", {}).setdefault(profil, {})
         for k, v in (PROFILE_DOMYSLNE.get(profil) or {}).items():
             pr.setdefault(k, v if not isinstance(v, (dict, list)) else (dict(v) if isinstance(v, dict) else list(v)))
+        if profil in PROFILE_DOMYSLNE and "glebogryzark" not in (pr.get("opis") or "") and (pr.get("opis") or "").startswith("Witgarden – usługi"):
+            pr["opis"] = PROFILE_DOMYSLNE[profil]["opis"]  # dopisane nowe usługi (glebogryzarka separacyjna, wertykulacja i aeracja)
         pr.setdefault("webhook", None)
         pr.setdefault("historia", [])
         pr.setdefault("auto", {"sezon": True, "swieta": True})
@@ -141,9 +144,9 @@ async def _przypomnij(bot, na_swieta: bool) -> None:
 # ---------------------------------------------------------------- posty sezonowe z akceptacją (np. Witgarden)
 PORY = {
     (12, 1, 2): "zima – planowanie ogrodu na wiosnę, przycinanie drzew owocowych (koniec zimy), rezerwacja terminów wiosennych, ochrona roślin przed mrozem",
-    (3, 4, 5): "wiosna – pierwsze koszenie, wertykulacja i aeracja trawnika, przygotowanie działek i kopanie, nasadzenia, porządki po zimie",
+    (3, 4, 5): "wiosna – wertykulacja i aeracja trawnika, przygotowanie gleby glebogryzarką separacyjną pod nowy trawnik, pierwsze koszenie, kopanie działek, nasadzenia, porządki po zimie",
     (6, 7, 8): "lato – regularne koszenie, przycinanie żywopłotów, podlewanie, wykaszanie nieużytków, pielęgnacja krzewów",
-    (9, 10, 11): "jesień – grabienie liści, porządki przed zimą, przycinanie krzewów, ostatnie koszenie, przygotowanie ogrodu do zimy",
+    (9, 10, 11): "jesień – grabienie liści, jesienna wertykulacja i aeracja, porządki przed zimą, przycinanie krzewów, ostatnie koszenie, przygotowanie ogrodu do zimy",
 }
 RODZAJE = ["praktyczna porada dla właścicieli ogrodów (co zrobić teraz)", "przedstawienie jednej z naszych usług i zachęta do kontaktu",
            "pokazanie realizacji (zdjęcie naszej pracy) i krótki opis efektu", "pytanie do obserwujących, które zachęci do komentarzy",
