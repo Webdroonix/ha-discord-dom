@@ -5,6 +5,7 @@ Dane wysyłane na webhook: {"tekst", "link", "obraz", "zrodlo"} – w Make mapuj
 """
 from __future__ import annotations
 
+import asyncio
 import logging
 import re
 
@@ -34,6 +35,20 @@ PROFILE_DOMYSLNE = {
 }
 
 
+WEBDROONIX = {
+    "nazwa": "Webdroonix", "link": "https://webdroonix.github.io/ha-niezbednik/",
+    "opis": ("Webdroonix – twórca darmowych dodatków do Home Assistanta po polsku: Animated Appliance Card (pralka, suszarka, zmywarka, piekarnik "
+             "na żywo na dashboardzie), School Card (plan lekcji i zastępstwa), Polskie święta (dni wolne w HA offline), bot Discord do sterowania "
+             "domem z muzyką i zabawami, Zofia – polski asystent głosowy na Windows. Strona Niezbędnik HA – poradnik od zera, lista kontrolna, "
+             "przepisy na automatyzacje. Serwer Discord: discord.gg/45AjPntgNy."),
+    "hashtagi": "#HomeAssistant #SmartHome #InteligentnyDom #Webdroonix",
+    "harmonogram": {"dni": [0, 2, 4], "godz": 18}, "akceptacja": False,
+}
+RODZAJE_WD = ["konkretny trik albo automatyzacja do Home Assistanta, którą każdy może zrobić w 5 minut (z krótkim przykładem)",
+              "przedstawienie jednego z projektów Webdroonix i do czego się przydaje", "pytanie do fanów o ich inteligentny dom, zachęcające do komentarzy",
+              "ciekawostka o smart home albo oszczędzaniu prądu z HA", "zaproszenie na stronę Niezbędnik HA albo serwer Discord – co tam znajdziesz"]
+
+
 def ust(bot, profil: str | None = None) -> dict:
     """Ustawienia profilu: None/„webdroonix” = Twój fanpage (dane["fb"]), inne = dane["fb_profile"][profil]."""
     if profil and profil != "webdroonix":
@@ -47,10 +62,13 @@ def ust(bot, profil: str | None = None) -> dict:
         pr.setdefault("auto", {"sezon": True, "swieta": True})
         return pr
     f = bot.dane.setdefault("fb", {})
+    for k, v in WEBDROONIX.items():
+        f.setdefault(k, dict(v) if isinstance(v, dict) else v)
     for k, v in DOMYSLNE.items():
         f.setdefault(k, v if not isinstance(v, (dict, list)) else (dict(v) if isinstance(v, dict) else []))
     for k, v in DOMYSLNE["auto"].items():
         f["auto"].setdefault(k, v)
+    f["auto"].setdefault("sezon", True)
     return f
 
 
@@ -63,7 +81,11 @@ async def wyslij(bot, tekst: str, link: str | None = None, obraz: str | None = N
     ig = (t + (f"\n\n🔗 {link.replace('https://', '')} – link w bio" if link else ""))[:2200]
     if not obraz and f.get("zdjecia"):
         obraz = f["zdjecia"][len(f["historia"]) % len(f["zdjecia"])]  # kolejne zdjęcie prac przy każdym poście
-    dane = {"tekst": t, "link": link or "", "obraz": obraz or (GRAFIKI + "post-swieta.jpg"), "tekst_ig": ig, "zrodlo": zrodlo}
+    if not obraz:
+        from . import swieta as S
+
+        obraz = GRAFIKI + ("post-swieta.jpg" if S.sezon(dt_util.now().date()) else "post.jpg")
+    dane = {"tekst": t, "link": link or "", "obraz": obraz, "tekst_ig": ig, "zrodlo": zrodlo}
     async with async_get_clientsession(bot.hass).post(f["webhook"], json=dane, timeout=20) as r:
         if r.status >= 300:
             raise ValueError(f"Make.com odpowiedział błędem {r.status} – czy scenariusz jest włączony?")
@@ -161,6 +183,18 @@ async def napisz_szkic(bot, profil: str, temat: str | None = None, swieto: tuple
     pr = ust(bot, profil)
     teraz = dt_util.now()
     nr = len(pr["historia"]) + len(bot.dane.get("fb_szkice", {}))
+    if profil in (None, "webdroonix"):
+        zadanie = temat or RODZAJE_WD[nr % len(RODZAJE_WD)]
+        pyt = (f"Napisz po polsku post na fanpage na Facebooku. Autor: {pr.get('opis')} Dziś {teraz.strftime('%d.%m.%Y')}"
+               f"{' (grudzień – możesz nawiązać do świąt i kalendarza adwentowego na stronie)' if teraz.month == 12 else ''}. "
+               f"Rodzaj posta: {zadanie}. Max 600 znaków, luźny, przyjazny ton, kilka emoji, na końcu hashtagi: {pr.get('hashtagi')}. "
+               "Nie wymyślaj funkcji, których projekty nie mają. Tylko sam tekst posta, bez nagłówków i cudzysłowów.")
+        for _ in range(3):
+            tekst = await bot.zapytaj(pyt, f"fb:webdroonix:{nr}")
+            if tekst and not tekst.startswith(("😕", "🤔")):
+                return tekst
+            await asyncio.sleep(20)
+        raise ValueError("Claude teraz nie odpowiada – spróbuj za chwilę")
     if swieto:
         zadanie = f"życzenia z okazji: {swieto[1]} ({swieto[2]}) – ciepło, krótko, z akcentem ogrodowym"
     else:
@@ -169,10 +203,12 @@ async def napisz_szkic(bot, profil: str, temat: str | None = None, swieto: tuple
            f"Teraz jest {teraz.strftime('%d.%m')}, pora roku: {_pora(teraz.month)}. Rodzaj posta: {zadanie}. "
            f"Max 600 znaków, naturalny lokalny ton (sąsiedzi z okolicy), kilka emoji, na końcu numer telefonu i hashtagi: {pr.get('hashtagi', '')}. "
            "Nie wymyślaj cen ani promocji. Tylko sam tekst posta, bez nagłówków i cudzysłowów.")
-    tekst = await bot.zapytaj(pyt, f"fb:{profil}:{nr}")
-    if not tekst or tekst.startswith(("😕", "🤔")):
-        raise ValueError("Claude teraz nie odpowiada – spróbuj za chwilę")
-    return tekst
+    for _ in range(3):  # Claude bywa chwilowo niedostępny (np. zaraz po restarcie) – ponów
+        tekst = await bot.zapytaj(pyt, f"fb:{profil}:{nr}")
+        if tekst and not tekst.startswith(("😕", "🤔")):
+            return tekst
+        await asyncio.sleep(20)
+    raise ValueError("Claude teraz nie odpowiada – spróbuj za chwilę")
 
 
 async def wyslij_do_akceptacji(bot, profil: str, tekst: str) -> str:
@@ -198,7 +234,7 @@ async def wyslij_do_akceptacji(bot, profil: str, tekst: str) -> str:
 def _embed_szkic(pr: dict, tekst: str, obraz: str | None):
     import nextcord
 
-    e = nextcord.Embed(title=f"📘 Nowy post dla {pr.get('nazwa')} – opublikować?", description=tekst[:4000], color=0x2E9E57)
+    e = nextcord.Embed(title=f"📘 Hej Krzychu! Nowy post dla {pr.get('nazwa')} – opublikować?", description=tekst[:4000], color=0x2E9E57)
     if obraz:
         e.set_image(url=obraz)
     e.set_footer(text="Pójdzie na Facebooka i Instagrama po kliknięciu ✅")
@@ -221,12 +257,12 @@ async def co_godzine(bot) -> None:
 
     teraz = dt_util.now()
     dzis = teraz.date().isoformat()
-    for profil in list((bot.dane.get("fb_profile") or {}).keys()) + [p for p in PROFILE_DOMYSLNE if p not in (bot.dane.get("fb_profile") or {})]:
+    for profil in ["webdroonix"] + list((bot.dane.get("fb_profile") or {}).keys()) + [p for p in PROFILE_DOMYSLNE if p not in (bot.dane.get("fb_profile") or {})]:
         pr = ust(bot, profil)
         if not pr.get("webhook"):
             continue
         h = pr.get("harmonogram") or {}
-        sw = S.swieto_dzis(teraz.date()) if pr["auto"].get("swieta") else None
+        sw = S.swieto_dzis(teraz.date()) if pr["auto"].get("swieta") and profil != "webdroonix" else None  # Webdroonix: święta w codziennie()
         planowy = pr["auto"].get("sezon") and teraz.weekday() in (h.get("dni") or []) and teraz.hour == int(h.get("godz", 9))
         swiateczny = sw and teraz.hour == int(h.get("godz", 9))
         if not (planowy or swiateczny) or pr.get("szkic_ost") == dzis:
@@ -234,7 +270,7 @@ async def co_godzine(bot) -> None:
         pr["szkic_ost"] = dzis
         try:
             tekst = await napisz_szkic(bot, profil, swieto=sw if swiateczny else None)
-            if pr.get("akceptacja", True):
+            if pr.get("akceptacja", profil != "webdroonix"):
                 await wyslij_do_akceptacji(bot, profil, tekst)
             else:
                 await wyslij(bot, tekst, pr.get("link"), None, "sezon", profil)

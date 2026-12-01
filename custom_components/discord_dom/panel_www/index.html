@@ -651,6 +651,7 @@ async function fb(T) {
       <label>Zdjęcia prac do postów (adresy JPG, każdy w nowej linii – używane po kolei)</label><textarea id="fbZdj" style="min-height:90px">${esc((d.zdjecia || []).join("\n"))}</textarea>
       <div class="rz" style="margin-top:10px"><button type="button" id="fbZap" class="g">💾 Zapisz ustawienia</button></div></div>`
     : `<div class="k"><h2>🤖 Automatyczne posty</h2>
+      <label class="mut"><input type="checkbox" data-a="sezon" style="width:auto" ${d.auto.sezon !== false ? "checked" : ""}> 🤖 <b>automat:</b> Claude sam wymyśla i publikuje posty w pon, śr i pt o 18:00 (triki HA, projekty, pytania do fanów)</label>
       <label class="mut"><input type="checkbox" data-a="adwent" style="width:auto" ${d.auto.adwent ? "checked" : ""}> 📅 codziennie okienko kalendarza adwentowego (1–24 grudnia)</label>
       <label class="mut"><input type="checkbox" data-a="streamy" style="width:auto" ${d.auto.streamy ? "checked" : ""}> 🔴 gdy obserwowany streamer zaczyna live</label>
       <label class="mut"><input type="checkbox" data-a="ogloszenia" style="width:auto" ${d.auto.ogloszenia ? "checked" : ""}> 📣 ogłoszenie ustawione w zakładce Strona</label>
