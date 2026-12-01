@@ -318,6 +318,9 @@ class Panel:
             wl = g.get_member(g.owner_id)
             return {"rangi": out_r, "kanaly": kanaly, "upr": UPR, "grozne": sorted(GROZNE),
                     "wlasciciel": wl.display_name if wl else "?", "bot_ranga": g.me.top_role.name}
+        if akcja == "streamy":
+            return [{k: w.get(k) for k in ("id", "platforma", "nazwa", "pokaz", "kanal", "ping", "live")} | {"kanal": str(w["kanal"])}
+                    for w in b.serwer(g.id).get("streamy", [])]
         if akcja == "warny":
             return mod("straznik").warny(b, g.id, int(d.get("u") or 0))
         if akcja == "bany":
@@ -474,6 +477,21 @@ class Panel:
                 await r.edit(permissions=p, reason=powod)
                 self.loguj(login, f"🔐 {r.name}: {' '.join(zmiany)[:200]} ({g.name})")
                 return {"zmiany": len(zmiany)}
+            if akcja == "streamy_dodaj":
+                try:
+                    w = await mod("streamy").dodaj(b, g, str(d.get("platforma")), str(d.get("kto", "")), int(d.get("kanal") or 0), str(d.get("ping") or ""))
+                except ValueError as err:
+                    raise Blad(str(err)) from err
+                except Exception as err:  # noqa: BLE001
+                    raise Blad(f"Nie mogę sprawdzić kanału: {err}") from err
+                self.loguj(login, f"📺 obserwuję {w['pokaz']} ({w['platforma']}) ({g.name})")
+                return {"pokaz": w["pokaz"], "live": w["live"]}
+            if akcja == "streamy_usun":
+                dn = b.serwer(g.id)
+                dn["streamy"] = [w for w in dn.get("streamy", []) if w["id"] != d.get("id")]
+                await b.zapisz()
+                self.loguj(login, f"📺 usunięty obserwowany ({g.name})")
+                return True
             if akcja == "warn":
                 m = g.get_member(int(d.get("u") or 0))
                 if not m or m.bot or m.id == g.owner_id:

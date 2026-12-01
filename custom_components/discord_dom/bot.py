@@ -26,6 +26,7 @@ from . import przebranie as PB
 from . import muzyka as MZ
 from . import weryfikacja as WF
 from . import straznik as SZ
+from . import streamy as ST
 from .const import DOMAIN, STRONA, UPRAWNIENIA
 
 _LOGGER = logging.getLogger(__name__)
@@ -357,6 +358,7 @@ class DomBot:
         MZ.rejestruj(c, bot)
         WF.rejestruj(c, bot)
         SZ.rejestruj(c, bot)
+        ST.rejestruj(c, bot)
 
         @c.event
         async def on_ready():
@@ -434,7 +436,7 @@ class DomBot:
                 "**Dla domowników**\n`/zapytaj` – pytanie do asystenta Home Assistanta (AI)\n`/dom` – podsumowanie domu\n"
                 "`/stan` – stan encji\n`/wlacz`, `/wylacz` – sterowanie\nOznacz mnie `@` albo napisz prywatnie, żeby pogadać.\n\n"
                 "**Świąteczny serwer** (domownicy / admin)\n`/zbuduj_swieta` – kanały, rangi i kalendarz adwentowy jednym kliknięciem\n"
-                "`/losuj` – losowanie świątecznych rang na 7 dni (co tydzień też samo)\n`/rangi` – kto ma rangę i do kiedy\n`/wydarzenie` – nowe wydarzenie na serwerze\n`/dm_wszyscy` – prywatna wiadomość do wszystkich (albo jednej rangi)\n`/licznik` – kanał „⏳ Wigilia za X dni”\n`/przebranie` – świąteczne nazwy WSZYSTKICH kanałów i rang (i powrót)\n`/rangi_zabierz` – zabierz wszystkim świąteczne rangi\n`/weryfikacja` – nowi widzą tylko #weryfikacja, dopóki nie klikną przycisku\n`/warn`, `/warny` – ostrzeżenia (3 w 30 dni = wyciszenie 1 h)\n`/usun_swieta` – sprzątanie po świętach"))
+                "`/losuj` – losowanie świątecznych rang na 7 dni (co tydzień też samo)\n`/rangi` – kto ma rangę i do kiedy\n`/wydarzenie` – nowe wydarzenie na serwerze\n`/dm_wszyscy` – prywatna wiadomość do wszystkich (albo jednej rangi)\n`/licznik` – kanał „⏳ Wigilia za X dni”\n`/przebranie` – świąteczne nazwy WSZYSTKICH kanałów i rang (i powrót)\n`/rangi_zabierz` – zabierz wszystkim świąteczne rangi\n`/weryfikacja` – nowi widzą tylko #weryfikacja, dopóki nie klikną przycisku\n`/warn`, `/warny` – ostrzeżenia (3 w 30 dni = wyciszenie 1 h)\n`/streamy dodaj` – ogłaszaj streamy (YouTube/Twitch/Kick) i nowe filmy na wybranym kanale\n`/usun_swieta` – sprzątanie po świętach"))
             e.add_field(name="💬 Serwer twórcy", value="[discord.gg/45AjPntgNy](https://discord.gg/45AjPntgNy) – pomysły, pomoc, zabawy", inline=False)
             e.add_field(name="👤 Autor", value="[Webdroonix](https://webdroonix.netlify.app/) – strona twórcy", inline=False)
             e.set_footer(text="Home Assistant · " + STRONA)

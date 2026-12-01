@@ -161,7 +161,7 @@ function wyloguj(cicho) {
 $("#wyloguj").onclick = () => wyloguj();
 
 const ZAKLADKI = [
-  ["pulpit", "📊 Pulpit"], ["ludzie", "👥 Ludzie"], ["bany", "🔨 Bany"], ["linki", "🔗 Linki"], ["upr", "🔐 Uprawnienia"], ["wiadomosci", "💬 Wiadomości"], ["muzyka", "🎶 Muzyka"],
+  ["pulpit", "📊 Pulpit"], ["ludzie", "👥 Ludzie"], ["bany", "🔨 Bany"], ["linki", "🔗 Linki"], ["upr", "🔐 Uprawnienia"], ["wiadomosci", "💬 Wiadomości"], ["streamy", "📺 Streamy"], ["muzyka", "🎶 Muzyka"],
   ["claude", "✨ Claude"], ["swieta", "🛠️ Serwer"], ["strona", "🌐 Strona", true], ["konta", "🔑 Dostęp", true], ["dziennik", "📒 Dziennik", true], ["ja", "⚙️ Moje konto"]
 ];
 async function start() {
@@ -187,7 +187,7 @@ function pokaz(z) {
   S.zakl = z;
   document.querySelectorAll("#zakladki button").forEach(b => b.classList.toggle("on", b.dataset.z === z));
   const T = $("#tresc"); T.innerHTML = ""; T.onclick = null;
-  ({pulpit, ludzie, bany, linki, upr, wiadomosci, muzyka, claude, swieta, strona, konta, dziennik, ja})[z]?.(T);
+  ({pulpit, ludzie, bany, linki, upr, streamy, wiadomosci, muzyka, claude, swieta, strona, konta, dziennik, ja})[z]?.(T);
 }
 
 // ---------------------------------------------------------------- pulpit
@@ -369,6 +369,31 @@ async function upr(T) {
       const h = k.kategoria !== kat ? `<tr><td colspan="3" style="padding-top:14px"><b class="mut">📁 ${esc(k.kategoria || "bez kategorii")}</b></td></tr>` : ""; kat = k.kategoria;
       return h + `<tr><td>${k.glos ? "🔊" : "#"} ${esc(k.nazwa)}</td><td>${lst(k.wszyscy_widza, k.widza)}</td><td>${lst(k.wszyscy_pisza, k.pisza)}</td></tr>`; }).join(""); };
   $("#kS").oninput = rysujK; rysujK();
+}
+
+// ---------------------------------------------------------------- streamy
+const PLAT = {youtube: ["▶️", "YouTube", "#ff0000"], twitch: ["🟣", "Twitch", "#9146ff"], kick: ["🟢", "Kick", "#53fc18"]};
+async function streamy(T) {
+  T.innerHTML = `<div class="k"><h2>📺 Dodaj kanał do obserwowania</h2>
+    <p class="mut">Bot sprawdza co 3 minuty i ogłasza na wybranym kanale, gdy ktoś <b>zacznie stream</b> (YouTube, Twitch, Kick) albo <b>wrzuci nowy film</b> na YouTube.</p>
+    <form id="fSt" class="rz">
+      <div style="flex:0 0 150px"><label>Platforma</label><select name="p"><option value="youtube">▶️ YouTube</option><option value="twitch">🟣 Twitch</option><option value="kick">🟢 Kick</option></select></div>
+      <div style="flex:2"><label>Link do kanału albo nazwa</label><input name="kto" required placeholder="youtube.com/@nazwa · twitch.tv/nazwa · kick.com/nazwa"></div>
+      <div><label>Gdzie ogłaszać</label><select name="k">${kanaly("tekst")}</select></div>
+      <div><label>Kogo oznaczyć</label><select name="ping"><option value="">nikogo</option><option value="here">@here</option><option value="everyone">@everyone</option>${rangiOpt(false)}</select></div>
+      <button class="g">➕ Dodaj</button></form></div>
+    <div class="k"><h2>👀 Obserwowani</h2><div class="lista" id="lSt"><p class="mut">Wczytuję…</p></div></div>`;
+  const kn = Object.fromEntries((S.serwer?.kanaly || []).map(k => [k.id, k.nazwa]));
+  const rysuj = async () => { const l = await api("streamy").catch(e => (toast(e.message, true), []));
+    $("#lSt").innerHTML = l.map(w => { const [ik, nz, kol] = PLAT[w.platforma] || ["📺", w.platforma, "#888"];
+      return `<div class="os"><span style="font-size:1.5em">${ik}</span><div class="n"><b>${esc(w.pokaz)}</b> ${w.live ? '<span class="tag" style="border-color:var(--red);color:#ff8a80">🔴 LIVE</span>' : ""}
+        <small><span style="color:${kol}">${nz}</span> · ogłoszenia na #${esc(kn[w.kanal] || w.kanal)}${w.ping ? " · ping: " + esc(w.ping === "everyone" ? "@everyone" : w.ping === "here" ? "@here" : (S.serwer?.rangi.find(r => r.id === w.ping)?.nazwa || "ranga")) : ""}</small></div>
+        <div class="a"><button class="r" data-us="${esc(w.id)}">🗑️ Usuń</button></div></div>`; }).join("") || '<p class="mut">Nikogo jeszcze nie obserwujesz.</p>'; };
+  await rysuj();
+  $("#fSt").onsubmit = e => { e.preventDefault(); const f = e.target;
+    zrob(e.submitter, () => api("streamy_dodaj", {platforma: f.p.value, kto: f.kto.value, kanal: f.k.value, ping: f.ping.value}),
+      w => `Obserwuję ${w.pokaz}` + (w.live ? " – teraz jest LIVE 🔴" : " 📺")).then(w => { if (w) { f.kto.value = ""; rysuj(); } }); };
+  $("#lSt").onclick = e => { const b = e.target.closest("button[data-us]"); if (b && confirm("Przestać obserwować?")) zrob(b, () => api("streamy_usun", {id: b.dataset.us}), "Usunięte").then(rysuj); };
 }
 
 // ---------------------------------------------------------------- wiadomości

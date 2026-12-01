@@ -98,6 +98,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             _LOGGER.debug("Godzinna obsługa bota nie powiodła się", exc_info=True)
 
     entry.async_on_unload(async_track_time_change(hass, status, minute=0, second=5))
+
+    async def streamy(_now) -> None:
+        from .streamy import sprawdz
+
+        try:
+            await sprawdz(bot)
+        except Exception:  # noqa: BLE001
+            _LOGGER.debug("Sprawdzanie streamów nie powiodło się", exc_info=True)
+
+    entry.async_on_unload(async_track_time_change(hass, streamy, minute=list(range(1, 60, 3)), second=30))
     entry.async_on_unload(entry.add_update_listener(_przeladuj))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
