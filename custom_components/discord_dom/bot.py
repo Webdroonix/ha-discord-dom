@@ -25,6 +25,7 @@ from . import wiadomosci as WD
 from . import przebranie as PB
 from . import muzyka as MZ
 from . import weryfikacja as WF
+from . import straznik as SZ
 from .const import DOMAIN, STRONA, UPRAWNIENIA
 
 _LOGGER = logging.getLogger(__name__)
@@ -49,6 +50,7 @@ class DomBot:
         self._rozmowy: dict[int, str] = {}
         self._task: asyncio.Task | None = None
         self.czlonkowie = True  # intencja Server Members (do losowania rang i powitań)
+        self.tresc = True  # intencja Message Content (dziennik linków, blokada zaproszeń)
         self.store = Store(hass, 1, f"{DOMAIN}.{klucz}")
         self.dane: dict[str, Any] = {"serwery": {}}
         self._nowy_klient()
@@ -56,6 +58,7 @@ class DomBot:
     def _nowy_klient(self) -> None:
         intents = nextcord.Intents.default()
         intents.members = self.czlonkowie
+        intents.message_content = self.tresc
         self.client = nextcord.Client(intents=intents, activity=nextcord.Game("🏠 Pilnuję domu"))
         self._rejestruj()
 
@@ -78,6 +81,18 @@ class DomBot:
                 await self.client.start(self.token, reconnect=True)
                 return
             except nextcord.PrivilegedIntentsRequired:
+                if self.tresc:
+                    _LOGGER.warning("Włącz 'Message Content Intent' w Discord Developer Portal (Bot) – bez tego nie ma dziennika linków")
+                    persistent_notification.async_create(
+                        self.hass,
+                        "Żeby bot widział linki (dziennik linków i usuwanie zaproszeń do innych serwerów), włącz w "
+                        "[Discord Developer Portal](https://discord.com/developers/applications) → Twoja aplikacja → **Bot** → "
+                        "**Message Content Intent** i przeładuj integrację. Reszta bota działa normalnie.",
+                        title="Discord – bot domowy", notification_id=f"{DOMAIN}_intencja_tresc",
+                    )
+                    self.tresc = False
+                    self._nowy_klient()
+                    continue
                 _LOGGER.warning("Włącz 'Server Members Intent' w Discord Developer Portal (Bot) – na razie losuję spośród piszących")
                 persistent_notification.async_create(
                     self.hass,
@@ -341,6 +356,7 @@ class DomBot:
         PB.rejestruj(c, bot)
         MZ.rejestruj(c, bot)
         WF.rejestruj(c, bot)
+        SZ.rejestruj(c, bot)
 
         @c.event
         async def on_ready():
@@ -418,7 +434,7 @@ class DomBot:
                 "**Dla domowników**\n`/zapytaj` – pytanie do asystenta Home Assistanta (AI)\n`/dom` – podsumowanie domu\n"
                 "`/stan` – stan encji\n`/wlacz`, `/wylacz` – sterowanie\nOznacz mnie `@` albo napisz prywatnie, żeby pogadać.\n\n"
                 "**Świąteczny serwer** (domownicy / admin)\n`/zbuduj_swieta` – kanały, rangi i kalendarz adwentowy jednym kliknięciem\n"
-                "`/losuj` – losowanie świątecznych rang na 7 dni (co tydzień też samo)\n`/rangi` – kto ma rangę i do kiedy\n`/wydarzenie` – nowe wydarzenie na serwerze\n`/dm_wszyscy` – prywatna wiadomość do wszystkich (albo jednej rangi)\n`/licznik` – kanał „⏳ Wigilia za X dni”\n`/przebranie` – świąteczne nazwy WSZYSTKICH kanałów i rang (i powrót)\n`/rangi_zabierz` – zabierz wszystkim świąteczne rangi\n`/weryfikacja` – nowi widzą tylko #weryfikacja, dopóki nie klikną przycisku\n`/usun_swieta` – sprzątanie po świętach"))
+                "`/losuj` – losowanie świątecznych rang na 7 dni (co tydzień też samo)\n`/rangi` – kto ma rangę i do kiedy\n`/wydarzenie` – nowe wydarzenie na serwerze\n`/dm_wszyscy` – prywatna wiadomość do wszystkich (albo jednej rangi)\n`/licznik` – kanał „⏳ Wigilia za X dni”\n`/przebranie` – świąteczne nazwy WSZYSTKICH kanałów i rang (i powrót)\n`/rangi_zabierz` – zabierz wszystkim świąteczne rangi\n`/weryfikacja` – nowi widzą tylko #weryfikacja, dopóki nie klikną przycisku\n`/warn`, `/warny` – ostrzeżenia (3 w 30 dni = wyciszenie 1 h)\n`/usun_swieta` – sprzątanie po świętach"))
             e.add_field(name="💬 Serwer twórcy", value="[discord.gg/45AjPntgNy](https://discord.gg/45AjPntgNy) – pomysły, pomoc, zabawy", inline=False)
             e.add_field(name="👤 Autor", value="[Webdroonix](https://webdroonix.netlify.app/) – strona twórcy", inline=False)
             e.set_footer(text="Home Assistant · " + STRONA)

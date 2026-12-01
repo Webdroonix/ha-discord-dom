@@ -161,7 +161,7 @@ function wyloguj(cicho) {
 $("#wyloguj").onclick = () => wyloguj();
 
 const ZAKLADKI = [
-  ["pulpit", "📊 Pulpit"], ["ludzie", "👥 Ludzie"], ["bany", "🔨 Bany"], ["wiadomosci", "💬 Wiadomości"], ["muzyka", "🎶 Muzyka"],
+  ["pulpit", "📊 Pulpit"], ["ludzie", "👥 Ludzie"], ["bany", "🔨 Bany"], ["linki", "🔗 Linki"], ["upr", "🔐 Uprawnienia"], ["wiadomosci", "💬 Wiadomości"], ["muzyka", "🎶 Muzyka"],
   ["claude", "✨ Claude"], ["swieta", "🛠️ Serwer"], ["strona", "🌐 Strona", true], ["konta", "🔑 Dostęp", true], ["dziennik", "📒 Dziennik", true], ["ja", "⚙️ Moje konto"]
 ];
 async function start() {
@@ -187,7 +187,7 @@ function pokaz(z) {
   S.zakl = z;
   document.querySelectorAll("#zakladki button").forEach(b => b.classList.toggle("on", b.dataset.z === z));
   const T = $("#tresc"); T.innerHTML = ""; T.onclick = null;
-  ({pulpit, ludzie, bany, wiadomosci, muzyka, claude, swieta, strona, konta, dziennik, ja})[z]?.(T);
+  ({pulpit, ludzie, bany, linki, upr, wiadomosci, muzyka, claude, swieta, strona, konta, dziennik, ja})[z]?.(T);
 }
 
 // ---------------------------------------------------------------- pulpit
@@ -220,11 +220,11 @@ async function ludzie(T) {
   const karta = o => `
       <div class="os" data-u="${esc(o.id)}">
         <img src="${esc(o.awatar)}" alt="" loading="lazy">
-        <div class="n"><b>${o.wlasciciel ? "👑 " : ""}${esc(o.nazwa)}</b> ${o.bot ? '<span class="tag">BOT</span>' : ""} ${o.wyciszony ? '<span class="tag">🔇 wyciszony</span>' : ""}
+        <div class="n"><b>${o.wlasciciel ? "👑 " : ""}${esc(o.nazwa)}</b> ${o.bot ? '<span class="tag">BOT</span>' : ""} ${o.wyciszony ? '<span class="tag">🔇 wyciszony</span>' : ""} ${o.warny ? `<span class="tag" style="border-color:var(--gold)">⚠️ ${o.warny}</span>` : ""}
           <small>@${esc(o.login)}</small>
           <div>${o.rangi.map(id => rangi[id] ? `<span class="tag" style="border-color:${esc(rangi[id].kolor)}">${esc(rangi[id].nazwa)}</span>` : "").join("")}</div></div>
         <div class="a">
-          <button data-a="dm">✉️ DM</button><button data-a="ranga">🏷️ Ranga</button>
+          <button data-a="dm">✉️ DM</button><button data-a="warn">⚠️ Warn</button><button data-a="ranga">🏷️ Ranga</button>
           ${o.wyciszony ? '<button data-a="odcisz">🔊 Odcisz</button>' : '<button data-a="wycisz">🔇 Wycisz</button>'}
           <button data-a="kick" class="r">👢 Wyrzuć</button><button data-a="ban" class="r">🔨 Ban</button>
         </div></div>`;
@@ -256,6 +256,13 @@ function akcjaOsoby(a, o, btn) {
     f => zrob(btn, () => api("ranga", {u: o.id, r: f.r.value, dodaj: !!f.co.value}), "Gotowe 🏷️").then(po));
   if (a === "wycisz") okno(`<h3>🔇 Wycisz ${n}</h3><label>Na ile?</label><select name="m"><option value="10">10 minut</option><option value="60">1 godzina</option><option value="1440">1 dzień</option><option value="10080">7 dni</option></select><label>Powód</label><input name="p">`,
     f => zrob(btn, () => api("wycisz", {u: o.id, minuty: +f.m.value, powod: f.p.value}), "Wyciszony 🔇").then(po));
+  if (a === "warn") api("warny", {u: o.id}).catch(() => []).then(h => okno(`<h3>⚠️ Ostrzeżenie dla ${n}</h3>
+      <p class="mut">3 ostrzeżenia w 30 dni = automatyczne wyciszenie na 1 h. Osoba dostanie prywatną wiadomość.</p>
+      <label>Za co?</label><input name="p" required maxlength="300">
+      ${h.length ? `<label>Dotychczasowe (${h.length})</label><div style="max-height:150px;overflow:auto">${h.slice().reverse().map(w => `<div class="mut" style="font-size:.88em">• ${esc(w.t.slice(0, 10))} – ${esc(w.powod)} <i>(${esc(w.kto)})</i></div>`).join("")}</div>
+        <label class="mut"><input type="checkbox" name="czysc" style="width:auto"> zamiast tego wyczyść wszystkie ostrzeżenia</label>` : ""}`,
+    f => (f.czysc?.checked ? zrob(btn, () => api("warny_usun", {u: o.id, nazwa: o.nazwa}), "Ostrzeżenia wyczyszczone 🧽")
+      : zrob(btn, () => api("warn", {u: o.id, powod: f.p.value}), w => `Ostrzeżenie ${w.ile}/3` + (w.kara ? " → " + w.kara : "") + (w.dm ? "" : " (DM zablokowane)"))).then(po)));
   if (a === "odcisz") zrob(btn, () => api("odcisz", {u: o.id}), "Odciszony 🔊").then(po);
   if (a === "kick") okno(`<h3>👢 Wyrzucić ${n}?</h3><p class="mut">Może wrócić z zaproszeniem.</p><label>Powód</label><input name="p">`,
     f => zrob(btn, () => api("kick", {u: o.id, powod: f.p.value}), "Wyrzucony 👢").then(po));
@@ -296,6 +303,72 @@ async function bany(T) {
     }
     toast(`Odbanowani: ${ok}` + (zle ? ` · nie udało się: ${zle}` : "") + " 🕊️", zle > 0); bany(T);
   };
+}
+
+// ---------------------------------------------------------------- linki
+async function linki(T) {
+  T.innerHTML = `<div class="k"><p class="mut">Wczytuję…</p></div>`;
+  let d; try { d = await api("linki"); } catch (e) { T.innerHTML = `<div class="k err">${esc(e.message)}</div>`; return; }
+  const osoby = [...new Map(d.lista.map(w => [w.kto_id, w.kto])).entries()];
+  T.innerHTML = `${d.widzi_tresc ? "" : `<div class="k err">⚠️ Bot nie widzi treści wiadomości. Włącz w Discord Developer Portal → Bot → <b>Message Content Intent</b> i przeładuj integrację w HA – bez tego dziennik i blokada nie działają.</div>`}
+    <div class="k"><h2>⚙️ Ustawienia</h2><form id="fL" class="rz">
+      <label class="mut" style="flex:none"><input type="checkbox" name="b" style="width:auto" ${d.blokuj ? "checked" : ""}> 🚫 usuwaj zaproszenia do innych serwerów</label>
+      <div><label>Kanał-dziennik na Discordzie (opcjonalnie)</label><select name="k"><option value="">— tylko w panelu —</option>${kanaly("tekst")}</select></div>
+      <button class="g">Zapisz</button></form>
+      <p class="mut">Domownicy, administratorzy i osoby z „Zarządzaj wiadomościami” mogą wrzucać zaproszenia. Za 3 usunięte zaproszenia w ciągu doby – wyciszenie na 1 h.</p></div>
+    <div class="k"><h2>🔗 Kto wysyła linki <span class="mut">(${d.lista.length})</span></h2>
+      <div class="rz" style="margin-bottom:10px"><select id="lO"><option value="">👥 Wszyscy</option>${osoby.map(([id, n]) => `<option value="${esc(id)}">${esc(n)}</option>`).join("")}</select>
+      <label class="mut" style="flex:none"><input type="checkbox" id="lU" style="width:auto"> tylko usunięte</label><input id="lS" placeholder="🔍 Szukaj w linkach…"></div>
+      <div style="overflow:auto"><table id="lT"></table></div></div>`;
+  T.querySelector("[name=k]").value = d.log_kanal;
+  const rysuj = () => { const o = $("#lO").value, u = $("#lU").checked, q = $("#lS").value.toLowerCase();
+    const l = d.lista.filter(w => (!o || w.kto_id === o) && (!u || w.usuniete) && (!q || w.linki.join(" ").toLowerCase().includes(q)));
+    $("#lT").innerHTML = `<tr class="mut"><td>Kiedy</td><td>Kto</td><td>Gdzie</td><td>Link</td><td>Do kogo</td><td></td></tr>` + l.map(w => `<tr>
+      <td class="mut" style="white-space:nowrap">${esc(w.t.replace("T", " ").slice(5, 16))}</td><td><b>${esc(w.kto)}</b></td><td>#${esc(w.kanal)}</td>
+      <td style="word-break:break-all">${w.linki.map(x => `<div>${w.usuniete ? "🚫 " : ""}<code style="user-select:all">${esc(x)}</code></div>`).join("")}${w.kara ? `<div class="err">${esc(w.kara)}</div>` : ""}</td>
+      <td>${esc((w.do || []).join(", ")) || '<span class="mut">—</span>'}</td>
+      <td>${!w.usuniete && /^https:\/\/discord\.com\//.test(w.url) ? `<a href="${esc(w.url)}" target="_blank" rel="noopener" title="Przejdź do wiadomości">↗️</a>` : ""}</td></tr>`).join("");
+    if (!l.length) $("#lT").innerHTML += `<tr><td colspan="6" class="mut">Brak wpisów.</td></tr>`; };
+  ["#lO", "#lU", "#lS"].forEach(x => $(x).oninput = rysuj); rysuj();
+  $("#fL").onsubmit = e => { e.preventDefault(); const f = e.target; zrob(e.submitter, () => api("linki_ust", {blokuj: f.b.checked, log_kanal: f.k.value}), "Zapisane 🔗"); };
+}
+
+// ---------------------------------------------------------------- uprawnienia
+const UPR_PL = {view_channel: "👁️ Widzi kanały", send_messages: "💬 Pisze", read_message_history: "📜 Czyta historię", add_reactions: "😀 Reakcje",
+  attach_files: "📎 Pliki i zdjęcia", embed_links: "🔗 Podgląd linków", use_external_emojis: "✨ Obce emoji", use_application_commands: "⌨️ Komendy /",
+  connect: "🔊 Wchodzi na głosowe", speak: "🎙️ Mówi", stream: "📺 Udostępnia ekran", change_nickname: "✏️ Zmienia swój nick",
+  create_instant_invite: "📨 Tworzy zaproszenia", mention_everyone: "📣 @everyone", manage_messages: "🧹 Usuwa cudze wiadomości",
+  moderate_members: "🔇 Wycisza", kick_members: "👢 Wyrzuca", ban_members: "🔨 Banuje", manage_nicknames: "🏷️ Zmienia nicki innym",
+  manage_channels: "🗂️ Zarządza kanałami", manage_roles: "🎭 Zarządza rangami", manage_guild: "⚙️ Zarządza serwerem",
+  view_audit_log: "📒 Dziennik zdarzeń", administrator: "👑 ADMINISTRATOR (wszystko)"};
+async function upr(T) {
+  T.innerHTML = `<div class="k"><p class="mut">Wczytuję…</p></div>`;
+  let d; try { d = await api("uprawnienia"); } catch (e) { T.innerHTML = `<div class="k err">${esc(e.message)}</div>`; return; }
+  const krotko = r => { const g = d.upr.filter(k => r.upr[k] && d.grozne.includes(k)); return r.upr.administrator ? "👑 wszystko" : g.length ? g.map(k => UPR_PL[k].split(" ")[0]).join(" ") : "zwykłe"; };
+  T.innerHTML = `<div class="k"><h2>👑 Ty</h2><p><b>${esc(d.wlasciciel)}</b> – właściciel serwera: masz <b>wszystkie</b> uprawnienia, niezależnie od rang. Ranga bota: <b>${esc(d.bot_ranga)}</b> – bot może zmieniać tylko rangi poniżej niej.</p></div>
+    <div class="k"><h2>🎭 Rangi <span class="mut">(${d.rangi.length}) – kliknij, żeby zobaczyć i zmienić</span></h2><input id="uS" placeholder="🔍 Szukaj rangi…" style="margin-bottom:10px"><div class="lista" id="uR"></div></div>
+    <div class="k"><h2>🗂️ Kto widzi i pisze na kanałach</h2><input id="kS" placeholder="🔍 Szukaj kanału…" style="margin-bottom:10px"><div style="overflow:auto"><table id="uK"></table></div></div>`;
+  const rysujR = () => { const q = $("#uS").value.toLowerCase();
+    $("#uR").innerHTML = d.rangi.filter(r => r.nazwa.toLowerCase().includes(q)).map(r => `<details class="os" style="display:block" data-r="${esc(r.id)}">
+      <summary style="cursor:pointer;display:flex;gap:10px;align-items:center;list-style:none"><span style="width:14px;height:14px;border-radius:50%;background:${esc(r.kolor === "#000000" ? "#8ea3b8" : r.kolor)};flex:none"></span>
+        <b style="flex:1">${esc(r.nazwa)}</b><span class="mut">${r.ile} os.</span><span class="tag" ${r.upr.administrator ? 'style="border-color:var(--red)"' : ""}>${esc(krotko(r))}</span>${r.bot ? '<span class="tag">BOT</span>' : ""}</summary>
+      <div class="staty" style="margin-top:10px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr))">${d.upr.map(k => `<label class="mut" style="margin:0;display:flex;gap:6px;align-items:center;${d.grozne.includes(k) ? "color:#ff8a80" : ""}">
+        <input type="checkbox" data-k="${k}" style="width:auto" ${r.upr[k] ? "checked" : ""} ${r.moge ? "" : "disabled"}> ${UPR_PL[k] || k}</label>`).join("")}</div>
+      ${r.moge ? `<div class="rz" style="margin-top:10px"><span class="mut">Czerwone = mocne uprawnienia, dawaj ostrożnie.</span><button class="g" data-zap="${esc(r.id)}">💾 Zapisz rangę</button></div>`
+        : `<p class="mut">${r.bot ? "Ranga bota – ustawia ją Discord." : "Ranga jest wyżej niż ranga bota – zmień ją w ustawieniach serwera na Discordzie."}</p>`}</details>`).join(""); };
+  $("#uS").oninput = rysujR; rysujR();
+  $("#uR").onclick = e => { const b = e.target.closest("button[data-zap]"); if (!b) return;
+    const box = b.closest("details"), r = d.rangi.find(x => x.id === b.dataset.zap), nowe = {};
+    box.querySelectorAll("input[data-k]").forEach(c => nowe[c.dataset.k] = c.checked);
+    const grozne = d.grozne.filter(k => nowe[k] && !r.upr[k]);
+    if (grozne.length && !confirm(`Dajesz randze „${r.nazwa}” mocne uprawnienia:\n${grozne.map(k => UPR_PL[k]).join("\n")}\n\nNa pewno?`)) return;
+    zrob(b, () => api("ranga_upr", {r: r.id, upr: nowe}), w => w.zmiany ? `Zapisane (${w.zmiany} zmian) 🔐` : "Bez zmian").then(w => { if (w) Object.assign(r.upr, nowe); rysujR(); }); };
+  const lst = (wsz, l) => wsz ? '<span style="color:var(--grn)">wszyscy</span>' : l.length ? l.map(x => `<span class="tag">${esc(x)}</span>`).join("") : '<span class="mut">nikt (tylko admini)</span>';
+  const rysujK = () => { const q = $("#kS").value.toLowerCase(); let kat = null;
+    $("#uK").innerHTML = `<tr class="mut"><td>Kanał</td><td>👁️ Kto widzi</td><td>💬/🔊 Kto pisze / wchodzi</td></tr>` + d.kanaly.filter(k => (k.nazwa + k.kategoria).toLowerCase().includes(q)).map(k => {
+      const h = k.kategoria !== kat ? `<tr><td colspan="3" style="padding-top:14px"><b class="mut">📁 ${esc(k.kategoria || "bez kategorii")}</b></td></tr>` : ""; kat = k.kategoria;
+      return h + `<tr><td>${k.glos ? "🔊" : "#"} ${esc(k.nazwa)}</td><td>${lst(k.wszyscy_widza, k.widza)}</td><td>${lst(k.wszyscy_pisza, k.pisza)}</td></tr>`; }).join(""); };
+  $("#kS").oninput = rysujK; rysujK();
 }
 
 // ---------------------------------------------------------------- wiadomości
@@ -372,6 +445,13 @@ function swieta(T) {
     <p class="mut">Zmienia nazwy wszystkich kanałów, kategorii i rang na świąteczne. Stare nazwy są zapamiętane.</p>
     <p>Teraz: <b>${S.serwer?.przebrany ? "🎄 przebrany" : "zwykły"}</b></p>
     <div class="rz"><button class="g" id="pW">🎄 Przebierz</button><button id="pZ">↩️ Przywróć stare nazwy</button></div></div>`;
+  T.insertAdjacentHTML("beforeend", `<div class="k"><h2>🖼️ Ikona serwera i koniec świąt</h2>
+    <p>Ikona: <b>${S.serwer?.ikona_swieta ? "🎄 świąteczne logo" : "zwykła"}</b></p>
+    <div class="rz"><button class="g" id="iS">🎄 Świąteczne logo jako ikona</button><button id="iP">🖼️ Przywróć oryginalną ikonę</button><button class="r" id="kS">🏠 Zakończ święta teraz</button></div>
+    <p class="mut"><b>7 stycznia bot zrobi to sam:</b> przywróci stare nazwy kanałów i rang, nazwę serwera, oryginalną ikonę i zwykły awatar bota, a na kanale napisze, że sezon się skończył. Świąteczne kanały zostają (usuwa je dopiero /usun_swieta).</p></div>`);
+  $("#iS").onclick = e => zrob(e.target, () => api("ikona_swieta"), "Świąteczna ikona ustawiona 🎄").then(wczytajSerwer).then(() => swieta(T));
+  $("#iP").onclick = e => zrob(e.target, () => api("ikona_przywroc"), w => w.log.join(", ")).then(wczytajSerwer).then(() => swieta(T));
+  $("#kS").onclick = e => confirm("Zakończyć święta teraz? Wrócą stare nazwy kanałów, rang, serwera i ikona.") && zrob(e.target, () => api("koniec_swiat"), w => "Gotowe: " + (w.log.length ? w.log.length + " zmian" : "nic do zmiany")).then(wczytajSerwer).then(() => swieta(T));
   T.insertAdjacentHTML("beforeend", `<div class="k" id="wf"><h2>🛡️ Weryfikacja nowych osób</h2><p class="mut">Wczytuję…</p></div>`);
   api("weryfikacja").then(w => {
     $("#wf").innerHTML = `<h2>🛡️ Weryfikacja nowych osób – ${w.wlaczona ? "✅ włączona" : "wyłączona"}</h2>

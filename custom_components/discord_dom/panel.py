@@ -42,6 +42,11 @@ ROLE = ("wlasciciel", "moderator")
 REPO_STRONY = "Webdroonix/ha-niezbednik"
 PLIK_CFG, PLIK_PROJ = "site-config.json", "projects.json"
 DOMYSLNA_CFG = {"ogloszenie": {"wl": False, "tekst": "", "link": "", "kolor": "czerwony", "do": ""}, "swieto": "", "ukryte": []}
+UPR = ("view_channel", "send_messages", "read_message_history", "add_reactions", "attach_files", "embed_links", "use_external_emojis",
+       "use_application_commands", "connect", "speak", "stream", "change_nickname", "create_instant_invite", "mention_everyone",
+       "manage_messages", "moderate_members", "kick_members", "ban_members", "manage_nicknames", "manage_channels", "manage_roles",
+       "manage_guild", "view_audit_log", "administrator")
+GROZNE = {"administrator", "manage_guild", "manage_roles", "manage_channels", "ban_members", "kick_members", "mention_everyone", "moderate_members"}
 SEKCJE = ("projekty", "start", "lista", "dodatki", "wyglad", "polskie", "przepisy", "bezpieczenstwo", "problemy", "slowniczek")
 SWIETA = ("", "brak", "adwent", "mikolajki", "wigilia", "swieta", "sylwester", "nowyrok", "walentynki", "tlusty", "wielkanoc",
           "majowka", "niepodleglosci", "zaduszki", "andrzejki", "urodziny")
@@ -256,6 +261,7 @@ class Panel:
                 "rangi": [{"id": str(r.id), "nazwa": r.name, "kolor": f"#{r.colour.value:06x}", "moge": r < g.me.top_role and not r.managed}
                           for r in sorted(g.roles, key=lambda r: -r.position) if not r.is_default()],
                 "przebrany": bool(b.serwer(g.id).get("przebranie")),
+                "ikona_swieta": bool(b.serwer(g.id).get("ikona_swieta")),
             }
         if akcja == "czlonkowie":
             out = []
@@ -264,7 +270,8 @@ class Panel:
                 out.append({"id": str(m.id), "nazwa": m.display_name, "login": str(m), "awatar": m.display_avatar.url, "bot": m.bot,
                             "rangi": [str(r.id) for r in m.roles if not r.is_default()],
                             "wlasciciel": m.id == g.owner_id, "dolaczyl": m.joined_at.isoformat() if m.joined_at else None,
-                            "wyciszony": do.isoformat() if do and do > dt_util.utcnow() else None})
+                            "wyciszony": do.isoformat() if do and do > dt_util.utcnow() else None,
+                            "warny": len(((b.serwer(g.id).get("warny") or {}).get(str(m.id))) or [])})
             return sorted(out, key=lambda x: (x["bot"], x["nazwa"].lower()))
         if akcja == "pulpit":
             tydzien = dt_util.utcnow() - timedelta(days=7)
@@ -282,6 +289,37 @@ class Panel:
                 "gra": mz.teraz.tytul if mz and mz.teraz else None,
                 "dziennik": [w for w in self.dane["dziennik"] if "logowanie" not in w["co"]][:8],
             }
+        if akcja == "linki":
+            sz = mod("straznik")
+            dn = b.serwer(g.id)
+            return {"lista": sz.dziennik(b, g.id)[:400], "blokuj": dn.get("blokuj_zaproszenia", True),
+                    "log_kanal": str(dn.get("log_kanal") or ""), "widzi_tresc": bool(getattr(b, "tresc", False))}
+        if akcja == "uprawnienia":
+            ev = g.default_role
+            rangi = sorted(g.roles, key=lambda r: -r.position)
+            out_r = [{"id": str(r.id), "nazwa": "@everyone (wszyscy)" if r.is_default() else r.name, "kolor": f"#{r.colour.value:06x}",
+                      "ile": len(g.members) if r.is_default() else len(r.members), "bot": r.managed,
+                      "moge": (r < g.me.top_role) and not r.managed,
+                      "upr": {k: bool(getattr(r.permissions, k, False)) for k in UPR}} for r in rangi]
+            kanaly = []
+            for ch in sorted(g.channels, key=lambda c: (c.category.position if c.category else -1, isinstance(c, nextcord.CategoryChannel) is False, c.position)):
+                if isinstance(ch, (nextcord.CategoryChannel, nextcord.Thread)):
+                    continue
+                glos = isinstance(ch, (nextcord.VoiceChannel, nextcord.StageChannel))
+                pe = ch.permissions_for(ev)
+                def mozna(r, pe=None, ch=ch, glos=glos):
+                    p = pe or ch.permissions_for(r)
+                    return p.view_channel, (p.connect if glos else p.send_messages)
+                wszyscy_w, wszyscy_p = mozna(ev, pe)
+                widza = [] if wszyscy_w else [r.name for r in rangi if not r.is_default() and not r.managed and mozna(r)[0]]
+                pisza = [] if wszyscy_p else [r.name for r in rangi if not r.is_default() and not r.managed and all(mozna(r))]
+                kanaly.append({"id": str(ch.id), "nazwa": ch.name, "glos": glos, "kategoria": ch.category.name if ch.category else "",
+                               "wszyscy_widza": wszyscy_w, "wszyscy_pisza": wszyscy_w and wszyscy_p, "widza": widza[:20], "pisza": pisza[:20]})
+            wl = g.get_member(g.owner_id)
+            return {"rangi": out_r, "kanaly": kanaly, "upr": UPR, "grozne": sorted(GROZNE),
+                    "wlasciciel": wl.display_name if wl else "?", "bot_ranga": g.me.top_role.name}
+        if akcja == "warny":
+            return mod("straznik").warny(b, g.id, int(d.get("u") or 0))
         if akcja == "bany":
             return [{"id": str(e.user.id), "nazwa": str(e.user), "awatar": e.user.display_avatar.url, "powod": e.reason}
                     async for e in g.bans(limit=500)]
@@ -410,6 +448,58 @@ class Panel:
                 log = await (wf.wlacz(b, g) if akcja == "weryfikacja_wl" else wf.wylacz(b, g))
                 self.loguj(login, ("🛡️ weryfikacja włączona" if akcja == "weryfikacja_wl" else "🔓 weryfikacja wyłączona") + f" ({g.name})")
                 return {"log": log}
+            if akcja == "linki_ust":
+                dn = b.serwer(g.id)
+                dn["blokuj_zaproszenia"] = bool(d.get("blokuj"))
+                lk = str(d.get("log_kanal") or "")
+                if lk and not isinstance(g.get_channel(int(lk)), nextcord.TextChannel):
+                    raise Blad("Wybierz kanał tekstowy")
+                dn["log_kanal"] = int(lk) if lk else None
+                await b.zapisz()
+                self.loguj(login, f"🔗 ustawienia linków ({g.name}): blokada {'wł' if dn['blokuj_zaproszenia'] else 'wył'}")
+                return True
+            if akcja == "ranga_upr":
+                r = g.get_role(int(d.get("r") or 0))
+                if r is None or r.managed or not r < g.me.top_role:
+                    raise Blad("Tej rangi bot nie może zmienić (musi być niżej niż ranga bota)", 403)
+                nowe = d.get("upr") or {}
+                p = nextcord.Permissions(r.permissions.value)
+                zmiany = []
+                for k in UPR:
+                    if k in nowe and bool(nowe[k]) != getattr(p, k):
+                        setattr(p, k, bool(nowe[k]))
+                        zmiany.append(("+" if nowe[k] else "−") + k)
+                if not zmiany:
+                    return {"zmiany": 0}
+                await r.edit(permissions=p, reason=powod)
+                self.loguj(login, f"🔐 {r.name}: {' '.join(zmiany)[:200]} ({g.name})")
+                return {"zmiany": len(zmiany)}
+            if akcja == "warn":
+                m = g.get_member(int(d.get("u") or 0))
+                if not m or m.bot or m.id == g.owner_id:
+                    raise Blad("Tej osobie nie da się dać ostrzeżenia")
+                w = await mod("straznik").warn(b, g, m, str(d.get("powod", "")), konto.get("nazwa") or login)
+                self.loguj(login, f"⚠️ ostrzeżenie dla {m.display_name} ({w['ile']}/3){' → ' + w['kara'] if w['kara'] else ''} ({g.name})")
+                return w
+            if akcja == "warny_usun":
+                dn = b.serwer(g.id)
+                (dn.get("warny") or {}).pop(str(d.get("u")), None)
+                await b.zapisz()
+                self.loguj(login, f"🧽 wyczyszczone ostrzeżenia {d.get('nazwa') or d.get('u')} ({g.name})")
+                return True
+            if akcja in ("ikona_swieta", "ikona_przywroc", "koniec_swiat"):
+                sz = mod("straznik")
+                try:
+                    if akcja == "ikona_swieta":
+                        wyn = [await sz.ikona_swieta(b, g)]
+                    elif akcja == "ikona_przywroc":
+                        wyn = [await sz.ikona_przywroc(b, g) or "nic do przywrócenia"]
+                    else:
+                        wyn = await sz.koniec_swiat(b, g)
+                except FileNotFoundError as err:
+                    raise Blad(str(err), 404) from err
+                self.loguj(login, f"🖼️ {akcja} ({g.name})")
+                return {"log": wyn}
             if akcja == "przebranie":
                 pb = mod("przebranie")
                 log = await (pb.wlacz(b, g) if d.get("wlacz") else pb.wylacz(b, g))

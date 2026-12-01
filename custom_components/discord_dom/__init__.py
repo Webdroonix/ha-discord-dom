@@ -91,6 +91,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             await bot.wygas()
             await bot.ustaw_awatar()
             await LC.aktualizuj_kanaly(bot)
+            from .straznik import sprawdz_sezon
+
+            await sprawdz_sezon(bot)
         except Exception:  # noqa: BLE001
             _LOGGER.debug("Godzinna obsługa bota nie powiodła się", exc_info=True)
 
