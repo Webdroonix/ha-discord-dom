@@ -24,6 +24,7 @@ from . import licznik as LC
 from . import wiadomosci as WD
 from . import przebranie as PB
 from . import muzyka as MZ
+from . import weryfikacja as WF
 from .const import DOMAIN, STRONA, UPRAWNIENIA
 
 _LOGGER = logging.getLogger(__name__)
@@ -339,6 +340,7 @@ class DomBot:
         WD.rejestruj(c, bot)
         PB.rejestruj(c, bot)
         MZ.rejestruj(c, bot)
+        WF.rejestruj(c, bot)
 
         @c.event
         async def on_ready():
@@ -416,7 +418,7 @@ class DomBot:
                 "**Dla domowników**\n`/zapytaj` – pytanie do asystenta Home Assistanta (AI)\n`/dom` – podsumowanie domu\n"
                 "`/stan` – stan encji\n`/wlacz`, `/wylacz` – sterowanie\nOznacz mnie `@` albo napisz prywatnie, żeby pogadać.\n\n"
                 "**Świąteczny serwer** (domownicy / admin)\n`/zbuduj_swieta` – kanały, rangi i kalendarz adwentowy jednym kliknięciem\n"
-                "`/losuj` – losowanie świątecznych rang na 7 dni (co tydzień też samo)\n`/rangi` – kto ma rangę i do kiedy\n`/wydarzenie` – nowe wydarzenie na serwerze\n`/dm_wszyscy` – prywatna wiadomość do wszystkich (albo jednej rangi)\n`/licznik` – kanał „⏳ Wigilia za X dni”\n`/przebranie` – świąteczne nazwy WSZYSTKICH kanałów i rang (i powrót)\n`/rangi_zabierz` – zabierz wszystkim świąteczne rangi\n`/usun_swieta` – sprzątanie po świętach"))
+                "`/losuj` – losowanie świątecznych rang na 7 dni (co tydzień też samo)\n`/rangi` – kto ma rangę i do kiedy\n`/wydarzenie` – nowe wydarzenie na serwerze\n`/dm_wszyscy` – prywatna wiadomość do wszystkich (albo jednej rangi)\n`/licznik` – kanał „⏳ Wigilia za X dni”\n`/przebranie` – świąteczne nazwy WSZYSTKICH kanałów i rang (i powrót)\n`/rangi_zabierz` – zabierz wszystkim świąteczne rangi\n`/weryfikacja` – nowi widzą tylko #weryfikacja, dopóki nie klikną przycisku\n`/usun_swieta` – sprzątanie po świętach"))
             e.add_field(name="💬 Serwer twórcy", value="[discord.gg/45AjPntgNy](https://discord.gg/45AjPntgNy) – pomysły, pomoc, zabawy", inline=False)
             e.add_field(name="👤 Autor", value="[Webdroonix](https://webdroonix.netlify.app/) – strona twórcy", inline=False)
             e.set_footer(text="Home Assistant · " + STRONA)

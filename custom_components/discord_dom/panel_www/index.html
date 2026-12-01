@@ -162,7 +162,7 @@ $("#wyloguj").onclick = () => wyloguj();
 
 const ZAKLADKI = [
   ["pulpit", "📊 Pulpit"], ["ludzie", "👥 Ludzie"], ["bany", "🔨 Bany"], ["wiadomosci", "💬 Wiadomości"], ["muzyka", "🎶 Muzyka"],
-  ["claude", "✨ Claude"], ["swieta", "🎄 Święta"], ["strona", "🌐 Strona", true], ["konta", "🔑 Dostęp", true], ["dziennik", "📒 Dziennik", true], ["ja", "⚙️ Moje konto"]
+  ["claude", "✨ Claude"], ["swieta", "🛠️ Serwer"], ["strona", "🌐 Strona", true], ["konta", "🔑 Dostęp", true], ["dziennik", "📒 Dziennik", true], ["ja", "⚙️ Moje konto"]
 ];
 async function start() {
   try { S.ja = await api("ja"); } catch { return; }
@@ -340,6 +340,17 @@ function swieta(T) {
     <p class="mut">Zmienia nazwy wszystkich kanałów, kategorii i rang na świąteczne. Stare nazwy są zapamiętane.</p>
     <p>Teraz: <b>${S.serwer?.przebrany ? "🎄 przebrany" : "zwykły"}</b></p>
     <div class="rz"><button class="g" id="pW">🎄 Przebierz</button><button id="pZ">↩️ Przywróć stare nazwy</button></div></div>`;
+  T.insertAdjacentHTML("beforeend", `<div class="k" id="wf"><h2>🛡️ Weryfikacja nowych osób</h2><p class="mut">Wczytuję…</p></div>`);
+  api("weryfikacja").then(w => {
+    $("#wf").innerHTML = `<h2>🛡️ Weryfikacja nowych osób – ${w.wlaczona ? "✅ włączona" : "wyłączona"}</h2>
+      <p class="mut">Nowa osoba widzi tylko kanał #weryfikacja. Klika przycisk, wybiera właściwą ikonkę i dopiero wtedy widzi resztę serwera. Obecni dostają rangę od razu, kanały prywatne zostają prywatne.</p>
+      ${w.wlaczona ? `<p>Zweryfikowani: <b>${w.zweryfikowani}</b> · czekają: <b>${w.czekaja.length}</b></p>
+        <div class="lista">${w.czekaja.map(o => `<div class="os"><div class="n"><b>${esc(o.nazwa)}</b></div><div class="a"><button data-wu="${esc(o.id)}" class="g">✅ Wpuść</button></div></div>`).join("")}</div>` : ""}
+      <div class="rz" style="margin-top:10px">${w.wlaczona ? '<button class="r" id="wfOff">🔓 Wyłącz i przywróć kanały</button>' : '<button class="g" id="wfOn">🛡️ Włącz weryfikację</button>'}</div>`;
+    if ($("#wfOn")) $("#wfOn").onclick = e => confirm("Włączyć weryfikację? Obecni członkowie dostaną rangę „✅ Zweryfikowany”, nowi zobaczą tylko #weryfikacja.") && zrob(e.target, () => api("weryfikacja_wl"), "Weryfikacja włączona 🛡️").then(() => swieta(T));
+    if ($("#wfOff")) $("#wfOff").onclick = e => confirm("Wyłączyć weryfikację i przywrócić uprawnienia kanałów?") && zrob(e.target, () => api("weryfikacja_wyl"), "Wyłączona 🔓").then(() => swieta(T));
+    $("#wf").onclick = e => { const b = e.target.closest("button[data-wu]"); if (b) zrob(b, () => api("zweryfikuj", {u: b.dataset.wu}), "Wpuszczony ✅").then(() => swieta(T)); };
+  }).catch(e => $("#wf").innerHTML = `<p class="err">${esc(e.message)}</p>`);
   $("#pW").onclick = e => zrob(e.target, () => api("przebranie", {wlacz: 1}), w => `Zmienione: ${w.zmiany} 🎄`).then(wczytajSerwer).then(() => swieta(T));
   $("#pZ").onclick = e => zrob(e.target, () => api("przebranie", {wlacz: 0}), w => `Przywrócone: ${w.zmiany}`).then(wczytajSerwer).then(() => swieta(T));
 }

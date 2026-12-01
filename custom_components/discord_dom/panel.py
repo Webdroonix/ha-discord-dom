@@ -394,6 +394,22 @@ class Panel:
                 await ch.edit(slowmode_delay=sek, reason=powod)
                 self.loguj(login, f"🐢 tryb powolny #{ch.name}: {sek} s ({g.name})")
                 return True
+            if akcja.startswith("weryfikacja") or akcja == "zweryfikuj":
+                wf = mod("weryfikacja")
+                if akcja == "weryfikacja":
+                    return wf.stan(b, g)
+                if akcja == "zweryfikuj":
+                    w = b.serwer(g.id).get("weryfikacja") or {}
+                    r = g.get_role(int(w.get("rola") or 0))
+                    m = g.get_member(int(d.get("u") or 0))
+                    if not r or not m:
+                        raise Blad("Weryfikacja wyłączona albo osoby nie ma", 404)
+                    await m.add_roles(r, reason=powod)
+                    self.loguj(login, f"✅ zweryfikowany ręcznie {m.display_name} ({g.name})")
+                    return True
+                log = await (wf.wlacz(b, g) if akcja == "weryfikacja_wl" else wf.wylacz(b, g))
+                self.loguj(login, ("🛡️ weryfikacja włączona" if akcja == "weryfikacja_wl" else "🔓 weryfikacja wyłączona") + f" ({g.name})")
+                return {"log": log}
             if akcja == "przebranie":
                 pb = mod("przebranie")
                 log = await (pb.wlacz(b, g) if d.get("wlacz") else pb.wylacz(b, g))

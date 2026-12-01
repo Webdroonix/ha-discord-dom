@@ -1,0 +1,222 @@
+"""Weryfikacja nowych osób: dopóki ktoś nie kliknie i nie wybierze właściwej ikonki, widzi tylko kanał #weryfikacja.
+
+Jak to działa:
+- rola „✅ Zweryfikowany”, kanał „✅┃weryfikacja” (widoczny dla wszystkich, pisać może tylko bot),
+- każdy kanał/kategoria, które @everyone dotąd widział, dostaje: @everyone – nie widzi, Zweryfikowany – widzi,
+  (kanały prywatne zostają prywatne; poprzednie uprawnienia zapamiętane, „wyłącz” przywraca je co do bitu),
+- obecni członkowie dostają rolę od razu, więc nikt nie traci dostępu,
+- przycisk → wybór właściwej ikonki z 4 (proste sito na boty) → rola + powitanie.
+"""
+from __future__ import annotations
+
+import asyncio
+import logging
+import random
+import time
+
+import nextcord
+
+_LOGGER = logging.getLogger(__name__)
+ROLA = "✅ Zweryfikowany"
+KANAL = "✅┃weryfikacja"
+IKONY = [("🎄", "choinkę"), ("⛄", "bałwana"), ("🎁", "prezent"), ("🦌", "renifera"), ("⭐", "gwiazdkę"), ("🍪", "piernika"), ("🔔", "dzwonek"), ("🧦", "skarpetę")]
+ZADANIA: dict[tuple[int, int], tuple[int, float]] = {}  # (gid, uid) -> (dobra ikona, ważne do)
+
+
+def _ow_dane(ow: nextcord.PermissionOverwrite) -> list[int]:
+    a, d = ow.pair()
+    return [a.value, d.value]
+
+
+def stan(bot, g: nextcord.Guild) -> dict:
+    w = bot.serwer(g.id).get("weryfikacja") or {}
+    rola = g.get_role(int(w.get("rola") or 0))
+    return {
+        "wlaczona": bool(w.get("wl")),
+        "kanal": w.get("kanal"),
+        "zweryfikowani": len(rola.members) if rola else 0,
+        "czekaja": [{"id": str(m.id), "nazwa": m.display_name} for m in g.members if not m.bot and rola and rola not in m.roles][:50],
+    }
+
+
+async def wlacz(bot, g: nextcord.Guild, obecni: bool = True) -> list[str]:
+    dane = bot.serwer(g.id)
+    w = dane.setdefault("weryfikacja", {})
+    log: list[str] = []
+    rola = g.get_role(int(w.get("rola") or 0)) or nextcord.utils.get(g.roles, name=ROLA)
+    if rola is None:
+        rola = await g.create_role(name=ROLA, colour=nextcord.Colour(0x2E9E57), permissions=nextcord.Permissions.none(), reason="Weryfikacja")
+        log.append(f"🏷️ {rola.name}")
+    w["rola"] = rola.id
+    ev = g.default_role
+    ch = g.get_channel(int(w.get("kanal") or 0))
+    if ch is None:
+        ch = await g.create_text_channel(KANAL, position=0, topic="Kliknij przycisk, żeby zobaczyć resztę serwera ✅", overwrites={
+            ev: nextcord.PermissionOverwrite(view_channel=True, read_message_history=True, send_messages=False, add_reactions=False),
+            rola: nextcord.PermissionOverwrite(view_channel=False),
+            g.me: nextcord.PermissionOverwrite(view_channel=True, send_messages=True, embed_links=True),
+        }, reason="Weryfikacja")
+        log.append(f"#{ch.name}")
+    w["kanal"] = ch.id
+    zap = w.setdefault("stare", {})  # id kanału -> {"ev": [allow, deny] | None, "rola": bool}
+    # najpierw role obecnym – żeby nikt nie stracił dostępu ani na sekundę
+    if obecni:
+        n = 0
+        for m in g.members:
+            if not m.bot and rola not in m.roles:
+                try:
+                    await m.add_roles(rola, reason="Weryfikacja – obecni członkowie")
+                    n += 1
+                    await asyncio.sleep(0.3)
+                except nextcord.HTTPException:
+                    pass
+        log.append(f"✅ rola dla {n} obecnych osób")
+    for k in sorted(g.channels, key=lambda c: (not isinstance(c, nextcord.CategoryChannel), c.position)):
+        if k.id == ch.id or str(k.id) in zap or isinstance(k, nextcord.Thread):
+            continue
+        # kanał zsynchronizowany z kategorią dziedziczy zmianę kategorii
+        if not isinstance(k, nextcord.CategoryChannel) and k.category and k.permissions_synced and str(k.category.id) in zap:
+            continue
+        if not k.permissions_for(ev).view_channel:
+            continue  # prywatny – zostaje jak był
+        stary = k.overwrites.get(ev)
+        try:
+            ow = k.overwrites_for(ev)
+            ow.view_channel = False
+            if g.me not in k.overwrites:
+                await k.set_permissions(g.me, view_channel=True, reason="Weryfikacja – bot widzi wszystko")
+                ja_dodany = True
+            else:
+                ja_dodany = False
+            await k.set_permissions(ev, overwrite=ow, reason="Weryfikacja")
+            await k.set_permissions(rola, view_channel=True, reason="Weryfikacja")
+            zap[str(k.id)] = {"ev": _ow_dane(stary) if stary else None, "bot": ja_dodany}
+            await bot.zapisz()
+            await asyncio.sleep(0.3)
+        except nextcord.HTTPException:
+            log.append(f"⚠️ nie mogę zmienić: {k.name}")
+    w["wl"] = True
+    await bot.zapisz()
+    await _wiadomosc(ch)
+    log.append(f"🔒 ukryte przed niezweryfikowanymi: {len(zap)} kanałów/kategorii")
+    return log
+
+
+async def _wiadomosc(ch: nextcord.TextChannel) -> None:
+    async for m in ch.history(limit=20):
+        if m.author.id == ch.guild.me.id and m.components:
+            return
+    e = nextcord.Embed(title="✅ Weryfikacja", color=0x2E9E57, description=(
+        f"Witaj na **{ch.guild.name}**! 👋\n\nŻeby zobaczyć resztę serwera, kliknij przycisk poniżej "
+        "i wybierz właściwą ikonkę. To chroni nas przed botami i spamem."))
+    v = nextcord.ui.View(timeout=None)
+    b = nextcord.ui.Button(label="Zweryfikuj mnie", emoji="✅", style=nextcord.ButtonStyle.success, custom_id="wf_start")
+    v.add_item(b)
+    await ch.send(embed=e, view=v)
+
+
+async def wylacz(bot, g: nextcord.Guild, usun: bool = True) -> list[str]:
+    w = bot.serwer(g.id).get("weryfikacja") or {}
+    rola = g.get_role(int(w.get("rola") or 0))
+    ev = g.default_role
+    log = []
+    for kid, s in list((w.get("stare") or {}).items()):
+        k = g.get_channel(int(kid))
+        try:
+            if k:
+                if s.get("ev"):
+                    await k.set_permissions(ev, overwrite=nextcord.PermissionOverwrite.from_pair(
+                        nextcord.Permissions(s["ev"][0]), nextcord.Permissions(s["ev"][1])), reason="Weryfikacja wyłączona")
+                else:
+                    await k.set_permissions(ev, overwrite=None, reason="Weryfikacja wyłączona")
+                if rola:
+                    await k.set_permissions(rola, overwrite=None, reason="Weryfikacja wyłączona")
+                if s.get("bot"):
+                    await k.set_permissions(g.me, overwrite=None, reason="Weryfikacja wyłączona")
+                await asyncio.sleep(0.3)
+            w["stare"].pop(kid, None)
+        except nextcord.HTTPException:
+            log.append(f"⚠️ nie przywrócono: {k.name if k else kid}")
+    log.append("🔓 przywrócone uprawnienia kanałów")
+    if usun:
+        ch = g.get_channel(int(w.get("kanal") or 0))
+        for co in (ch, rola):
+            if co:
+                try:
+                    await co.delete(reason="Weryfikacja wyłączona")
+                    log.append(f"🗑️ {co.name}")
+                except nextcord.HTTPException:
+                    pass
+        bot.serwer(g.id).pop("weryfikacja", None)
+    else:
+        w["wl"] = False
+    await bot.zapisz()
+    return log
+
+
+def rejestruj(c: nextcord.Client, bot) -> None:
+    from .serwer import _moze
+
+    async def _klik(inter: nextcord.Interaction) -> None:
+        if inter.type != nextcord.InteractionType.component or not inter.guild:
+            return
+        cid = (inter.data or {}).get("custom_id", "")
+        if not cid.startswith("wf_"):
+            return
+        g, u = inter.guild, inter.user
+        w = bot.serwer(g.id).get("weryfikacja") or {}
+        rola = g.get_role(int(w.get("rola") or 0))
+        try:
+            if rola is None:
+                return await inter.response.send_message("Weryfikacja jest wyłączona.", ephemeral=True)
+            if rola in getattr(u, "roles", []):
+                return await inter.response.send_message("✅ Już jesteś zweryfikowany/a – miłej zabawy!", ephemeral=True)
+            if cid == "wf_start":
+                wybor = random.sample(range(len(IKONY)), 4)
+                dobra = random.choice(wybor)
+                ZADANIA[(g.id, u.id)] = (dobra, time.time() + 300)
+                v = nextcord.ui.View(timeout=300)
+                for i in wybor:
+                    v.add_item(nextcord.ui.Button(emoji=IKONY[i][0], style=nextcord.ButtonStyle.secondary, custom_id=f"wf_i:{i}"))
+                return await inter.response.send_message(f"Kliknij **{IKONY[dobra][1]}** 👇", view=v, ephemeral=True)
+            if cid.startswith("wf_i:"):
+                z = ZADANIA.pop((g.id, u.id), None)
+                if not z or z[1] < time.time():
+                    return await inter.response.send_message("⌛ Za długo – kliknij jeszcze raz „Zweryfikuj mnie”.", ephemeral=True)
+                if int(cid.split(":")[1]) != z[0]:
+                    return await inter.response.send_message("❌ Nie ta ikonka – kliknij jeszcze raz „Zweryfikuj mnie”.", ephemeral=True)
+                await u.add_roles(rola, reason="Weryfikacja przyciskiem")
+                await inter.response.send_message(f"🎉 Gotowe, {u.mention}! Widzisz już cały serwer. Wpisz `/pomoc`, żeby zobaczyć, co potrafię.", ephemeral=True)
+                kid = bot.serwer(g.id).get("kanal")
+                kan = g.get_channel(int(kid)) if kid else None
+                if kan and kan.permissions_for(g.me).send_messages:
+                    await kan.send(f"👋 Witamy {u.mention} – właśnie dołączył(a) do nas! 🎄")
+        except nextcord.Forbidden:
+            try:
+                await inter.response.send_message("⚠️ Nie mogę nadać roli – moja rola musi być wyżej niż „✅ Zweryfikowany”.", ephemeral=True)
+            except nextcord.HTTPException:
+                pass
+        except nextcord.HTTPException:
+            pass
+
+    c.add_listener(_klik, "on_interaction")
+
+    @c.slash_command(name="weryfikacja", description="Weryfikacja nowych osób przyciskiem (domownicy/admin)",
+                     contexts=[nextcord.InteractionContextType.guild])
+    async def weryfikacja_cmd(
+        inter: nextcord.Interaction,
+        tryb: str = nextcord.SlashOption(description="Co zrobić?", choices={"✅ Włącz": "wlacz", "🔓 Wyłącz i posprzątaj": "wylacz", "📊 Stan": "stan"}),
+    ):
+        if not _moze(bot, inter):
+            return await inter.response.send_message("🔒 Tylko domownicy albo administrator serwera.", ephemeral=True)
+        if tryb == "stan":
+            s = stan(bot, inter.guild)
+            return await inter.response.send_message(
+                f"Weryfikacja: **{'włączona' if s['wlaczona'] else 'wyłączona'}** · zweryfikowani: {s['zweryfikowani']} · czekają: {len(s['czekaja'])}"
+                + ("\n" + ", ".join(x["nazwa"] for x in s["czekaja"][:30]) if s["czekaja"] else ""), ephemeral=True)
+        await inter.response.defer(ephemeral=True)
+        try:
+            log = await (wlacz(bot, inter.guild) if tryb == "wlacz" else wylacz(bot, inter.guild))
+        except nextcord.Forbidden:
+            return await inter.followup.send("⚠️ Brakuje mi uprawnień do ról i kanałów.", ephemeral=True)
+        await inter.followup.send(("✅ Weryfikacja włączona!\n" if tryb == "wlacz" else "🔓 Weryfikacja wyłączona.\n") + "\n".join(log)[:1800], ephemeral=True)
