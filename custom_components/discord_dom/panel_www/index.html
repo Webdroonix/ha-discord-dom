@@ -1,7 +1,17 @@
 <!doctype html>
+<!--
+  ╔══════════════════════════════════════════╗
+  ║   Strona zaprojektowana przez Webdroonix   ║
+  ║   https://webdroonix.github.io/ha-niezbednik/  ║
+  ╚══════════════════════════════════════════╝
+-->
+
 <html lang="pl">
 <head>
 <meta charset="utf-8">
+<meta name="author" content="Webdroonix – strona zaprojektowana przez Webdroonix">
+<meta name="designer" content="Webdroonix">
+
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
@@ -1207,6 +1217,17 @@ const ustawTlo = (() => {
 $("#tloBtn").onclick = () => { const k = Object.keys(TAPETY), t = k[(k.indexOf(localStorage.getItem("dd_tlo") || "zorza") + 1) % k.length]; ustawTlo(t); toast("Tapeta: " + TAPETY[t].nazwa); };
 ustawPalete(localStorage.getItem("dd_paleta") || "fiolet");
 ustawTlo(localStorage.getItem("dd_tlo") || (new Date().getMonth() === 11 || (new Date().getMonth() === 0 && new Date().getDate() <= 6) ? "swieta" : "zorza"));
+</script>
+<script>
+/* Strona zaprojektowana przez Webdroonix */
+console.log("%c✨ Strona zaprojektowana przez Webdroonix ✨", "font:700 16px system-ui;padding:8px 14px;border-radius:10px;color:#fff;background:linear-gradient(90deg,#7c5cff,#00d4ff)");
+console.log("%cZnalazłeś mnie 😎 → https://webdroonix.github.io/ha-niezbednik/", "color:#93a1b8");
+(() => { let n = 0, t; document.addEventListener("click", e => {
+  if (innerHeight + scrollY < document.documentElement.scrollHeight - 4 && e.clientY < innerHeight - 90) return;
+  n++; clearTimeout(t); t = setTimeout(() => n = 0, 700);
+  if (n === 3) { n = 0; const d = document.createElement("div"); d.textContent = "✨ Strona zaprojektowana przez Webdroonix ✨";
+    d.style.cssText = "position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:99999;padding:12px 22px;border-radius:999px;font:700 15px system-ui;color:#fff;background:linear-gradient(90deg,#7c5cff,#00d4ff);box-shadow:0 10px 40px #7c5cff88;opacity:0;transition:opacity .4s";
+    document.body.append(d); requestAnimationFrame(() => d.style.opacity = 1); setTimeout(() => { d.style.opacity = 0; setTimeout(() => d.remove(), 500); }, 3000); } }); })();
 </script>
 </body>
 </html>
