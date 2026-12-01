@@ -236,6 +236,49 @@ class Panel:
             if not wl:
                 raise Blad("Stroną zarządza tylko właściciel", 403)
             return await self._strona(login, akcja, d)
+        if akcja.startswith("fb"):
+            if not wl:
+                raise Blad("Facebookiem zarządza tylko właściciel", 403)
+            f = self._modul("fb")
+            b = self.bot()
+            u = f.ust(b)
+            if akcja == "fb":
+                w = u.get("webhook") or ""
+                return {"polaczony": bool(w), "webhook": (w[:34] + "…") if w else "", "auto": u["auto"], "historia": u["historia"][:30]}
+            if akcja == "fb_ust":
+                if "webhook" in d:
+                    w = str(d.get("webhook") or "").strip()
+                    if w and not f.WEBHOOK_RE.match(w):
+                        raise Blad("To nie wygląda na adres webhooka z Make.com (https://hook.eu1.make.com/…)")
+                    u["webhook"] = w or None
+                for k in ("adwent", "streamy", "ogloszenia"):
+                    if k in (d.get("auto") or {}):
+                        u["auto"][k] = bool(d["auto"][k])
+                await b.zapisz()
+                self.loguj(login, "📘 ustawienia Facebooka")
+                return True
+            if akcja == "fb_post":
+                tekst = str(d.get("tekst", "")).strip()
+                link = str(d.get("link", "")).strip()
+                obraz = str(d.get("obraz", "")).strip()
+                if not tekst:
+                    raise Blad("Napisz treść posta")
+                for x in (link, obraz):
+                    if x and not x.startswith("https://"):
+                        raise Blad("Link i obrazek muszą zaczynać się od https://")
+                try:
+                    await f.wyslij(b, tekst, link or None, obraz or None, "panel" if not d.get("test") else "test")
+                except ValueError as err:
+                    raise Blad(str(err)) from err
+                self.loguj(login, f"📘 post na Facebooku: {tekst[:60]}")
+                return True
+            if akcja == "fb_szkic":
+                temat = str(d.get("temat", "")).strip()[:500] or "promocja strony Niezbędnik Home Assistanta"
+                pyt = ("Napisz po polsku krótki, chwytliwy post na fanpage na Facebooku (max 600 znaków, kilka emoji, 3-5 hashtagów na końcu, "
+                       "bez nagłówków i bez cudzysłowów, tylko sam tekst posta) na temat: " + temat +
+                       ". Kontekst: twórca Webdroonix robi darmowe dodatki do Home Assistanta i stronę https://webdroonix.github.io/ha-niezbednik/ .")
+                return {"tekst": await b.zapytaj(pyt, f"fb:{login}")}
+            raise Blad("Nieznana akcja", 404)
         if akcja == "claude_reset":
             b = self.bot()
             for k in [k for k in b._rozmowy if isinstance(k, tuple) and k[0] == f"panel:{login}"]:
@@ -677,6 +720,12 @@ class Panel:
             }
             _, sha = await self._gh("GET", PLIK_CFG)
             await self._gh("PUT", PLIK_CFG, nowa, sha, "Panel: ustawienia strony")
+            if nowa["ogloszenie"]["wl"] and nowa["ogloszenie"]["tekst"]:
+                try:
+                    await self._modul("fb").auto(self.bot(), "ogloszenia", "📣 " + nowa["ogloszenie"]["tekst"],
+                                                 nowa["ogloszenie"]["link"] or "https://webdroonix.github.io/ha-niezbednik/")
+                except Blad:
+                    pass
             self.loguj(login, "🌐 zmiana ustawień strony")
             return True
         if akcja == "strona_projekty":

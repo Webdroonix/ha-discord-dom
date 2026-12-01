@@ -264,6 +264,10 @@ async def _oglos_live(bot, g: nextcord.Guild, klucz: str, pary: list[tuple[dict,
     msg = await ch.send(content=tresc, embed=e, view=v,
                         allowed_mentions=nextcord.AllowedMentions(everyone=p in ("everyone", "here"), roles=p.isdigit(), users=False))
     MULTI[(g.id, klucz)] = {"msg": msg, "t": teraz}
+    from . import fb as FB
+
+    nazwy = " + ".join(PLATFORMY[w["platforma"]][0] for w, _ in pary)
+    await FB.auto(bot, "streamy", f"🔴 {w0['pokaz']} właśnie streamuje na {nazwy}!\n{pary[0][1].get('tytul') or ''}\n\nWpadnijcie wesprzeć 💜", pary[0][1]["link"])
 
 
 async def sprawdz(bot) -> None:

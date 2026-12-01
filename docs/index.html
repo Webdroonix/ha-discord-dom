@@ -185,7 +185,7 @@ $("#wyloguj").onclick = () => wyloguj();
 
 const ZAKLADKI = [
   ["pulpit", "📊 Pulpit"], ["ludzie", "👥 Ludzie"], ["bany", "🔨 Bany"], ["linki", "🔗 Linki"], ["upr", "🔐 Uprawnienia"], ["wiadomosci", "💬 Wiadomości"], ["streamy", "📺 Streamy"], ["muzyka", "🎶 Muzyka"],
-  ["claude", "✨ Claude"], ["swieta", "🛠️ Serwer"], ["strona", "🌐 Strona", true], ["konta", "🔑 Dostęp", true], ["dziennik", "📒 Dziennik", true], ["ja", "⚙️ Moje konto"]
+  ["claude", "✨ Claude"], ["swieta", "🛠️ Serwer"], ["strona", "🌐 Strona", true], ["fb", "📘 Facebook", true], ["konta", "🔑 Dostęp", true], ["dziennik", "📒 Dziennik", true], ["ja", "⚙️ Moje konto"]
 ];
 async function start() {
   try { S.ja = await api("ja"); } catch { return; }
@@ -211,7 +211,7 @@ function pokaz(z) {
   document.querySelectorAll("#zakladki button").forEach(b => { b.classList.toggle("on", b.dataset.z === z); if (b.dataset.z === z) b.scrollIntoView({inline: "center", block: "nearest"}); });
   /* każda zakładka dostaje świeży kontener – spóźnione ładowanie poprzedniej nie nadpisze nowej */
   const T = document.createElement("div"); $("#tresc").replaceChildren(T);
-  ({pulpit, ludzie, bany, linki, upr, streamy, wiadomosci, muzyka, claude, swieta, strona, konta, dziennik, ja})[z]?.(T);
+  ({pulpit, ludzie, bany, linki, upr, streamy, fb, wiadomosci, muzyka, claude, swieta, strona, konta, dziennik, ja})[z]?.(T);
 }
 
 // ---------------------------------------------------------------- pulpit
@@ -617,6 +617,36 @@ async function strona(T) {
   $("#zapP").onclick = e => zrob(e.target, () => api("strona_projekty", {projekty: P}), "Projekty zapisane 🧩");
   async function zapiszToken(e) { e.preventDefault(); const t = e.target.t.value.trim(); if (!t) return;
     await zrob(e.submitter, () => api("github_token", {token_gh: t}), "Token zapisany 🔐"); strona(T); }
+}
+
+// ---------------------------------------------------------------- facebook (Make.com)
+async function fb(T) {
+  T.innerHTML = `<div class="k"><p class="mut">Wczytuję…</p></div>`;
+  let d; try { d = await api("fb"); } catch (e) { T.innerHTML = `<div class="k err">${esc(e.message)}</div>`; return; }
+  T.innerHTML = `<div class="k"><h2>🔗 Połączenie z Make.com ${d.polaczony ? "✅" : ""}</h2>
+      ${d.polaczony ? `<p class="mut">Webhook: <code>${esc(d.webhook)}</code></p>` : `<p class="mut">Make.com → scenariusz <b>Webhooks → Custom webhook</b> → skopiuj adres i wklej tutaj. Adres zostaje tylko w Twoim HA.</p>`}
+      <form id="fW" class="rz"><input name="w" type="password" placeholder="https://hook.eu1.make.com/…" autocomplete="off"><button class="g">Zapisz</button>
+      ${d.polaczony ? '<button type="button" class="r" id="wOff">Odłącz</button>' : ""}</form>
+      ${d.polaczony ? `<div class="rz" style="margin-top:10px"><button type="button" class="b" id="wTest">🧪 Wyślij test do Make</button>
+        <span class="mut">Kliknij w Make <b>„Run once”</b>, potem tutaj „Wyślij test” – Make pozna pola <b>tekst</b>, <b>link</b>, <b>obraz</b>. Zmapuj je w „Facebook Pages → Create a Post” (Message = tekst, Link = link).</span></div>` : ""}</div>
+    <div class="k"><h2>✍️ Nowy post</h2><form id="fP">
+      <div class="rz"><input name="temat" placeholder="O czym ma być post? (np. nowa wersja karty pralki, kalendarz adwentowy…)"><button type="button" id="pClaude" class="b">✨ Napisz z Claude</button></div>
+      <label>Treść</label><textarea name="tekst" style="min-height:150px" required maxlength="5000"></textarea>
+      <div class="rz"><div><label>Link (opcjonalnie)</label><input name="link" placeholder="https://webdroonix.github.io/ha-niezbednik/"></div>
+      <div><label>Obrazek (adres https, opcjonalnie)</label><input name="obraz" placeholder="https://…/obrazek.png"></div></div>
+      <div class="rz" style="margin-top:10px"><span class="mut">Post pójdzie na fanpage przez Twój scenariusz w Make.</span><button class="g">📘 Opublikuj na Facebooku</button></div></form></div>
+    <div class="k"><h2>🤖 Automatyczne posty</h2>
+      <label class="mut"><input type="checkbox" data-a="adwent" style="width:auto" ${d.auto.adwent ? "checked" : ""}> 📅 codziennie okienko kalendarza adwentowego (1–24 grudnia, o godzinie codziennego wpisu bota)</label>
+      <label class="mut"><input type="checkbox" data-a="streamy" style="width:auto" ${d.auto.streamy ? "checked" : ""}> 🔴 gdy obserwowany streamer zaczyna live (zakładka Streamy)</label>
+      <label class="mut"><input type="checkbox" data-a="ogloszenia" style="width:auto" ${d.auto.ogloszenia ? "checked" : ""}> 📣 ogłoszenie ustawione w zakładce Strona</label></div>
+    <div class="k"><h2>🕘 Ostatnio wysłane</h2><table class="resp">${d.historia.map(h => `<tr><td class="mut" style="white-space:nowrap">${esc(h.t.replace("T", " ").slice(5, 16))}</td><td><span class="tag">${esc(h.zrodlo)}</span></td><td>${esc(h.tekst)}</td></tr>`).join("") || '<tr><td class="mut">Jeszcze nic.</td></tr>'}</table></div>`;
+  $("#fW").onsubmit = e => { e.preventDefault(); const w = e.target.w.value.trim(); if (!w) return; zrob(e.submitter, () => api("fb_ust", {webhook: w}), "Połączone z Make 📘").then(() => pokaz("fb")); };
+  if ($("#wOff")) $("#wOff").onclick = e => confirm("Odłączyć Make.com?") && zrob(e.target, () => api("fb_ust", {webhook: ""}), "Odłączone").then(() => pokaz("fb"));
+  if ($("#wTest")) $("#wTest").onclick = e => zrob(e.target, () => api("fb_post", {test: 1, tekst: "🧪 Test z panelu bota – jeśli to widzisz na fanpage'u, wszystko działa! 🎄", link: "https://webdroonix.github.io/ha-niezbednik/"}), "Test wysłany do Make 🧪");
+  T.querySelectorAll("input[data-a]").forEach(c => c.onchange = () => zrob(null, () => api("fb_ust", {auto: {[c.dataset.a]: c.checked}}), c.checked ? "Włączone 🤖" : "Wyłączone"));
+  $("#pClaude").onclick = e => { const f = $("#fP"); zrob(e.target, () => api("fb_szkic", {temat: f.temat.value}), "Claude napisał propozycję ✨").then(w => { if (w) f.tekst.value = w.tekst; }); };
+  $("#fP").onsubmit = e => { e.preventDefault(); const f = e.target; if (!confirm("Opublikować ten post na fanpage'u?")) return;
+    zrob(e.submitter, () => api("fb_post", {tekst: f.tekst.value, link: f.link.value, obraz: f.obraz.value}), "Wysłane na Facebooka 📘").then(r => { if (r) pokaz("fb"); }); };
 }
 
 // ---------------------------------------------------------------- konta / dziennik / ja

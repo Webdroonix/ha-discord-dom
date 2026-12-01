@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import re
 from datetime import date, datetime, timedelta
 import logging
 from pathlib import Path
@@ -286,6 +287,12 @@ class DomBot:
                         await self.losuj(g)
                     except Exception:  # noqa: BLE001
                         _LOGGER.exception("Losowanie rang nie powiodło się")
+        if d.month == 12 and d.day <= 24:
+            from . import fb as FB
+
+            e = SW.okienko(d)
+            tekst = re.sub(r"\*\*|__|`", "", f"{e.title}\n\n{e.description or ''}")
+            await FB.auto(self, "adwent", tekst + "\n\n🎄 Cały kalendarz adwentowy Home Assistanta:", STRONA)
         if S.sezon(d):
             try:
                 await ZB.quiz_dnia(self)

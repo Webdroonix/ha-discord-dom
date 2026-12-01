@@ -29,6 +29,7 @@ Bot działa **wewnątrz Home Assistanta** – bez dodatkowego serwera, bez Docke
 | `/streamy dodaj` · `lista` · `usun` | domownicy/admin | ogłoszenia na wybranym kanale, gdy ktoś zacznie stream na **YouTube / Twitch / Kick** albo wrzuci nowy film na YouTube (co 3 min, bez kluczy API, opcjonalny ping roli/@everyone); też w panelu → 📺 Streamy |
 | `/streamy kanaly` | domownicy/admin | kategoria 📺 PROMO z osobnymi kanałami ▶️youtube, 🟣twitch, 🟢kick – ogłoszenia trafiają na kanał swojej platformy |
 | `/promuj dodaj` · `lista` · `usun` | domownicy/admin | promowanie kanału osoby z serwera (max 10 na osobę, kilka linków naraz; multistream = jedno ogłoszenie z przyciskami do każdej platformy) – ogłoszenia jej streamów i filmów z oznaczeniem tej osoby |
+| panel → 📘 Facebook | właściciel | posty na fanpage przez webhook **Make.com** (Facebook Pages → Create a Post): ręcznie, z propozycją od Claude, albo automatycznie (adwent, streamy, ogłoszenia ze strony) |
 | (automatycznie) | – | dziennik linków (kto, gdzie, jaki link, do kogo), usuwanie zaproszeń do innych serwerów (3× w dobę → wyciszenie 1 h), 7 stycznia sam przywraca przedświąteczne nazwy, ikonę i awatar. Wymaga **Message Content Intent** |
 | `/odliczanie` | wszyscy | ⏳ licznik do Wigilii (24.12, 17:00) na żywo, pasek adwentu i kolejne wydarzenia serwera z linkami „Interesuje mnie” |
 | `/swieta` | wszyscy | odliczanie do Wigilii, dzisiejsze święto, 6 najbliższych polskich świąt |
