@@ -76,6 +76,30 @@ body.jasny td{border-color:#e1e8ef}
 .stat{background:var(--pan2);border-radius:12px;padding:12px 14px}.stat b{display:block;font-size:1.6em;line-height:1.2}.stat span{color:var(--mut);font-size:.85em}
 
 
+
+/* ================= v2.2: tapety i palety ================= */
+#tlo{position:fixed;inset:0;z-index:0;pointer-events:none}
+body[data-tlo]:not([data-tlo="zorza"]) .zorza{display:none}
+body[data-tlo="swieta"] .k,body[data-tlo="swieta"] .login{background:rgba(10,20,45,.66)}
+body[data-tlo="synthwave"]{--bg:#12002b}
+.synth{position:fixed;inset:0;z-index:0;pointer-events:none;display:none;overflow:hidden;background:linear-gradient(#12002b 0%,#3b0a63 45%,#ff2e88 58%,#12002b 58.2%)}
+body[data-tlo="synthwave"] .synth{display:block}
+.synth .slonce{position:absolute;left:50%;top:22%;width:38vmin;height:38vmin;transform:translateX(-50%);border-radius:50%;
+  background:linear-gradient(#ffe66d,#ff7b54 55%,#ff2e88);-webkit-mask:repeating-linear-gradient(#000 0 14px,transparent 14px 20px);mask:repeating-linear-gradient(to bottom,#000 0 62%,#000 62% 66%,transparent 66% 70%,#000 70% 76%,transparent 76% 80%,#000 80% 88%,transparent 88% 92%,#000 92%);box-shadow:0 0 120px #ff2e88}
+.synth .siatka{position:absolute;left:-50%;right:-50%;bottom:-10%;height:52%;transform:perspective(320px) rotateX(62deg);transform-origin:top;
+  background-image:linear-gradient(#ff2e88 2px,transparent 2px),linear-gradient(90deg,#ff2e88 2px,transparent 2px);background-size:60px 60px;animation:siatka 1.2s linear infinite;opacity:.8;filter:drop-shadow(0 0 6px #ff2e88)}
+@keyframes siatka{to{background-position:0 60px}}
+body.paleta-cyjan{--a1:#00c2ff;--a2:#00ffd5;--a3:#4d7cff}
+body.paleta-roz{--a1:#ff4d9d;--a2:#ff9a5c;--a3:#b44dff}
+body.paleta-ziel{--a1:#22c55e;--a2:#a3e635;--a3:#14b8a6}
+body.paleta-pom{--a1:#ff7a18;--a2:#ffd166;--a3:#ff4d6d}
+.palety{display:flex;gap:10px;flex-wrap:wrap}
+.palety button{width:44px;height:44px;border-radius:50%;padding:0}
+.palety button.on{outline:3px solid #fff;outline-offset:2px}
+.tapety{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.tapety button{height:78px;border-radius:14px;display:flex;align-items:flex-end;justify-content:center;padding:8px;font-weight:600;background-size:cover;text-shadow:0 1px 6px #000}
+.tapety button.on{outline:3px solid var(--a2);outline-offset:2px}
+#tloBtn{font-size:1.1em;padding:.45em .7em}
 /* ================= v2.1: animacje ================= */
 @keyframes wjazd{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
 #tresc>div>.k,#tresc>div>.lista>.os{animation:wjazd .45s cubic-bezier(.2,.9,.3,1) both}
@@ -199,6 +223,7 @@ body.papiez #papiez{transform:translateX(-50%) translateY(0)}
 </style>
 </head>
 <body>
+<canvas id="tlo" aria-hidden="true"></canvas><div class="synth" aria-hidden="true"><div class="slonce"></div><div class="siatka"></div></div>
 <div class="zorza" aria-hidden="true"><i></i><i></i><i></i></div>
 <canvas id="snieg"></canvas>
 <div id="papiez" aria-live="polite">🕯️ 21:37 · Godzina papieska 🕯️</div>
@@ -230,6 +255,7 @@ body.papiez #papiez{transform:translateX(-50%) translateY(0)}
     <span class="t">🎄 Panel bota</span>
     <select id="serwer" aria-label="Serwer"></select>
     <span class="mut" id="kto"></span>
+    <button id="tloBtn" title="Zmień tapetę">🎨</button>
     <button id="wyloguj">Wyloguj</button>
   </header>
   <nav id="zakladki"></nav>
@@ -954,12 +980,16 @@ async function dziennik(T) {
   $("#td").innerHTML = l.map(w => `<tr><td class="mut">${esc(w.t.replace("T", " ").slice(0, 16))}</td><td>${esc(w.kto)}</td><td>${esc(w.co)}</td></tr>`).join("") || "<tr><td>Pusto</td></tr>";
 }
 function ja(T) {
-  T.innerHTML = `<div class="k"><h2>🌗 Wygląd panelu</h2><div class="rz"><button type="button" id="mC">🌙 Ciemny</button><button type="button" id="mJ">☀️ Jasny</button>
+  T.innerHTML = `<div class="k"><h2>🖼️ Tapeta</h2><div class="tapety" id="mTap">${Object.entries(TAPETY).map(([k, t]) => `<button type="button" data-tap="${k}" style="background:${t.podglad}" class="${(localStorage.getItem("dd_tlo") || "zorza") === k ? "on" : ""}">${t.nazwa}</button>`).join("")}</div>
+      <h2 style="margin-top:16px">🎨 Kolor akcentu</h2><div class="palety" id="mPal">${PALETY.map(([k, a, b]) => `<button type="button" data-pal="${k}" title="${k}" style="background:linear-gradient(135deg,${a},${b})" class="${(localStorage.getItem("dd_paleta") || "fiolet") === k ? "on" : ""}"></button>`).join("")}</div></div>
+    <div class="k"><h2>🌗 Wygląd panelu</h2><div class="rz"><button type="button" id="mC">🌙 Ciemny</button><button type="button" id="mJ">☀️ Jasny</button>
     <label class="mut" style="flex:none"><input type="checkbox" id="mS" style="width:auto" ${localStorage.getItem("dd_snieg") === "0" ? "" : "checked"}> ❄️ padający śnieg</label></div></div>
     <div class="k"><h2>⚙️ Zmień hasło</h2><form id="fH">
     <label>Stare hasło</label><input type="password" name="s" required autocomplete="current-password">
     <label>Nowe hasło (min. 8 znaków)</label><input type="password" name="n" minlength="8" required autocomplete="new-password">
     <div class="rz" style="margin-top:12px"><button class="g">Zmień</button></div></form></div>`;
+  $("#mTap").onclick = e => { const b = e.target.closest("[data-tap]"); if (!b) return; ustawTlo(b.dataset.tap); T.querySelectorAll("[data-tap]").forEach(x => x.classList.toggle("on", x === b)); };
+  $("#mPal").onclick = e => { const b = e.target.closest("[data-pal]"); if (!b) return; ustawPalete(b.dataset.pal); T.querySelectorAll("[data-pal]").forEach(x => x.classList.toggle("on", x === b)); };
   const motyw = m => { document.body.classList.toggle("jasny", m === "jasny"); localStorage.setItem("dd_motyw", m); };
   $("#mC").onclick = () => motyw("ciemny"); $("#mJ").onclick = () => motyw("jasny");
   $("#mS").onchange = e => { localStorage.setItem("dd_snieg", e.target.checked ? "1" : "0"); $("#snieg").style.display = e.target.checked ? "" : "none"; };
@@ -1061,6 +1091,122 @@ if (S.token && S.adres) start();
     p.innerHTML = '<span class="pisz"></span>'; const s = p.firstChild;
     const t = setInterval(() => { s.textContent = txt.slice(0, ++i); if (i >= txt.length) { clearInterval(t); setTimeout(() => p.innerHTML = html, 900); } }, 45); }
 })();
+
+// ================= v2.2: tapety na żywo i palety =================
+const TAPETY = {
+  swieta: {nazwa: "🎄 Święta", podglad: "linear-gradient(#0b1a3a 0 55%,#e8f1ff 55%)"},
+  zorza: {nazwa: "🌌 Zorza", podglad: "linear-gradient(135deg,#7c5cff,#00d4ff,#ff4d9d)"},
+  siec: {nazwa: "🕸️ Sieć", podglad: "radial-gradient(circle at 30% 40%,#7c5cff 0 3px,transparent 4px),radial-gradient(circle at 70% 60%,#00d4ff 0 3px,transparent 4px),#0b0f1a"},
+  kosmos: {nazwa: "🚀 Kosmos", podglad: "radial-gradient(circle,#fff 0 1px,transparent 2px) 0 0/18px 18px,#02030a"},
+  matrix: {nazwa: "💚 Matrix", podglad: "linear-gradient(#003b00,#000)"},
+  synthwave: {nazwa: "🌆 Synthwave", podglad: "linear-gradient(#3b0a63,#ff2e88 60%,#12002b 61%)"},
+  ocean: {nazwa: "🌊 Ocean", podglad: "linear-gradient(#012a4a,#2c7da0,#61a5c2)"},
+};
+const PALETY = [["fiolet", "#7c5cff", "#00d4ff"], ["cyjan", "#00c2ff", "#00ffd5"], ["roz", "#ff4d9d", "#ff9a5c"], ["ziel", "#22c55e", "#a3e635"], ["pom", "#ff7a18", "#ffd166"]];
+function ustawPalete(k) { PALETY.forEach(([n]) => document.body.classList.remove("paleta-" + n)); if (k !== "fiolet") document.body.classList.add("paleta-" + k); localStorage.setItem("dd_paleta", k); }
+const ustawTlo = (() => {
+  const c = $("#tlo"), x = c.getContext("2d"), ruch = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let tryb = "zorza", W = 0, H = 0, czas = 0, mysz = {x: -999, y: -999}, pkt = [], gw = [], kol = [], sn = [], dym = [], sanie = -1;
+  const kolor = n => getComputedStyle(document.body).getPropertyValue(n).trim() || "#7c5cff";
+  const rozmiar = () => { W = c.width = innerWidth; H = c.height = innerHeight; init(); };
+  addEventListener("resize", rozmiar); addEventListener("pointermove", e => { mysz = {x: e.clientX, y: e.clientY}; }, {passive: true});
+  function init() {
+    if (tryb === "siec") pkt = Array.from({length: Math.min(90, W * H / 16000)}, () => ({x: Math.random() * W, y: Math.random() * H, vx: (Math.random() - .5) * .5, vy: (Math.random() - .5) * .5}));
+    if (tryb === "kosmos") gw = Array.from({length: 420}, () => ({x: (Math.random() - .5) * W, y: (Math.random() - .5) * H, z: Math.random() * W}));
+    if (tryb === "matrix") kol = Array.from({length: Math.ceil(W / 16)}, () => Math.random() * -H / 16);
+    if (tryb === "swieta") { sn = Array.from({length: Math.min(260, W / 5)}, () => ({x: Math.random() * W, y: Math.random() * H, r: .8 + Math.random() * 2.6, v: .4 + Math.random() * 1.2, d: Math.random() * 6}));
+      gw = Array.from({length: 120}, () => ({x: Math.random() * W, y: Math.random() * H * .5, r: Math.random() * 1.4 + .3, f: Math.random() * 6})); dym = []; sanie = -1; }
+  }
+  const ZN = "アイウエオカキクケコサシスセソ0123456789HAŻÓŁĆ<>/{}#";
+  function klatka() {
+    czas += 1;
+    if (tryb === "siec") {
+      x.clearRect(0, 0, W, H); const a1 = kolor("--a1"), a2 = kolor("--a2");
+      for (const p of pkt) {
+        const dx = p.x - mysz.x, dy = p.y - mysz.y, d = Math.hypot(dx, dy);
+        if (d < 140) { p.vx += dx / d * .06; p.vy += dy / d * .06; }
+        p.vx *= .99; p.vy *= .99; p.x += p.vx + (Math.random() - .5) * .1; p.y += p.vy + (Math.random() - .5) * .1;
+        if (p.x < 0 || p.x > W) p.vx *= -1; if (p.y < 0 || p.y > H) p.vy *= -1;
+      }
+      for (let i = 0; i < pkt.length; i++) for (let j = i + 1; j < pkt.length; j++) {
+        const d = Math.hypot(pkt[i].x - pkt[j].x, pkt[i].y - pkt[j].y);
+        if (d < 130) { x.strokeStyle = a1; x.globalAlpha = (1 - d / 130) * .5; x.beginPath(); x.moveTo(pkt[i].x, pkt[i].y); x.lineTo(pkt[j].x, pkt[j].y); x.stroke(); }
+      }
+      x.globalAlpha = 1; x.fillStyle = a2; for (const p of pkt) { x.beginPath(); x.arc(p.x, p.y, 2.2, 0, 7); x.fill(); }
+    } else if (tryb === "kosmos") {
+      x.fillStyle = "rgba(2,3,10,.35)"; x.fillRect(0, 0, W, H);
+      const v = 6 + Math.max(0, (mysz.x - W / 2) / W) * 24;
+      for (const s of gw) {
+        s.z -= v; if (s.z <= 1) { s.x = (Math.random() - .5) * W; s.y = (Math.random() - .5) * H; s.z = W; }
+        const k = 128 / s.z, px = s.x * k + W / 2, py = s.y * k + H / 2, r = Math.max(.4, (1 - s.z / W) * 2.6);
+        x.fillStyle = `rgba(220,230,255,${1 - s.z / W})`; x.beginPath(); x.arc(px, py, r, 0, 7); x.fill();
+      }
+    } else if (tryb === "matrix") {
+      x.fillStyle = "rgba(0,0,0,.08)"; x.fillRect(0, 0, W, H); x.font = "15px monospace";
+      kol.forEach((y, i) => { x.fillStyle = Math.random() > .975 ? "#d9ffd9" : "#22c55e"; x.fillText(ZN[Math.floor(Math.random() * ZN.length)], i * 16, y * 16);
+        kol[i] = y * 16 > H && Math.random() > .975 ? 0 : y + 1; });
+    } else if (tryb === "swieta") {
+      const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#050b1f"); g.addColorStop(.6, "#13285a"); g.addColorStop(1, "#1e3a6e"); x.fillStyle = g; x.fillRect(0, 0, W, H);
+      for (const s of gw) { x.globalAlpha = .4 + .6 * Math.abs(Math.sin(czas / 40 + s.f)); x.fillStyle = "#fff"; x.beginPath(); x.arc(s.x, s.y, s.r, 0, 7); x.fill(); } x.globalAlpha = 1;
+      // księżyc
+      const kx = W * .82, ky = H * .16, kr = Math.min(W, H) * .06; const kg = x.createRadialGradient(kx, ky, kr * .2, kx, ky, kr * 3); kg.addColorStop(0, "rgba(255,248,220,.35)"); kg.addColorStop(1, "transparent");
+      x.fillStyle = kg; x.beginPath(); x.arc(kx, ky, kr * 3, 0, 7); x.fill(); x.fillStyle = "#fff8dc"; x.beginPath(); x.arc(kx, ky, kr, 0, 7); x.fill();
+      x.fillStyle = "rgba(200,190,150,.35)"; [[-.3, -.2, .22], [.25, .15, .16], [-.05, .35, .12], [.35, -.3, .1]].forEach(([a, b, r]) => { x.beginPath(); x.arc(kx + a * kr, ky + b * kr, r * kr, 0, 7); x.fill(); });
+      // sanie Mikołaja co ~18 s
+      if (sanie < 0 && czas % 1100 === 200) sanie = 0;
+      if (sanie >= 0) { sanie += 2.2; const sx = W + 60 - sanie, sy = H * .22 + Math.sin(sanie / 60) * 25;
+        x.font = Math.round(Math.min(W, H) * .045) + "px serif"; x.fillText("🦌🦌🦌🛷🎅", sx, sy); if (sx < -400) sanie = -1; }
+      // pagórki
+      const pag = (y0, a, kol) => { x.fillStyle = kol; x.beginPath(); x.moveTo(0, H); for (let px = 0; px <= W; px += 20) x.lineTo(px, y0 + Math.sin(px / a) * 30 + Math.sin(px / (a * .37)) * 12); x.lineTo(W, H); x.fill(); };
+      pag(H * .72, 260, "#c9d9f0"); pag(H * .8, 180, "#e8f1ff");
+      // domek
+      const s = Math.min(W, H) / 700, hx = W * .62, hy = H * .8;
+      x.save(); x.translate(hx, hy); x.scale(s, s);
+      x.fillStyle = "#6d3b2a"; x.fillRect(-90, -110, 180, 110); x.fillStyle = "#4e2a1e"; x.fillRect(40, -200, 26, 70);
+      x.fillStyle = "#8b2e2e"; x.beginPath(); x.moveTo(-110, -105); x.lineTo(0, -190); x.lineTo(110, -105); x.fill();
+      x.fillStyle = "#fff"; x.beginPath(); x.moveTo(-116, -104); x.quadraticCurveTo(-60, -120, 0, -192); x.quadraticCurveTo(60, -120, 116, -104); x.lineTo(110, -96); x.quadraticCurveTo(60, -112, 0, -178); x.quadraticCurveTo(-60, -112, -110, -96); x.fill();
+      const okno = (ox, oy) => { const sw = .75 + .25 * Math.sin(czas / 20 + ox); x.fillStyle = `rgba(255,${190 + 40 * sw},90,1)`; x.shadowColor = "#ffcf5a"; x.shadowBlur = 25 * sw;
+        x.fillRect(ox, oy, 38, 34); x.shadowBlur = 0; x.strokeStyle = "#4e2a1e"; x.lineWidth = 4; x.strokeRect(ox, oy, 38, 34); x.beginPath(); x.moveTo(ox + 19, oy); x.lineTo(ox + 19, oy + 34); x.moveTo(ox, oy + 17); x.lineTo(ox + 38, oy + 17); x.stroke(); };
+      okno(-70, -80); okno(32, -80); x.fillStyle = "#3b1d14"; x.fillRect(-18, -62, 36, 62); x.fillStyle = "#2e7d32"; x.beginPath(); x.arc(0, -78, 10, 0, 7); x.fill();
+      // lampki na dachu
+      for (let i = 0; i < 11; i++) { const lx = -100 + i * 20, ly = -100 + Math.abs(lx) * -.0 ; x.fillStyle = ["#ff5252", "#ffd740", "#69f0ae", "#40c4ff"][(i + Math.floor(czas / 25)) % 4]; x.beginPath(); x.arc(lx, -96, 5, 0, 7); x.fill(); }
+      x.restore();
+      // dym z komina
+      if (czas % 6 === 0) dym.push({x: hx + 53 * s, y: hy - 205 * s, r: 6 * s, a: .5});
+      dym = dym.filter(d => d.a > .02); for (const d of dym) { d.y -= .6; d.x += Math.sin(d.y / 30) * .4 + .3; d.r += .12; d.a -= .004; x.fillStyle = `rgba(220,225,235,${d.a})`; x.beginPath(); x.arc(d.x, d.y, d.r, 0, 7); x.fill(); }
+      // choinka
+      const cx = W * .3, cy = H * .83, cs = Math.min(W, H) / 650;
+      x.save(); x.translate(cx, cy); x.scale(cs, cs);
+      x.fillStyle = "#4e2a1e"; x.fillRect(-12, -10, 24, 30);
+      [[-110, 0, 110, 0, 0, -120], [-90, -70, 90, -70, 0, -180], [-65, -135, 65, -135, 0, -235]].forEach(([a, b, c, d, e, f]) => { x.fillStyle = "#1b5e20"; x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.lineTo(e, f); x.fill(); });
+      const lam = [[-60, -20], [40, -35], [-20, -60], [70, -10], [-45, -95], [30, -110], [-10, -150], [35, -160], [-30, -175], [5, -205], [80, -40], [-80, -45]];
+      lam.forEach(([lx, ly], i) => { const on = (Math.floor(czas / 18) + i) % 3; x.fillStyle = ["#ff5252", "#ffd740", "#40c4ff"][on]; x.shadowColor = x.fillStyle; x.shadowBlur = 12; x.beginPath(); x.arc(lx, ly, 7, 0, 7); x.fill(); });
+      x.shadowBlur = 20; x.shadowColor = "#ffd740"; x.fillStyle = "#ffd740"; x.font = "46px serif"; x.textAlign = "center"; x.fillText("⭐", 0, -228); x.shadowBlur = 0; x.textAlign = "left";
+      x.restore();
+      // bałwan
+      x.font = Math.round(Math.min(W, H) * .1) + "px serif"; x.fillText("⛄", W * .08, H * .9);
+      x.font = Math.round(Math.min(W, H) * .06) + "px serif"; x.fillText("🎁", W * .36, H * .9); x.fillText("🎁", W * .41, H * .92);
+      // śnieg
+      x.fillStyle = "#fff"; for (const f of sn) { f.y += f.v; f.x += Math.sin(czas / 50 + f.d) * .5; if (f.y > H) { f.y = -5; f.x = Math.random() * W; } x.globalAlpha = .85; x.beginPath(); x.arc(f.x, f.y, f.r, 0, 7); x.fill(); } x.globalAlpha = 1;
+    } else if (tryb === "ocean") {
+      const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#011627"); g.addColorStop(1, "#01497c"); x.fillStyle = g; x.fillRect(0, 0, W, H);
+      ["rgba(42,157,244,.25)", "rgba(97,165,194,.22)", "rgba(169,214,229,.18)", "rgba(255,255,255,.10)"].forEach((k, n) => {
+        x.fillStyle = k; x.beginPath(); x.moveTo(0, H);
+        for (let px = 0; px <= W; px += 12) x.lineTo(px, H * (.55 + n * .1) + Math.sin(px / (120 + n * 40) + czas / (40 - n * 6)) * (18 + n * 6) + Math.sin(px / 47 + czas / 25) * 5);
+        x.lineTo(W, H); x.fill(); });
+    }
+    if (ruch && ["siec", "kosmos", "matrix", "ocean", "swieta"].includes(tryb)) requestAnimationFrame(klatka);
+  }
+  return t => {
+    tryb = TAPETY[t] ? t : "zorza"; document.body.dataset.tlo = tryb; localStorage.setItem("dd_tlo", tryb);
+    x.clearRect(0, 0, W, H); rozmiar(); if (tryb === "matrix") { x.fillStyle = "#000"; x.fillRect(0, 0, W, H); }
+    $("#snieg").style.display = tryb === "zorza" && localStorage.getItem("dd_snieg") !== "0" ? "" : "none";
+    klatka();
+  };
+})();
+$("#tloBtn").onclick = () => { const k = Object.keys(TAPETY), t = k[(k.indexOf(localStorage.getItem("dd_tlo") || "zorza") + 1) % k.length]; ustawTlo(t); toast("Tapeta: " + TAPETY[t].nazwa); };
+ustawPalete(localStorage.getItem("dd_paleta") || "fiolet");
+ustawTlo(localStorage.getItem("dd_tlo") || (new Date().getMonth() === 11 || (new Date().getMonth() === 0 && new Date().getDate() <= 6) ? "swieta" : "zorza"));
 </script>
 </body>
 </html>
