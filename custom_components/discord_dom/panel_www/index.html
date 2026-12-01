@@ -68,6 +68,10 @@ table{width:100%;border-collapse:collapse}td{padding:6px;border-bottom:1px solid
     <p class="err" id="bladLogin"></p>
     <button class="g" style="width:100%">Zaloguj 🎄</button>
   </form>
+  <div style="display:flex;align-items:center;gap:10px;margin:14px 0;color:var(--mut)"><hr style="flex:1;border-color:#2c3e50">albo<hr style="flex:1;border-color:#2c3e50"></div>
+  <button class="b" id="zDiscord" style="width:100%;display:flex;gap:8px;justify-content:center;align-items:center">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.3 4.4A19.8 19.8 0 0 0 15.4 3l-.6 1.3a18.4 18.4 0 0 0-5.5 0L8.6 3a19.7 19.7 0 0 0-4.9 1.5C.6 9.1-.3 13.7.1 18.2a19.9 19.9 0 0 0 6 3l1.3-2.1a12.9 12.9 0 0 1-2-1l.5-.4a14.2 14.2 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 1l1.3 2.1a19.8 19.8 0 0 0 6-3c.5-5.2-.8-9.7-3.6-13.8ZM8 15.4c-1.2 0-2.2-1.1-2.2-2.4S6.8 10.6 8 10.6s2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z"/></svg>
+    Zaloguj przez Discord</button>
 </section>
 
 <div id="app" class="ukryj">
@@ -126,6 +130,18 @@ $("#fLogin").addEventListener("submit", async e => {
     start();
   } catch (err) { $("#bladLogin").textContent = err.message; }
 });
+$("#zDiscord").onclick = () => {
+  if (!NA_HA) {
+    const a = $("#adres").value.trim();
+    if (!/^https:\/\//.test(a)) { $("#bladLogin").textContent = "Najpierw wpisz adres Home Assistanta (https://…)"; return; }
+    S.adres = a; localStorage.setItem("dd_adres", a);
+  }
+  location.href = S.adres.replace(/\/+$/, "") + "/api/discord_dom/panel/discord?wroc=" + encodeURIComponent(location.href.split("#")[0]);
+};
+(() => { const h = new URLSearchParams(location.hash.slice(1));
+  if (h.get("dd_token")) { S.token = h.get("dd_token"); localStorage.setItem("dd_token", S.token); }
+  if (h.get("dd_blad")) $("#bladLogin").textContent = h.get("dd_blad");
+  if (h.has("dd_token") || h.has("dd_blad")) history.replaceState(null, "", location.pathname + location.search); })();
 function wyloguj(cicho) {
   if (!cicho && S.token) api("wyloguj").catch(() => {});
   S.token = null; localStorage.removeItem("dd_token");
@@ -375,15 +391,38 @@ async function konta(T) {
   T.innerHTML = `<div class="k"><h2>🔑 Kto ma dostęp do panelu</h2><div class="lista" id="lk"></div></div>
     <div class="k"><h2>➕ Daj komuś dostęp</h2><form id="fA">
       <div class="rz"><div><label>Login</label><input name="login" required pattern="[A-Za-z0-9._]{3,30}"></div><div><label>Nazwa (widoczna)</label><input name="nazwa"></div></div>
-      <div class="rz"><div><label>Hasło (min. 8 znaków)</label><input name="haslo" type="password" minlength="8" required autocomplete="new-password"></div>
+      <div class="rz"><div><label>Konto Discord (wtedy hasło niepotrzebne)</label><select name="discord_id"></select></div>
+      <div><label>Hasło (min. 8 znaków, opcjonalne z Discordem)</label><input name="haslo" type="password" minlength="8" autocomplete="new-password"></div>
       <div><label>Rola</label><select name="rola"><option value="moderator">🛡️ Moderator – wszystko poza dostępem i dziennikiem</option><option value="wlasciciel">👑 Właściciel – wszystko</option></select></div>
       <button class="g">Dodaj</button></div></form></div>`;
-  const l = await api("konta").catch(e => (toast(e.message, true), []));
-  $("#lk").innerHTML = l.map(k => `<div class="os"><div class="n"><b>${k.rola === "wlasciciel" ? "👑" : "🛡️"} ${esc(k.nazwa)}</b><small>login: ${esc(k.login)}</small></div>
-    <div class="a">${k.login === S.ja.login ? '<span class="mut">to Ty</span>' : `<button class="r" data-l="${esc(k.login)}">Zabierz dostęp</button>`}</div></div>`).join("");
-  $("#lk").onclick = e => { const b = e.target.closest("button[data-l]"); if (b && confirm("Zabrać dostęp " + b.dataset.l + "?")) zrob(b, () => api("konto_usun", {login: b.dataset.l}), "Dostęp zabrany").then(() => konta(T)); };
+  const w = await api("konta").catch(e => (toast(e.message, true), {konta: []}));
+  if (!S.ludzie?.length) S.ludzie = await api("czlonkowie").catch(() => []);
+  const osoba = id => S.ludzie.find(o => o.id === String(id));
+  const opcjeDc = (wybr) => `<option value="">— bez Discorda —</option>` + S.ludzie.filter(o => !o.bot).map(o => `<option value="${esc(o.id)}" ${String(wybr) === o.id ? "selected" : ""}>${esc(o.nazwa)} (@${esc(o.login)})</option>`).join("");
+  $("#lk").innerHTML = w.konta.map(k => { const o = k.discord_id && osoba(k.discord_id);
+    return `<div class="os">${o ? `<img src="${esc(o.awatar)}" alt="">` : ""}<div class="n"><b>${k.rola === "wlasciciel" ? "👑" : "🛡️"} ${esc(k.nazwa)}</b>
+      <small>login: ${esc(k.login)} · ${k.discord_id ? "🟦 Discord: " + esc(o ? o.nazwa : k.discord_id) : "bez Discorda"}</small></div>
+      <div class="a"><button data-dc="${esc(k.login)}" data-id="${esc(k.discord_id || "")}">🔗 Discord</button>
+      ${k.login === S.ja.login ? '<span class="mut">to Ty</span>' : `<button class="r" data-l="${esc(k.login)}">Zabierz dostęp</button>`}</div></div>`; }).join("");
+  $("#lk").onclick = e => {
+    const b = e.target.closest("button[data-l]"); if (b && confirm("Zabrać dostęp " + b.dataset.l + "?")) zrob(b, () => api("konto_usun", {login: b.dataset.l}), "Dostęp zabrany").then(() => konta(T));
+    const d = e.target.closest("button[data-dc]");
+    if (d) okno(`<h3>🔗 Konto Discord dla ${esc(d.dataset.dc)}</h3><p class="mut">Ta osoba będzie mogła logować się przyciskiem „Zaloguj przez Discord”.</p><label>Osoba z serwera</label><select name="id">${opcjeDc(d.dataset.id)}</select>`,
+      f => zrob(d, () => api("konto_discord", {login: d.dataset.dc, discord_id: f.id.value}), "Zapisane 🔗").then(() => konta(T)));
+  };
+  const cb = S.adres.replace(/\/+$/, "") + "/api/discord_dom/panel/discord_cb";
+  T.insertAdjacentHTML("beforeend", `<div class="k"><h2>🟦 Logowanie przez Discord ${w.discord_gotowy ? "✅ włączone" : "– wyłączone"}</h2>
+    <ol class="mut" style="padding-left:1.2em"><li>Wejdź na <a href="https://discord.com/developers/applications" target="_blank" rel="noopener" style="color:var(--gold)">Discord Developer Portal</a> → aplikacja bota → <b>OAuth2</b>.</li>
+    <li>W <b>Redirects</b> dodaj adres (każdy, z którego otwierasz panel):<br><code style="user-select:all">${esc(cb)}</code></li>
+    <li>Kliknij <b>Reset Secret</b> przy Client Secret, skopiuj i wklej poniżej (zostaje tylko w Twoim HA).</li></ol>
+    <form id="fD" class="rz"><input name="s" type="password" placeholder="Client Secret" autocomplete="off" required><button class="g">Zapisz</button>
+    ${w.discord_gotowy ? '<button type="button" class="r" id="dOff">Wyłącz</button>' : ""}</form>
+    <p class="mut">Ty (właściciel aplikacji bota) logujesz się Discordem od razu. Innym podepnij konto przyciskiem 🔗 Discord albo przy dodawaniu.</p></div>`);
+  $("#fD").onsubmit = e => { e.preventDefault(); zrob(e.submitter, () => api("discord_sekret", {sekret: e.target.s.value}), "Logowanie Discordem włączone 🟦").then(() => konta(T)); };
+  if ($("#dOff")) $("#dOff").onclick = e => confirm("Wyłączyć logowanie przez Discord?") && zrob(e.target, () => api("discord_sekret", {sekret: ""}), "Wyłączone").then(() => konta(T));
+  $("#fA [name=discord_id]").innerHTML = opcjeDc("");
   $("#fA").onsubmit = e => { e.preventDefault(); const f = e.target;
-    zrob(e.submitter, () => api("konto_dodaj", {login: f.login.value, nazwa: f.nazwa.value, haslo: f.haslo.value, rola: f.rola.value}), "Dostęp dodany 🔑").then(() => konta(T)); };
+    zrob(e.submitter, () => api("konto_dodaj", {login: f.login.value, nazwa: f.nazwa.value, haslo: f.haslo.value, rola: f.rola.value, discord_id: f.discord_id.value}), "Dostęp dodany 🔑").then(() => konta(T)); };
 }
 async function dziennik(T) {
   T.innerHTML = `<div class="k"><h2>📒 Dziennik</h2><table id="td"></table></div>`;

@@ -74,6 +74,7 @@ class Panel:
         self.store = Store(hass, 1, f"{DOMAIN}.panel")
         self.dane: dict[str, Any] = {}
         self.proby: dict[str, list[float]] = {}
+        self.stany: dict[str, dict] = {}  # OAuth2 state -> {wroc, do}
 
     async def wczytaj(self) -> None:
         self.dane = await self.store.async_load() or {}
@@ -112,11 +113,30 @@ class Panel:
             await self.zapisz()
             raise Blad("Zły login albo hasło", 401)
         self.proby.pop(ip, None)
-        token = secrets.token_urlsafe(32)
-        self.dane["sesje"][hashlib.sha256(token.encode()).hexdigest()] = {"login": login.strip().lower(), "do": teraz + SESJA.total_seconds()}
+        token = self._sesja(login.strip().lower())
         self.loguj(login, f"✅ logowanie z {ip}")
         await self.zapisz()
         return {"token": token, "login": login.strip().lower(), "rola": konto["rola"], "nazwa": konto.get("nazwa") or login}
+
+    def _sesja(self, login: str) -> str:
+        token = secrets.token_urlsafe(32)
+        self.dane["sesje"][hashlib.sha256(token.encode()).hexdigest()] = {"login": login, "do": time.time() + SESJA.total_seconds()}
+        return token
+
+    def konto_discord(self, uid: int) -> str | None:
+        for login, k in self.dane["konta"].items():
+            if str(k.get("discord_id") or "") == str(uid):
+                return login
+        try:
+            wl = getattr(self.bot(), "wlasciciele", set())
+        except Blad:
+            wl = set()
+        if uid in wl:  # właściciel aplikacji Discord = właściciel panelu
+            for login, k in self.dane["konta"].items():
+                if k["rola"] == "wlasciciel":
+                    k["discord_id"] = str(uid)
+                    return login
+        return None
 
     def kto(self, token: str | None) -> tuple[str, dict]:
         s = self.dane["sesje"].get(hashlib.sha256((token or "").encode()).hexdigest())
@@ -143,22 +163,59 @@ class Panel:
             konto["haslo"] = await self.hass.async_add_executor_job(hashuj, d["nowe"])
             self.loguj(login, "🔑 zmiana hasła")
             return True
-        if akcja in ("konta", "konto_dodaj", "konto_usun", "dziennik") and not wl:
+        if akcja in ("konta", "konto_dodaj", "konto_usun", "konto_discord", "dziennik", "discord_sekret") and not wl:
             raise Blad("Tylko właściciel panelu", 403)
         if akcja == "konta":
-            return [{"login": k, "rola": v["rola"], "nazwa": v.get("nazwa") or k} for k, v in self.dane["konta"].items()]
+            return {"konta": [{"login": k, "rola": v["rola"], "nazwa": v.get("nazwa") or k, "discord_id": v.get("discord_id")}
+                              for k, v in self.dane["konta"].items()],
+                    "discord_gotowy": bool(self.dane.get("discord_secret"))}
+        if akcja == "discord_sekret":
+            if not wl:
+                raise Blad("Tylko właściciel panelu", 403)
+            t = str(d.get("sekret", "")).strip()
+            if t and not (20 <= len(t) <= 64 and t.replace("-", "").replace("_", "").isalnum()):
+                raise Blad("To nie wygląda na Client Secret z Discord Developer Portal")
+            if t:
+                self.dane["discord_secret"] = t
+            else:
+                self.dane.pop("discord_secret", None)
+            self.loguj(login, "🔐 logowanie przez Discord " + ("włączone" if t else "wyłączone"))
+            return True
         if akcja == "konto_dodaj":
             nl = str(d.get("login", "")).strip().lower()
             if not nl.isascii() or not nl.replace("_", "").replace(".", "").isalnum() or not 3 <= len(nl) <= 30:
                 raise Blad("Login: 3–30 znaków, litery/cyfry/._")
-            if len(d.get("haslo", "")) < 8:
-                raise Blad("Hasło musi mieć co najmniej 8 znaków")
+            did = str(d.get("discord_id") or "").strip()
+            if did and not did.isdigit():
+                raise Blad("Złe ID Discorda")
+            istnieje = self.dane["konta"].get(nl)
+            if len(d.get("haslo", "")) < 8 and not did and not istnieje:
+                raise Blad("Hasło musi mieć co najmniej 8 znaków (albo wybierz konto Discord)")
+            if did and any(str(k.get("discord_id")) == did for n, k in self.dane["konta"].items() if n != nl):
+                raise Blad("To konto Discord jest już przypisane komuś innemu")
             rola = d.get("rola") if d.get("rola") in ROLE else "moderator"
             if nl == login and rola != "wlasciciel":
                 raise Blad("Nie odbieraj sobie roli właściciela")
-            self.dane["konta"][nl] = {"haslo": await self.hass.async_add_executor_job(hashuj, d["haslo"]), "rola": rola,
-                                      "nazwa": str(d.get("nazwa") or nl)[:40]}
+            if len(d.get("haslo", "")) >= 8:
+                hasz = await self.hass.async_add_executor_job(hashuj, d["haslo"])
+            elif istnieje:
+                hasz = istnieje["haslo"]
+            else:
+                hasz = await self.hass.async_add_executor_job(hashuj, secrets.token_urlsafe(24))
+            did = did or (istnieje or {}).get("discord_id") or ""
+            self.dane["konta"][nl] = {"haslo": hasz, "rola": rola,
+                                      "nazwa": str(d.get("nazwa") or nl)[:40], "discord_id": did or None}
             self.loguj(login, f"👤 konto {nl} ({rola})")
+            return True
+        if akcja == "konto_discord":
+            nl = str(d.get("login", "")).lower()
+            did = str(d.get("discord_id") or "").strip()
+            if nl not in self.dane["konta"] or (did and not did.isdigit()):
+                raise Blad("Złe dane")
+            if did and any(str(k.get("discord_id")) == did for n, k in self.dane["konta"].items() if n != nl):
+                raise Blad("To konto Discord jest już przypisane komuś innemu")
+            self.dane["konta"][nl]["discord_id"] = did or None
+            self.loguj(login, f"🔗 Discord {'podpięty do' if did else 'odpięty od'} {nl}")
             return True
         if akcja == "konto_usun":
             nl = str(d.get("login", "")).lower()
@@ -519,12 +576,110 @@ class PanelView(HomeAssistantView):
             return self._odp(request, {"blad": "Błąd po stronie bota – szczegóły w logach HA"}, 500)
 
 
+def _bezpieczny_powrot(wroc: str, request: web.Request) -> bool:
+    from urllib.parse import urlparse
+
+    u = urlparse(wroc)
+    if u.scheme not in ("http", "https") or not u.netloc:
+        return False
+    return f"{u.scheme}://{u.netloc}" in ORIGINS or u.netloc == request.host
+
+
+class DiscordStartView(HomeAssistantView):
+    url = URL_API + "/discord"
+    name = "api:discord_dom:panel:discord"
+    requires_auth = False
+
+    def __init__(self, panel: Panel) -> None:
+        self.panel = panel
+
+    async def get(self, request: web.Request) -> web.StreamResponse:
+        from urllib.parse import urlencode
+
+        wroc = request.query.get("wroc", "")
+        if not _bezpieczny_powrot(wroc, request):
+            return web.Response(text="Zły adres powrotu", status=400)
+        if not self.panel.dane.get("discord_secret"):
+            raise web.HTTPFound(wroc.split("#")[0] + "#dd_blad=" + "Logowanie przez Discord nie jest jeszcze włączone")
+        try:
+            bot = self.panel.bot()
+        except Blad:
+            raise web.HTTPFound(wroc.split("#")[0] + "#dd_blad=Bot nie działa") from None
+        teraz = time.time()
+        self.panel.stany = {k: v for k, v in self.panel.stany.items() if v["do"] > teraz}
+        if len(self.panel.stany) > 200:
+            return web.Response(text="Za dużo prób", status=429)
+        stan = secrets.token_urlsafe(24)
+        cb = f"{request.scheme}://{request.host}{URL_API}/discord_cb"
+        self.panel.stany[stan] = {"wroc": wroc.split("#")[0], "do": teraz + 600, "cb": cb}
+        q = urlencode({"client_id": bot.client.user.id, "response_type": "code", "scope": "identify", "redirect_uri": cb,
+                       "state": stan, "prompt": "none"})
+        raise web.HTTPFound("https://discord.com/oauth2/authorize?" + q)
+
+
+class DiscordPowrotView(HomeAssistantView):
+    url = URL_API + "/discord_cb"
+    name = "api:discord_dom:panel:discord_cb"
+    requires_auth = False
+
+    def __init__(self, panel: Panel) -> None:
+        self.panel = panel
+
+    async def get(self, request: web.Request) -> web.StreamResponse:
+        from urllib.parse import quote
+
+        from homeassistant.helpers.aiohttp_client import async_get_clientsession
+
+        st = self.panel.stany.pop(request.query.get("state", ""), None)
+        if not st or st["do"] < time.time():
+            return web.Response(text="Link logowania wygasł – spróbuj jeszcze raz", status=400)
+        wroc = st["wroc"]
+
+        def blad(t: str) -> web.HTTPFound:
+            return web.HTTPFound(wroc + "#dd_blad=" + quote(t))
+
+        ip = request.remote or "?"
+        p = [t for t in self.panel.proby.get(ip, []) if time.time() - t < BLOKADA]
+        if len(p) >= MAX_PROB:
+            raise blad("Za dużo prób – spróbuj za 15 minut")
+        kod = request.query.get("code")
+        if not kod:
+            raise blad("Logowanie anulowane")
+        bot = self.panel.bot()
+        sesja = async_get_clientsession(self.panel.hass)
+        async with sesja.post("https://discord.com/api/v10/oauth2/token", data={
+            "client_id": str(bot.client.user.id), "client_secret": self.panel.dane.get("discord_secret", ""),
+            "grant_type": "authorization_code", "code": kod, "redirect_uri": st["cb"],
+        }) as r:
+            if r.status != 200:
+                _LOGGER.warning("Panel: Discord OAuth token %s: %s", r.status, (await r.text())[:200])
+                raise blad("Discord odrzucił logowanie – sprawdź Client Secret i Redirect w Developer Portal")
+            at = (await r.json()).get("access_token")
+        async with sesja.get("https://discord.com/api/v10/users/@me", headers={"Authorization": f"Bearer {at}"}) as r:
+            ja = await r.json()
+        uid = int(ja.get("id") or 0)
+        login = self.panel.konto_discord(uid)
+        nazwa = ja.get("global_name") or ja.get("username") or str(uid)
+        if not login:
+            p.append(time.time())
+            self.panel.proby[ip] = p
+            self.panel.loguj(nazwa[:40], f"❌ Discord bez dostępu ({uid}) z {ip}")
+            await self.panel.zapisz()
+            raise blad(f"{nazwa}, nie masz dostępu do panelu. Poproś właściciela o dodanie Twojego konta Discord.")
+        token = self.panel._sesja(login)
+        self.panel.loguj(login, f"✅ logowanie przez Discord ({nazwa}) z {ip}")
+        await self.panel.zapisz()
+        raise web.HTTPFound(wroc + "#dd_token=" + token)
+
+
 async def async_setup_panel(hass: HomeAssistant) -> None:
     panel = Panel(hass)
     await panel.wczytaj()
     if not panel.dane["konta"]:
         _LOGGER.warning("Panel discord_dom: brak kont – utwórz je usługą discord_dom.panel_konto")
     hass.http.register_view(PanelView(panel))
+    hass.http.register_view(DiscordStartView(panel))
+    hass.http.register_view(DiscordPowrotView(panel))
     await hass.http.async_register_static_paths(
         [StaticPathConfig(URL_STRONA, str(Path(__file__).parent / "panel_www"), cache_headers=False)]
     )

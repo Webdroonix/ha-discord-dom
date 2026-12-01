@@ -345,6 +345,7 @@ class DomBot:
             info = await c.application_info()
             wlasciciele = {m.id for m in info.team.members} if info.team else {info.owner.id}
             bot.uzytkownicy |= wlasciciele
+            bot.wlasciciele = wlasciciele
             bot.nazwa = str(c.user)
             bot.zaproszenie = (
                 f"https://discord.com/oauth2/authorize?client_id={c.user.id}&scope=bot%20applications.commands&permissions={UPRAWNIENIA}"
