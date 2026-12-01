@@ -818,6 +818,8 @@ class Panel:
         async with sesja.put(url, headers=nagl, json=body) as r:
             if r.status == 409:
                 raise Blad("Ktoś zmienił plik w międzyczasie – odśwież i spróbuj jeszcze raz", 409)
+            if r.status == 403:
+                raise Blad("Token GitHuba ma tylko odczyt – na GitHubie w ustawieniach tokena zmień Contents na „Read and write” (repo ha-niezbednik)", 502)
             if r.status >= 300:
                 raise Blad(f"GitHub: błąd {r.status}", 502)
             return True
