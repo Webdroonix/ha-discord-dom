@@ -8,6 +8,8 @@
 <title>Panel bota · Webdroonix</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎄</text></svg>">
 <style>
+@import url("https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600;700&display=swap");
+
 :root{--bg:#0f1720;--pan:#16212d;--pan2:#1d2b3a;--txt:#e8eef5;--mut:#8ea3b8;--red:#e53935;--grn:#2e9e57;--gold:#f4b400;--blu:#5865f2;--r:14px}
 *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 body{min-height:100vh;background:radial-gradient(1200px 600px at 10% -10%,#1f3a2a55,transparent),radial-gradient(900px 500px at 110% 0,#5a1a1a55,transparent),var(--bg)}
@@ -72,15 +74,96 @@ body.jasny .k,body.jasny .login{border-color:#d8e1ea}
 body.jasny td{border-color:#e1e8ef}
 .staty{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .stat{background:var(--pan2);border-radius:12px;padding:12px 14px}.stat b{display:block;font-size:1.6em;line-height:1.2}.stat span{color:var(--mut);font-size:.85em}
+
+/* ================= v2: nowy wygląd ================= */
+:root{--bg:#07090f;--pan:rgba(22,28,40,.62);--pan2:rgba(255,255,255,.05);--txt:#eef2ff;--mut:#93a1b8;--r:18px;
+  --a1:#7c5cff;--a2:#00d4ff;--a3:#ff4d9d;--g1:#22c55e;--g2:#14b8a6;--red:#ff4d6d;--gold:#ffd166;--blu:#6d5cff}
+html,body{font-family:Inter,system-ui,sans-serif;background:var(--bg)}
+body{background:radial-gradient(1200px 800px at 120% -10%,#2a1b5c55,transparent),radial-gradient(900px 600px at -20% 110%,#003b5c66,transparent),var(--bg)}
+h1,h2,h3,.t{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-.01em}
+.zorza{position:fixed;inset:-20%;z-index:0;pointer-events:none;filter:blur(70px);opacity:.55}
+.zorza i{position:absolute;width:42vmax;height:42vmax;border-radius:50%;mix-blend-mode:screen;animation:plyw 22s ease-in-out infinite alternate}
+.zorza i:nth-child(1){background:var(--a1);left:5%;top:10%}
+.zorza i:nth-child(2){background:var(--a2);right:0;top:30%;animation-duration:28s;animation-delay:-6s}
+.zorza i:nth-child(3){background:var(--a3);left:30%;bottom:0;animation-duration:34s;animation-delay:-12s;opacity:.7}
+@keyframes plyw{0%{transform:translate(0,0) scale(1)}50%{transform:translate(8vmax,-6vmax) scale(1.15)}100%{transform:translate(-6vmax,5vmax) scale(.95)}}
+@media (prefers-reduced-motion:reduce){.zorza i{animation:none}}
+.k,.login,dialog{background:var(--pan);backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);border:1px solid rgba(255,255,255,.08);box-shadow:0 10px 40px #0007,inset 0 1px 0 rgba(255,255,255,.06)}
+.k{border-radius:var(--r);transition:border-color .2s,transform .2s}
+.k:hover{border-color:rgba(124,92,255,.35)}
+.k h2{display:flex;align-items:center;gap:.4em}
+button{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:12px;transition:transform .12s,box-shadow .2s,background .2s}
+button:hover{transform:translateY(-1px);background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.25)}
+button:active{transform:translateY(0) scale(.98)}
+button.g{background:linear-gradient(135deg,var(--g1),var(--g2));border:0;color:#04130a;font-weight:700;box-shadow:0 6px 20px #22c55e40}
+button.r{background:linear-gradient(135deg,#ff4d6d,#ff7a59);border:0;color:#fff;font-weight:600;box-shadow:0 6px 20px #ff4d6d33}
+button.b{background:linear-gradient(135deg,var(--a1),var(--a2));border:0;color:#fff;font-weight:600;box-shadow:0 6px 24px #7c5cff55}
+input,select,textarea{background:rgba(5,8,14,.6);border:1px solid rgba(255,255,255,.1);border-radius:12px;transition:border-color .2s,box-shadow .2s}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--a1);box-shadow:0 0 0 3px #7c5cff33}
+.os{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);border-radius:14px}
+.stat{background:linear-gradient(160deg,rgba(124,92,255,.14),rgba(0,212,255,.06));border:1px solid rgba(255,255,255,.07)}
+.stat b{font-family:"Space Grotesk";font-size:2em;background:linear-gradient(90deg,#fff,#b9c6ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.tag{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12)}
+/* --- logowanie --- */
+.login{position:relative;border-radius:28px;max-width:420px;margin:10vh auto;padding:34px 30px;overflow:hidden;border:0}
+.login::before{content:"";position:absolute;inset:-2px;border-radius:30px;padding:2px;background:conic-gradient(from var(--kat,0deg),var(--a1),var(--a2),var(--a3),var(--a1));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:obrot 6s linear infinite;pointer-events:none}
+@property --kat{syntax:"<angle>";inherits:false;initial-value:0deg}
+@keyframes obrot{to{--kat:360deg}}
+.login .czapka{width:86px;height:86px;border-radius:26px;display:grid;place-items:center;font-size:44px;margin-bottom:10px;
+  background:linear-gradient(135deg,var(--a1),var(--a2));box-shadow:0 0 0 6px #7c5cff22,0 18px 50px #7c5cff66;animation:puls 3s ease-in-out infinite}
+@keyframes puls{50%{box-shadow:0 0 0 12px #7c5cff11,0 18px 70px #00d4ff66;transform:translateY(-3px)}}
+.login h1{font-size:2em;margin:.2em 0;background:linear-gradient(90deg,#fff,#c7b8ff,#7ce7ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.login p{color:var(--mut)}
+#zDiscord{background:#5865f2;border:0;font-weight:600;box-shadow:0 8px 28px #5865f266}
+/* --- układ: boczne menu na komputerze, dolny pasek na telefonie --- */
+header{background:rgba(7,9,15,.72)!important;backdrop-filter:blur(16px);border-bottom:1px solid rgba(255,255,255,.07)}
+header .t{font-size:1.15em;background:linear-gradient(90deg,#fff,#b9c6ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+nav button{border-radius:12px}
+nav button.on{background:linear-gradient(135deg,var(--a1),var(--a2))!important;border-color:transparent!important;color:#fff;box-shadow:0 6px 22px #7c5cff55}
+@media (min-width:1100px){
+  #app{display:grid;grid-template-columns:250px 1fr;grid-template-rows:auto 1fr}
+  #app>header{grid-column:1/-1}
+  #app>nav{position:sticky;top:76px;align-self:start;flex-direction:column;flex-wrap:nowrap;max-width:none;margin:0;padding:14px 12px;gap:4px;height:calc(100vh - 90px);overflow:auto}
+  #app>nav button{text-align:left;padding:.62em .9em;border-color:transparent;background:transparent}
+  #app>nav button:hover{background:rgba(255,255,255,.06)}
+  #app>main{max-width:1150px;width:100%;padding:6px 26px 60px}
+}
+@media (max-width:700px){
+  #app>nav{position:fixed!important;top:auto!important;bottom:0;left:0;right:0;z-index:30!important;border-top:1px solid rgba(255,255,255,.08);background:rgba(7,9,15,.88)!important;padding:8px 8px calc(8px + env(safe-area-inset-bottom))!important}
+  main{padding-bottom:90px!important}
+}
+/* --- Ctrl+K --- */
+#paleta{position:fixed;inset:0;z-index:60;display:none;place-items:start center;padding-top:14vh;background:#0009;backdrop-filter:blur(6px)}
+#paleta.on{display:grid}
+#paleta .box{width:min(560px,92vw);background:var(--pan);border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:10px;box-shadow:0 30px 90px #000b}
+#paleta input{font-size:1.1em;padding:.8em 1em}
+#paleta ul{list-style:none;margin:8px 0 0;padding:0;max-height:50vh;overflow:auto}
+#paleta li{padding:.6em .9em;border-radius:10px;cursor:pointer}
+#paleta li.on,#paleta li:hover{background:linear-gradient(135deg,#7c5cff55,#00d4ff33)}
+.kbd{font:600 .75em Inter;padding:.15em .45em;border:1px solid rgba(255,255,255,.2);border-radius:6px;color:var(--mut)}
+/* --- 21:37 --- */
+body.papiez{--a1:#ffd400;--a2:#fff3b0;--a3:#ffffff;--bg:#1a1500}
+body.papiez .zorza{opacity:.8}
+body.papiez nav button.on,body.papiez button.b{color:#3a2d00!important}
+.stat b{font-size:clamp(1.35em,4.6vw,2em);overflow-wrap:anywhere}
+#papiez{position:fixed;left:50%;top:18px;transform:translateX(-50%) translateY(-150%);z-index:70;padding:12px 22px;border-radius:999px;font:700 1.05em "Space Grotesk";
+  background:linear-gradient(135deg,#ffd400,#fff);color:#3a2d00;box-shadow:0 10px 50px #ffd40088;transition:transform .5s cubic-bezier(.2,1.4,.4,1)}
+body.papiez #papiez{transform:translateX(-50%) translateY(0)}
+.kremowka{position:fixed;top:-60px;z-index:65;font-size:34px;pointer-events:none;animation:spad linear forwards}
+@keyframes spad{to{transform:translateY(115vh) rotate(540deg)}}
 </style>
 </head>
 <body>
+<div class="zorza" aria-hidden="true"><i></i><i></i><i></i></div>
 <canvas id="snieg"></canvas>
+<div id="papiez" aria-live="polite">🕯️ 21:37 · Godzina papieska 🕯️</div>
+<div id="paleta"><div class="box"><input id="palIn" placeholder="Przejdź do… (wpisz nazwę zakładki)" autocomplete="off"><ul id="palLi"></ul></div></div>
 
 <section class="login" id="ekranLogin">
-  <div class="czapka">🎅</div>
+  <div class="czapka">🤖</div>
   <h1>Panel bota</h1>
-  <p>Webdroonix · zarządzanie serwerem Discord</p>
+  <p>Grażyna_Bot · Webdroonix<br><span class="kbd">Ctrl</span> <span class="kbd">K</span> – szybkie przejście po zalogowaniu</p>
   <form id="fLogin">
     <div id="poleAdres">
       <label for="adres">Adres Home Assistanta</label>
@@ -845,6 +928,62 @@ addEventListener("resize", hh); new ResizeObserver(hh).observe($("header"));
 if (localStorage.getItem("dd_motyw") === "jasny") document.body.classList.add("jasny");
 if (localStorage.getItem("dd_snieg") === "0") $("#snieg").style.display = "none";
 if (S.token && S.adres) start();
+
+// ================= v2: Ctrl+K, liczniki, 21:37 =================
+(() => {
+  const pal = $("#paleta"), palIn = $("#palIn"), palLi = $("#palLi"); let sel = 0, lista = [];
+  const rysujPal = () => { const q = palIn.value.toLowerCase();
+    lista = [...document.querySelectorAll("#zakladki button")].filter(b => b.textContent.toLowerCase().includes(q));
+    sel = Math.min(sel, Math.max(0, lista.length - 1));
+    palLi.innerHTML = lista.map((b, i) => `<li data-i="${i}" class="${i === sel ? "on" : ""}">${esc(b.textContent)}</li>`).join("") || '<li class="mut">Nic nie pasuje</li>'; };
+  const otworz = () => { if ($("#app").classList.contains("ukryj")) return; pal.classList.add("on"); palIn.value = ""; sel = 0; rysujPal(); palIn.focus(); };
+  const zamknij = () => pal.classList.remove("on");
+  addEventListener("keydown", e => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); pal.classList.contains("on") ? zamknij() : otworz(); }
+    else if (pal.classList.contains("on")) {
+      if (e.key === "Escape") zamknij();
+      if (e.key === "ArrowDown") { sel = Math.min(sel + 1, lista.length - 1); rysujPal(); e.preventDefault(); }
+      if (e.key === "ArrowUp") { sel = Math.max(sel - 1, 0); rysujPal(); e.preventDefault(); }
+      if (e.key === "Enter" && lista[sel]) { lista[sel].click(); zamknij(); }
+    }
+  });
+  palIn.oninput = () => { sel = 0; rysujPal(); };
+  palLi.onclick = e => { const li = e.target.closest("li[data-i]"); if (li) { lista[+li.dataset.i].click(); zamknij(); } };
+  pal.onclick = e => { if (e.target === pal) zamknij(); };
+
+  // liczniki na pulpicie – animowane odliczanie do wartości
+  new MutationObserver(() => document.querySelectorAll(".stat b:not([data-anim])").forEach(b => {
+    b.dataset.anim = 1; const m = b.textContent.trim().match(/^(\d+)(.*)$/); if (!m) return;
+    const cel = +m[1], reszta = m[2], t0 = performance.now();
+    const krok = t => { const p = Math.min(1, (t - t0) / 900), v = Math.round(cel * (1 - Math.pow(1 - p, 3))); b.textContent = v + reszta; if (p < 1) requestAnimationFrame(krok); };
+    requestAnimationFrame(krok);
+  })).observe(document.body, {childList: true, subtree: true});
+
+  // 🕯️ 21:37 – godzina papieska: motyw, kremówki i organowa melodyjka (własna)
+  let ac = null, papTimer = null;
+  addEventListener("pointerdown", () => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); } catch {} }, {once: true});
+  const organy = () => {
+    if (!ac) return; const t0 = ac.currentTime + .05;
+    const nuty = [[392, 0, .5], [440, .5, .5], [494, 1, .5], [523, 1.5, 1], [494, 2.5, .5], [440, 3, .5], [392, 3.5, 1.5]];
+    nuty.forEach(([f, s, d]) => [1, 2, 3].forEach((h, i) => {
+      const o = ac.createOscillator(), g = ac.createGain(); o.type = i ? "sine" : "triangle"; o.frequency.value = f * h;
+      g.gain.setValueAtTime(0, t0 + s); g.gain.linearRampToValueAtTime(.09 / h, t0 + s + .05); g.gain.setValueAtTime(.09 / h, t0 + s + d - .1); g.gain.linearRampToValueAtTime(0, t0 + s + d);
+      o.connect(g).connect(ac.destination); o.start(t0 + s); o.stop(t0 + s + d + .05);
+    }));
+  };
+  const deszcz = () => { for (let i = 0; i < 40; i++) setTimeout(() => {
+    const k = document.createElement("div"); k.className = "kremowka"; k.textContent = ["🍰", "🕯️", "🍰", "⛪", "🍰"][i % 5];
+    k.style.left = Math.random() * 100 + "vw"; k.style.animationDuration = 3 + Math.random() * 3 + "s"; document.body.append(k); setTimeout(() => k.remove(), 7000); }, i * 120); };
+  window.godzinaPapieska = () => {
+    if (document.body.classList.contains("papiez")) return;
+    document.body.classList.add("papiez"); deszcz(); organy(); const d = setInterval(deszcz, 6000);
+    clearTimeout(papTimer); papTimer = setTimeout(() => { document.body.classList.remove("papiez"); clearInterval(d); }, 60000);
+  };
+  let ost = "";
+  setInterval(() => { const n = new Date(), h = n.getHours() + ":" + n.getMinutes(); if (h === "21:37" && ost !== n.toDateString()) { ost = n.toDateString(); godzinaPapieska(); } }, 15000);
+  let buf = "";
+  addEventListener("keydown", e => { if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return; buf = (buf + e.key).slice(-4); if (buf === "2137") godzinaPapieska(); });
+})();
 </script>
 </body>
 </html>
