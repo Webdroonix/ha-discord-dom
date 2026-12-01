@@ -853,9 +853,12 @@ class Panel:
                                "do": str(o.get("do", ""))[:10]},
                 "swieto": c.get("swieto") if c.get("swieto") in SWIETA else "",
                 "ukryte": [x for x in (c.get("ukryte") or []) if x in SEKCJE],
+                "ukryte_projekty": [str(x)[:100] for x in (c.get("ukryte_projekty") or [])][:60],
                 "zmiana": dt_util.now().isoformat(timespec="seconds"),
             }
-            _, sha = await self._gh("GET", PLIK_CFG)
+            stara, sha = await self._gh("GET", PLIK_CFG)
+            if "ukryte_projekty" not in c:
+                nowa["ukryte_projekty"] = (stara or {}).get("ukryte_projekty") or []
             await self._gh("PUT", PLIK_CFG, nowa, sha, "Panel: ustawienia strony")
             if nowa["ogloszenie"]["wl"] and nowa["ogloszenie"]["tekst"]:
                 try:
@@ -876,8 +879,18 @@ class Panel:
                 if p.get("beta"):
                     wpis["beta"] = True
                 lista.append(wpis)
-            _, sha = await self._gh("GET", PLIK_PROJ)
+            stare, sha = await self._gh("GET", PLIK_PROJ)
             await self._gh("PUT", PLIK_PROJ, lista, sha, "Panel: lista projektów")
+            # usunięte w panelu → ukryte na stronie (strona sama dociąga repo z tagiem webdroonix-ha)
+            nowe = {p["repo"].lower() for p in lista}
+            usuniete = {p.get("repo", "").lower() for p in (stare or [])} - nowe
+            cfg, sha_c = await self._gh("GET", PLIK_CFG)
+            cfg = {**DOMYSLNE_CFG, **(cfg or {})}
+            ukr = {x.lower() for x in cfg.get("ukryte_projekty") or []}
+            ukr = (ukr | usuniete) - nowe  # przywrócony projekt znowu widoczny
+            if ukr != {x.lower() for x in cfg.get("ukryte_projekty") or []}:
+                cfg["ukryte_projekty"] = sorted(ukr)
+                await self._gh("PUT", PLIK_CFG, cfg, sha_c, "Panel: ukryte projekty")
             self.loguj(login, f"🌐 projekty na stronie ({len(lista)})")
             return True
         raise Blad("Nieznana akcja", 404)
