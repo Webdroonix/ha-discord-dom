@@ -399,8 +399,10 @@ class DomBot:
         SZ.rejestruj(c, bot)
         ST.rejestruj(c, bot)
         from . import fb as FB
+        from . import logi as LG
 
         FB.rejestruj(c, bot)
+        LG.rejestruj(c, bot)
 
         @c.event
         async def on_ready():

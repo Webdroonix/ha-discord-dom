@@ -407,6 +407,10 @@ class Panel:
             wl = g.get_member(g.owner_id)
             return {"rangi": out_r, "kanaly": kanaly, "upr": UPR, "grozne": sorted(GROZNE),
                     "wlasciciel": wl.display_name if wl else "?", "bot_ranga": g.me.top_role.name}
+        if akcja == "logi":
+            dn = b.serwer(g.id)
+            return {"lista": dn.get("logi", [])[:1000], "log_kanal": str(dn.get("log_kanal") or ""),
+                    "na_kanal": bool(dn.get("log_wszystko")), "wyl": bool(dn.get("logi_wyl"))}
         if akcja == "streamy":
             dn = b.serwer(g.id)
             return {"lista": [{k: w.get(k) for k in ("id", "platforma", "nazwa", "pokaz", "ping", "live", "osoba_nazwa")} | {"kanal": str(w["kanal"])}
@@ -578,6 +582,22 @@ class Panel:
                 await b.zapisz()
                 await b.aktualizuj_status()
                 self.loguj(login, f"⚙️ ustawienia bota: status „{st or 'automatyczny'}” ({g.name})")
+                return True
+            if akcja == "logi_ust":
+                dn = b.serwer(g.id)
+                if "na_kanal" in d:
+                    dn["log_wszystko"] = bool(d["na_kanal"])
+                if "wyl" in d:
+                    dn["logi_wyl"] = bool(d["wyl"])
+                if "log_kanal" in d:
+                    lk = str(d.get("log_kanal") or "")
+                    if lk and not isinstance(g.get_channel(int(lk)), nextcord.TextChannel):
+                        raise Blad("Wybierz kanał tekstowy")
+                    dn["log_kanal"] = int(lk) if lk else None
+                if d.get("wyczysc"):
+                    dn["logi"] = []
+                await b.zapisz()
+                self.loguj(login, f"📜 ustawienia logów ({g.name})")
                 return True
             if akcja == "linki_ust":
                 dn = b.serwer(g.id)

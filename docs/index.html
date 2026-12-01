@@ -184,7 +184,7 @@ function wyloguj(cicho) {
 $("#wyloguj").onclick = () => wyloguj();
 
 const ZAKLADKI = [
-  ["pulpit", "📊 Pulpit"], ["ludzie", "👥 Ludzie"], ["bany", "🔨 Bany"], ["linki", "🔗 Linki"], ["upr", "🔐 Uprawnienia"], ["wiadomosci", "💬 Wiadomości"], ["streamy", "📺 Streamy"], ["muzyka", "🎶 Muzyka"],
+  ["pulpit", "📊 Pulpit"], ["ludzie", "👥 Ludzie"], ["bany", "🔨 Bany"], ["logi", "📜 Logi"], ["linki", "🔗 Linki"], ["upr", "🔐 Uprawnienia"], ["wiadomosci", "💬 Wiadomości"], ["streamy", "📺 Streamy"], ["muzyka", "🎶 Muzyka"],
   ["claude", "✨ Claude"], ["swieta", "🛠️ Serwer"], ["strona", "🌐 Strona", true], ["fb", "📘 Facebook", true], ["konta", "🔑 Dostęp", true], ["dziennik", "📒 Dziennik", true], ["ja", "⚙️ Moje konto"]
 ];
 async function start() {
@@ -211,7 +211,7 @@ function pokaz(z) {
   document.querySelectorAll("#zakladki button").forEach(b => { b.classList.toggle("on", b.dataset.z === z); if (b.dataset.z === z) b.scrollIntoView({inline: "center", block: "nearest"}); });
   /* każda zakładka dostaje świeży kontener – spóźnione ładowanie poprzedniej nie nadpisze nowej */
   const T = document.createElement("div"); $("#tresc").replaceChildren(T);
-  ({pulpit, ludzie, bany, linki, upr, streamy, fb, wiadomosci, muzyka, claude, swieta, strona, konta, dziennik, ja})[z]?.(T);
+  ({pulpit, ludzie, bany, logi, linki, upr, streamy, fb, wiadomosci, muzyka, claude, swieta, strona, konta, dziennik, ja})[z]?.(T);
 }
 
 // ---------------------------------------------------------------- pulpit
@@ -355,6 +355,40 @@ async function linki(T) {
     if (!l.length) $("#lT").innerHTML += `<tr><td colspan="6" class="mut">Brak wpisów.</td></tr>`; };
   ["#lO", "#lU", "#lS"].forEach(x => $(x).oninput = rysuj); rysuj();
   $("#fL").onsubmit = e => { e.preventDefault(); const f = e.target; zrob(e.submitter, () => api("linki_ust", {blokuj: f.b.checked, log_kanal: f.k.value}), "Zapisane 🔗"); };
+}
+
+// ---------------------------------------------------------------- logi serwera
+const LOGI_R = {wejscie: "👋 Dołączenia", wyjscie: "🚪 Wyjścia", ban: "🔨 Bany", unban: "🕊️ Odbanowania", usunieta: "🗑️ Usunięte", edytowana: "✏️ Edytowane",
+  rangi: "🏷️ Rangi", nick: "📝 Nicki", wyciszenie: "🔇 Wyciszenia", glos: "🔊 Głosowe", kanal: "📁 Kanały"};
+async function logi(T) {
+  T.innerHTML = `<div class="k"><p class="mut">Wczytuję…</p></div>`;
+  let d; try { d = await api("logi"); } catch (e) { T.innerHTML = `<div class="k err">${esc(e.message)}</div>`; return; }
+  const ile = {}; d.lista.forEach(w => ile[w.r] = (ile[w.r] || 0) + 1);
+  const osoby = [...new Map(d.lista.filter(w => w.kto_id).map(w => [w.kto_id, w.kto])).entries()];
+  let wyb = new Set();
+  T.innerHTML = `<div class="k"><h2>⚙️ Ustawienia logów</h2><div class="rz">
+      <label class="mut" style="flex:none"><input type="checkbox" id="lWl" style="width:auto" ${d.wyl ? "" : "checked"}> 📜 zapisuj logi</label>
+      <label class="mut" style="flex:none"><input type="checkbox" id="lNk" style="width:auto" ${d.na_kanal ? "checked" : ""}> 📨 kopiuj na kanał-dziennik</label>
+      <div><select id="lKan"><option value="">— wybierz kanał-dziennik —</option>${kanaly("tekst")}</select></div>
+      <button id="lZap" class="g">Zapisz</button><button id="lCzy" class="r">🧹 Wyczyść logi</button></div>
+      <p class="mut">Usunięte wiadomości mają treść tylko wtedy, gdy zostały wysłane po starcie bota. Zapisuję ostatnie 1000 zdarzeń.</p></div>
+    <div class="k"><h2>📜 Co się działo na serwerze <span class="mut">(${d.lista.length})</span></h2>
+      <div class="rz" id="lTyp" style="gap:6px;margin-bottom:8px">${Object.entries(LOGI_R).map(([k, n]) => `<button type="button" data-t="${k}" style="flex:none;border-radius:999px;font-size:.85em">${n} <span class="mut">${ile[k] || 0}</span></button>`).join("")}</div>
+      <div class="rz" style="margin-bottom:10px"><select id="lOs"><option value="">👥 Wszyscy</option>${osoby.map(([id, n]) => `<option value="${esc(id)}">${esc(n)}</option>`).join("")}</select><input id="lSz" placeholder="🔍 Szukaj w logach…"></div>
+      <div style="overflow:auto"><table id="lTab" class="resp"></table></div></div>`;
+  $("#lKan").value = d.log_kanal;
+  const rysuj = () => { const o = $("#lOs").value, q = $("#lSz").value.toLowerCase();
+    const l = d.lista.filter(w => (!wyb.size || wyb.has(w.r)) && (!o || w.kto_id === o) && (!q || (w.kto + w.opis + (w.przed || "") + (w.po || "") + w.kanal).toLowerCase().includes(q))).slice(0, 300);
+    $("#lTab").innerHTML = l.map(w => `<tr><td class="mut" style="white-space:nowrap">${esc(w.t.replace("T", " ").slice(5, 16))}</td>
+      <td style="white-space:nowrap">${(LOGI_R[w.r] || w.r).split(" ")[0]} <b>${esc(w.kto)}</b></td>
+      <td>${esc(w.opis)}${w.kanal ? ` <span class="mut">· #${esc(w.kanal)}</span>` : ""}
+        ${w.przed ? `<div style="margin-top:4px;padding:6px 8px;border-left:3px solid ${w.po ? "#e67e22" : "#c0392b"};background:var(--pan2);border-radius:6px;white-space:pre-wrap">${w.po ? "<span class='mut'>przed:</span> " : ""}${esc(w.przed)}</div>` : ""}
+        ${w.po ? `<div style="margin-top:4px;padding:6px 8px;border-left:3px solid #27ae60;background:var(--pan2);border-radius:6px;white-space:pre-wrap"><span class='mut'>po:</span> ${esc(w.po)}</div>` : ""}</td></tr>`).join("")
+      || '<tr><td class="mut">Brak zdarzeń. Logi zbierają się od teraz.</td></tr>'; };
+  $("#lTyp").onclick = e => { const b = e.target.closest("button[data-t]"); if (!b) return; wyb.has(b.dataset.t) ? wyb.delete(b.dataset.t) : wyb.add(b.dataset.t); b.classList.toggle("on", wyb.has(b.dataset.t)); b.style.background = wyb.has(b.dataset.t) ? "var(--red)" : ""; rysuj(); };
+  $("#lOs").onchange = rysuj; $("#lSz").oninput = rysuj; rysuj();
+  $("#lZap").onclick = e => zrob(e.target, () => api("logi_ust", {wyl: !$("#lWl").checked, na_kanal: $("#lNk").checked, log_kanal: $("#lKan").value}), "Zapisane 📜");
+  $("#lCzy").onclick = e => confirm("Wyczyścić wszystkie logi?") && zrob(e.target, () => api("logi_ust", {wyczysc: 1}), "Wyczyszczone 🧹").then(() => pokaz("logi"));
 }
 
 // ---------------------------------------------------------------- uprawnienia
