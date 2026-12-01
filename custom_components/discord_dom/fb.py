@@ -86,6 +86,7 @@ async def wyslij(bot, tekst: str, link: str | None = None, obraz: str | None = N
         from . import swieta as S
 
         obraz = GRAFIKI + ("post-swieta.jpg" if S.sezon(dt_util.now().date()) else "post.jpg")
+    obraz = await _obraz_dla_ig(bot, obraz)
     dane = {"tekst": t, "link": link or "", "obraz": obraz, "tekst_ig": ig, "zrodlo": zrodlo}
     async with async_get_clientsession(bot.hass).post(f["webhook"], json=dane, timeout=20) as r:
         if r.status >= 300:
@@ -119,6 +120,36 @@ async def promuj_na_dc(bot, f: dict, dane: dict) -> None:
         await ch.send(embed=e, view=v)
     except nextcord.HTTPException as err:
         _LOGGER.warning("Promowanie posta na Discordzie: %s", err)
+
+
+async def _obraz_dla_ig(bot, url: str) -> str:
+    """Instagram przyjmuje tylko JPEG o proporcjach 4:5–1.91:1 – inaczej podmień na domyślną kwadratową grafikę."""
+    from . import swieta as S
+
+    zapas = GRAFIKI + ("post-swieta.jpg" if S.sezon(dt_util.now().date()) else "post.jpg")
+    if not url or url == zapas:
+        return zapas
+    try:
+        async with async_get_clientsession(bot.hass).get(url, timeout=15) as r:
+            if r.status != 200:
+                raise ValueError(r.status)
+            dane = await r.content.read(8 * 1024 * 1024 + 1)
+
+        def _sprawdz(b: bytes) -> tuple[str, float]:
+            import io
+
+            from PIL import Image
+
+            with Image.open(io.BytesIO(b)) as im:
+                return im.format, im.width / im.height
+
+        fmt, prop = await bot.hass.async_add_executor_job(_sprawdz, dane)
+        if fmt == "JPEG" and 0.8 <= prop <= 1.91 and len(dane) <= 8 * 1024 * 1024:
+            return url
+        _LOGGER.info("Obrazek %s nie nadaje się na Instagram (%s, proporcje %.2f) – wysyłam domyślny", url, fmt, prop)
+    except Exception as err:  # noqa: BLE001
+        _LOGGER.info("Nie sprawdzę obrazka %s (%s) – wysyłam domyślny", url, err)
+    return zapas
 
 
 async def auto(bot, rodzaj: str, tekst: str, link: str | None = None, obraz: str | None = None) -> None:
