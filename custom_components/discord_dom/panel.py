@@ -441,6 +441,30 @@ class Panel:
                 wf = mod("weryfikacja")
                 if akcja == "weryfikacja":
                     return wf.stan(b, g) | {"regulamin": wf.regulamin(b, g.id), "domyslny": wf.REGULAMIN}
+                if akcja == "weryfikacja_role":
+                    ids = [str(int(x)) for x in (d.get("role") or []) if str(x).isdigit()][:5]
+                    for i in ids:
+                        r = g.get_role(int(i))
+                        if r is None or r.managed or not r < g.me.top_role:
+                            raise Blad("Bot nie może nadać tej rangi (musi być niżej niż ranga bota)", 403)
+                    b.serwer(g.id).setdefault("weryfikacja", {})["role_po"] = ids
+                    await b.zapisz()
+                    if d.get("obecnym"):
+                        w = b.serwer(g.id)["weryfikacja"]
+                        zw = g.get_role(int(w.get("rola") or 0))
+                        n = 0
+                        for m in (zw.members if zw else []):
+                            brak = [r for r in wf.role_po(b, g) if r not in m.roles]
+                            if brak:
+                                try:
+                                    await m.add_roles(*brak, reason=powod)
+                                    n += 1
+                                except nextcord.HTTPException:
+                                    pass
+                        self.loguj(login, f"🏷️ rangi po weryfikacji + nadane {n} os. ({g.name})")
+                        return {"nadane": n}
+                    self.loguj(login, f"🏷️ rangi po weryfikacji ({g.name})")
+                    return {"nadane": 0}
                 if akcja == "weryfikacja_regulamin":
                     await wf.ustaw_regulamin(b, g, str(d.get("tekst", "")))
                     self.loguj(login, f"📜 zmieniony regulamin ({g.name})")

@@ -32,6 +32,18 @@ REGULAMIN = """**1.** Szanuj innych – zero obrażania, hejtu, rasizmu i nękan
 ZADANIA: dict[tuple[int, int], tuple[int, float]] = {}  # (gid, uid) -> (dobra ikona, ważne do)
 
 
+def role_po(bot, g: nextcord.Guild) -> list[nextcord.Role]:
+    """Rangi nadawane po weryfikacji (oprócz ✅ Zweryfikowany). Domyślnie ranga „Members” / „Member” / „Członek”, jeśli istnieje."""
+    w = (bot.dane["serwery"].get(str(g.id)) or {}).get("weryfikacja") or {}
+    if "role_po" in w:
+        ids = w["role_po"] or []
+        return [r for r in (g.get_role(int(i)) for i in ids) if r and not r.managed and r < g.me.top_role]
+    for r in g.roles:
+        if r.name.strip().lower().lstrip("@").strip() in ("members", "member", "członek", "członkowie", "czlonek") and not r.managed and r < g.me.top_role:
+            return [r]
+    return []
+
+
 def _ow_dane(ow: nextcord.PermissionOverwrite) -> list[int]:
     a, d = ow.pair()
     return [a.value, d.value]
@@ -41,6 +53,7 @@ def stan(bot, g: nextcord.Guild) -> dict:
     w = bot.serwer(g.id).get("weryfikacja") or {}
     rola = g.get_role(int(w.get("rola") or 0))
     return {
+        "role_po": [str(r.id) for r in role_po(bot, g)],
         "wlaczona": bool(w.get("wl")),
         "kanal": w.get("kanal"),
         "zweryfikowani": len(rola.members) if rola else 0,
@@ -233,7 +246,7 @@ def rejestruj(c: nextcord.Client, bot) -> None:
                     return await inter.response.send_message("⌛ Za długo – kliknij jeszcze raz „Zweryfikuj mnie”.", ephemeral=True)
                 if int(cid.split(":")[1]) != z[0]:
                     return await inter.response.send_message("❌ Nie ta ikonka – kliknij jeszcze raz „Zweryfikuj mnie”.", ephemeral=True)
-                await u.add_roles(rola, reason="Weryfikacja przyciskiem")
+                await u.add_roles(rola, *[r for r in role_po(bot, g) if r not in u.roles], reason="Weryfikacja przyciskiem")
                 await inter.response.send_message(f"🎉 Gotowe, {u.mention}! Widzisz już cały serwer. Wpisz `/pomoc`, żeby zobaczyć, co potrafię.", ephemeral=True)
                 kid = bot.serwer(g.id).get("kanal")
                 kan = g.get_channel(int(kid)) if kid else None
