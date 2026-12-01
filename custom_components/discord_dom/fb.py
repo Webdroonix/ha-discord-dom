@@ -214,8 +214,20 @@ async def napisz_szkic(bot, profil: str, temat: str | None = None, swieto: tuple
         zadanie = temat or RODZAJE_WD[nr % len(RODZAJE_WD)]
         pyt = (f"Napisz po polsku post na fanpage na Facebooku. Autor: {pr.get('opis')} Dziś {teraz.strftime('%d.%m.%Y')}"
                f"{' (grudzień – możesz nawiązać do świąt i kalendarza adwentowego na stronie)' if teraz.month == 12 else ''}. "
-               f"Rodzaj posta: {zadanie}. Max 600 znaków, luźny, przyjazny ton, kilka emoji, na końcu hashtagi: {pr.get('hashtagi')}. "
-               "Nie wymyślaj funkcji, których projekty nie mają. Tylko sam tekst posta, bez nagłówków i cudzysłowów.")
+               f"Temat posta: {zadanie}.\n\n"
+               "UKŁAD (trzymaj się go dokładnie, jak w tym wzorze):\n"
+               "1) pierwsza linia: emoji + chwytliwy nagłówek,\n"
+               "2) pusta linia, potem 1–2 krótkie zdania wstępu,\n"
+               "3) pusta linia, potem LISTA 4–7 punktów – każdy punkt w osobnej linii i zaczyna się od INNEGO pasującego emoji "
+               "(np. ✅ 🧩 🇵🇱 🍳 🔒 🛠️ 📖 💡 ⚡ 📅), punkty krótkie (max ~8 słów),\n"
+               "4) pusta linia, potem 👉 https://webdroonix.github.io/ha-niezbednik/\n"
+               "5) pusta linia, potem 💬 Masz pytanie albo pomysł? Wbijaj na nasz serwer Discord: https://discord.gg/45AjPntgNy\n"
+               f"6) pusta linia, potem hashtagi: {pr.get('hashtagi')}\n\n"
+               "WZÓR:\n🎄 Kalendarz adwentowy dla Home Assistanta właśnie wystartował!\n\nMasz Home Assistanta albo dopiero o nim myślisz? "
+               "Zrobiłem Niezbędnik Home Assistanta, darmową stronę po polsku, wszystko w jednym miejscu:\n\n✅ lista kontrolna na start, krok po kroku\n"
+               "🧩 najlepsze dodatki i karty na dashboard\n🇵🇱 polskie integracje (święta, szkoła, prąd i inne)\n🍳 gotowe przepisy na automatyzacje\n\n"
+               "Ton luźny i przyjazny, pisz w pierwszej osobie (jako twórca). Nie wymyślaj funkcji, których projekty nie mają. "
+               "Zwróć tylko sam tekst posta, bez cudzysłowów i bez komentarzy.")
         for _ in range(3):
             tekst = await bot.zapytaj(pyt, f"fb:webdroonix:{nr}")
             if tekst and not tekst.startswith(("😕", "🤔")):
