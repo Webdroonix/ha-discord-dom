@@ -18,8 +18,8 @@ _LOGGER = logging.getLogger(__name__)
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
       "Accept-Language": "pl-PL,pl;q=0.9,en;q=0.8", "Cookie": "SOCS=CAI"}  # SOCS = pominięcie strony zgody YouTube (UE)
 PLATFORMY = {"youtube": ("YouTube", 0xFF0000, "▶️"), "twitch": ("Twitch", 0x9146FF, "🟣"), "kick": ("Kick", 0x53FC18, "🟢")}
-MAX = 60
-LIMIT_OSOBA = 3
+MAX = 100
+LIMIT_OSOBA = 10
 KATEGORIA = "📺 PROMO"
 KANALY_PLATFORM = {"youtube": ("▶️┃youtube", "Nowe filmy i streamy z YouTube – kanały ludzi z serwera 📣"),
                    "twitch": ("🟣┃twitch", "Kto z serwera teraz streamuje na Twitchu 🟣"),
@@ -216,21 +216,76 @@ async def _oglos(bot, g: nextcord.Guild, w: dict, s: dict, film: bool) -> None:
                   allowed_mentions=nextcord.AllowedMentions(everyone=p in ("everyone", "here"), roles=p.isdigit(), users=False))
 
 
+MULTI: dict[tuple[int, str], dict] = {}  # (gid, osoba/nazwa) -> {"msg", "t", "plat"} – jedno ogłoszenie na multistream
+OKNO_MULTI = 45 * 60
+
+
+def _klucz(w: dict) -> str:
+    return "o:" + w["osoba"] if w.get("osoba") else "n:" + (w.get("pokaz") or w["nazwa"]).lower().lstrip("@")
+
+
+def _embed_live(pary: list[tuple[dict, dict]]) -> tuple[nextcord.Embed, nextcord.ui.View]:
+    """Jedno ogłoszenie dla wszystkich platform, na których osoba jest teraz live."""
+    w0, s0 = pary[0]
+    nazwy = [PLATFORMY[w["platforma"]][0] for w, _ in pary]
+    multi = len(pary) > 1
+    kolor = PLATFORMY[w0["platforma"]][1]
+    opis = (f"🔴 **{w0['pokaz']}** właśnie odpala **{'multistream' if multi else 'stream'}** na {' + '.join(nazwy)}!")
+    if w0.get("osoba"):
+        opis += f"\n👤 <@{w0['osoba']}> z naszego serwera – wpadnijcie wesprzeć! 💜"
+    e = nextcord.Embed(title=(s0.get("tytul") or f"{w0['pokaz']} na żywo")[:256], url=s0["link"], color=kolor, description=opis)
+    obraz = next((s.get("obraz") for _, s in pary if s.get("obraz")), None)
+    if obraz:
+        e.set_image(url=obraz)
+    e.set_footer(text=" · ".join(f"{PLATFORMY[w['platforma']][2]} {PLATFORMY[w['platforma']][0]}" for w, _ in pary))
+    v = nextcord.ui.View()
+    for w, s in pary:
+        v.add_item(nextcord.ui.Button(label=f"Oglądaj na {PLATFORMY[w['platforma']][0]}", url=s["link"], emoji=PLATFORMY[w["platforma"]][2]))
+    return e, v
+
+
+async def _oglos_live(bot, g: nextcord.Guild, klucz: str, pary: list[tuple[dict, dict]]) -> None:
+    teraz = asyncio.get_running_loop().time()
+    stare = MULTI.get((g.id, klucz))
+    e, v = _embed_live(pary)
+    if stare and teraz - stare["t"] < OKNO_MULTI:
+        try:  # druga/trzecia platforma doszła – dopisz do tego samego ogłoszenia
+            await stare["msg"].edit(embed=e, view=v)
+            stare["t"] = teraz
+            return
+        except nextcord.HTTPException:
+            pass
+    w0 = pary[0][0]
+    ch = g.get_channel(int(w0["kanal"]))
+    if not isinstance(ch, nextcord.TextChannel):
+        return
+    p = w0.get("ping") or ""
+    tresc = "@everyone" if p == "everyone" else "@here" if p == "here" else (f"<@&{p}>" if p.isdigit() else None)
+    msg = await ch.send(content=tresc, embed=e, view=v,
+                        allowed_mentions=nextcord.AllowedMentions(everyone=p in ("everyone", "here"), roles=p.isdigit(), users=False))
+    MULTI[(g.id, klucz)] = {"msg": msg, "t": teraz}
+
+
 async def sprawdz(bot) -> None:
     if not bot.client.is_ready():
         return
     zmiana = False
     for g in bot.client.guilds:
-        for w in list((bot.dane["serwery"].get(str(g.id)) or {}).get("streamy", [])):
+        lista = list((bot.dane["serwery"].get(str(g.id)) or {}).get("streamy", []))
+        stany: dict[str, dict] = {}
+        startuja: set[str] = set()
+        for w in lista:
             try:
                 s = await stan(bot.hass, w)
             except Exception as err:  # noqa: BLE001
                 _LOGGER.debug("Stream %s/%s: %s", w["platforma"], w["nazwa"], err)
+                await asyncio.sleep(1)
                 continue
+            stany[w["id"]] = s
             if s["live"]:
                 w["off"] = 0
                 if not w["live"] or (s.get("live_id") and s.get("live_id") != w.get("live_id") and w["platforma"] != "twitch"):
-                    await _oglos(bot, g, w, s, False)
+                    startuja.add(_klucz(w))
                 if not w["live"] or s.get("live_id") != w.get("live_id"):
                     w["live"], w["live_id"] = True, s.get("live_id")
                     zmiana = True
@@ -246,6 +301,13 @@ async def sprawdz(bot) -> None:
                 w["film"] = s["film"][0]
                 zmiana = True
             await asyncio.sleep(1)
+        for klucz in startuja:
+            pary = [(w, stany[w["id"]]) for w in lista if _klucz(w) == klucz and w["id"] in stany and stany[w["id"]]["live"]]
+            if pary:
+                try:
+                    await _oglos_live(bot, g, klucz, pary)
+                except nextcord.HTTPException as err:
+                    _LOGGER.debug("Ogłoszenie streamu: %s", err)
     if zmiana:
         await bot.zapisz()
 

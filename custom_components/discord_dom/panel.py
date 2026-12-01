@@ -484,7 +484,7 @@ class Panel:
                 if kid and not isinstance(g.get_channel(kid), nextcord.TextChannel):
                     raise Blad("Wybierz kanał tekstowy")
                 os_ = g.get_member(int(d.get("osoba") or 0)) if d.get("osoba") else None
-                wyn = await mod("streamy").dodaj_wiele(b, g, str(d.get("kto", ""))[:4000], str(d.get("platforma")), kid, str(d.get("ping") or ""), os_)
+                wyn = await mod("streamy").dodaj_wiele(b, g, str(d.get("kto", ""))[:10000], str(d.get("platforma")), kid, str(d.get("ping") or ""), os_)
                 ok = [x["pokaz"] for x in wyn if x["ok"]]
                 if ok:
                     self.loguj(login, f"📺 obserwuję: {', '.join(ok)[:200]} ({g.name})")

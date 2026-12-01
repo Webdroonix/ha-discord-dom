@@ -27,7 +27,7 @@ Bot działa **wewnątrz Home Assistanta** – bez dodatkowego serwera, bez Docke
 | `/warn`, `/warny` | domownicy/admin | ostrzeżenia z powodem (prywatna wiadomość do osoby); 3 w ciągu 30 dni → wyciszenie na 1 h; też w panelu |
 | `/streamy dodaj` · `lista` · `usun` | domownicy/admin | ogłoszenia na wybranym kanale, gdy ktoś zacznie stream na **YouTube / Twitch / Kick** albo wrzuci nowy film na YouTube (co 3 min, bez kluczy API, opcjonalny ping roli/@everyone); też w panelu → 📺 Streamy |
 | `/streamy kanaly` | domownicy/admin | kategoria 📺 PROMO z osobnymi kanałami ▶️youtube, 🟣twitch, 🟢kick – ogłoszenia trafiają na kanał swojej platformy |
-| `/promuj dodaj` · `lista` · `usun` | domownicy/admin | promowanie kanału osoby z serwera (max 3 na osobę) – ogłoszenia jej streamów i filmów z oznaczeniem tej osoby |
+| `/promuj dodaj` · `lista` · `usun` | domownicy/admin | promowanie kanału osoby z serwera (max 10 na osobę, kilka linków naraz; multistream = jedno ogłoszenie z przyciskami do każdej platformy) – ogłoszenia jej streamów i filmów z oznaczeniem tej osoby |
 | (automatycznie) | – | dziennik linków (kto, gdzie, jaki link, do kogo), usuwanie zaproszeń do innych serwerów (3× w dobę → wyciszenie 1 h), 7 stycznia sam przywraca przedświąteczne nazwy, ikonę i awatar. Wymaga **Message Content Intent** |
 | `/odliczanie` | wszyscy | ⏳ licznik do Wigilii (24.12, 17:00) na żywo, pasek adwentu i kolejne wydarzenia serwera z linkami „Interesuje mnie” |
 | `/swieta` | wszyscy | odliczanie do Wigilii, dzisiejsze święto, 6 najbliższych polskich świąt |
