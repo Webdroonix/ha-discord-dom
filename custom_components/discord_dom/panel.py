@@ -236,6 +236,11 @@ class Panel:
             if not wl:
                 raise Blad("Stroną zarządza tylko właściciel", 403)
             return await self._strona(login, akcja, d)
+        if akcja == "claude_reset":
+            b = self.bot()
+            for k in [k for k in b._rozmowy if isinstance(k, tuple) and k[0] == f"panel:{login}"]:
+                b._rozmowy.pop(k, None)
+            return True
         if akcja == "claude":
             b = self.bot()
             pyt = str(d.get("pytanie", "")).strip()[:2000]
@@ -262,6 +267,7 @@ class Panel:
                           for r in sorted(g.roles, key=lambda r: -r.position) if not r.is_default()],
                 "przebrany": bool(b.serwer(g.id).get("przebranie")),
                 "ikona_swieta": bool(b.serwer(g.id).get("ikona_swieta")),
+                "status_wlasny": b.dane.get("status_wlasny") or "", "powitanie": b.serwer(g.id).get("powitanie") or "",
             }
         if akcja == "czlonkowie":
             out = []
@@ -481,6 +487,15 @@ class Panel:
                 log = await (wf.wlacz(b, g) if akcja == "weryfikacja_wl" else wf.wylacz(b, g))
                 self.loguj(login, ("🛡️ weryfikacja włączona" if akcja == "weryfikacja_wl" else "🔓 weryfikacja wyłączona") + f" ({g.name})")
                 return {"log": log}
+            if akcja == "bot_ust":
+                st = str(d.get("status", "")).strip()[:120]
+                pw = str(d.get("powitanie", "")).strip()[:500]
+                b.dane["status_wlasny"] = st or None
+                b.serwer(g.id)["powitanie"] = pw or None
+                await b.zapisz()
+                await b.aktualizuj_status()
+                self.loguj(login, f"⚙️ ustawienia bota: status „{st or 'automatyczny'}” ({g.name})")
+                return True
             if akcja == "linki_ust":
                 dn = b.serwer(g.id)
                 dn["blokuj_zaproszenia"] = bool(d.get("blokuj"))

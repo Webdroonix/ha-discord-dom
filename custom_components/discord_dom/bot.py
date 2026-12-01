@@ -13,6 +13,7 @@ import nextcord
 from homeassistant.components import conversation, persistent_notification
 from homeassistant.components.homeassistant.exposed_entities import async_should_expose
 from homeassistant.core import Context, HomeAssistant, callback
+from homeassistant.helpers import intent
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
@@ -164,22 +165,44 @@ class DomBot:
     async def _odmow(self, inter: nextcord.Interaction) -> None:
         await inter.response.send_message("🔒 Tylko domownicy mogą sterować domem.", ephemeral=True)
 
-    async def zapytaj(self, tekst: str, klucz: int) -> str:
-        agent = self.agent_id
-        if not agent:
-            try:
-                from homeassistant.components.assist_pipeline import async_get_pipeline
+    def _agenci(self) -> list[str]:
+        """Kolejność asystentów: ustawiony w opcjach → Claude → domyślny pipeline → reszta (zapas przy błędach)."""
+        out: list[str] = []
+        if self.agent_id:
+            out.append(self.agent_id)
+        try:
+            from homeassistant.components.assist_pipeline import async_get_pipeline, async_get_pipelines
 
-                agent = async_get_pipeline(self.hass).conversation_engine
-            except Exception:  # noqa: BLE001
-                agent = None
-        wynik = await conversation.async_converse(
-            self.hass, tekst, self._rozmowy.get(klucz), Context(), language="pl", agent_id=agent
-        )
-        if wynik.conversation_id:
-            self._rozmowy[klucz] = wynik.conversation_id
-        mowa = wynik.response.speech.get("plain", {}).get("speech") if wynik.response.speech else None
-        return (mowa or "🤔 Nie mam odpowiedzi.")[:1990]
+            potoki = list(async_get_pipelines(self.hass))
+            claude = [p.conversation_engine for p in potoki if "claude" in (p.name or "").lower() and "zofia" not in (p.name or "").lower()]
+            out += claude + [async_get_pipeline(self.hass).conversation_engine] + [p.conversation_engine for p in potoki]
+        except Exception:  # noqa: BLE001
+            pass
+        wynik = []
+        for a in out:
+            if a and a not in wynik:
+                wynik.append(a)
+        return wynik or [None]
+
+    async def zapytaj(self, tekst: str, klucz) -> str:
+        ostatni_blad = None
+        for agent in self._agenci():
+            rozmowa = self._rozmowy.get((klucz, agent))
+            try:
+                wynik = await conversation.async_converse(self.hass, tekst, rozmowa, Context(), language="pl", agent_id=agent)
+            except Exception as err:  # noqa: BLE001
+                ostatni_blad = str(err)
+                _LOGGER.debug("Asystent %s nie odpowiedział: %s", agent, err)
+                continue
+            mowa = wynik.response.speech.get("plain", {}).get("speech") if wynik.response.speech else None
+            if wynik.response.response_type == intent.IntentResponseType.ERROR:
+                ostatni_blad = mowa
+                _LOGGER.info("Asystent %s zwrócił błąd, próbuję następnego: %s", agent, (mowa or "")[:120])
+                continue
+            if wynik.conversation_id:
+                self._rozmowy[(klucz, agent)] = wynik.conversation_id
+            return (mowa or "🤔 Nie mam odpowiedzi.")[:1990]
+        return "😕 Żaden asystent teraz nie odpowiada" + (f" ({ostatni_blad[:150]})" if ostatni_blad else "") + ". Spróbuj za chwilę."
 
     async def wyslij(self, tresc: str, kanal_id: int | None = None, uzytkownik_id: int | None = None, tytul: str | None = None) -> None:
         if uzytkownik_id:
@@ -218,6 +241,10 @@ class DomBot:
 
     async def aktualizuj_status(self) -> None:
         d = self._dzis()
+        if self.dane.get("status_wlasny"):
+            if self.client.is_ready():
+                await self.client.change_presence(activity=nextcord.CustomActivity(name=self.dane["status_wlasny"]))
+            return
         if d.month == 12 and d.day < 24:
             txt = f"🎄 Do Wigilii: {S.dni(S.do_wigilii(d))}"
         elif d.month == 12 and d.day in (24, 25, 26):

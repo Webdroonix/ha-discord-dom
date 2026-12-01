@@ -12,7 +12,7 @@
 *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 body{min-height:100vh;background:radial-gradient(1200px 600px at 10% -10%,#1f3a2a55,transparent),radial-gradient(900px 500px at 110% 0,#5a1a1a55,transparent),var(--bg)}
 #snieg{position:fixed;inset:0;pointer-events:none;z-index:0}
-main,header,.login{position:relative;z-index:1}
+main,header,nav,.login,#app{position:relative;z-index:1}
 button,input,select,textarea{font:inherit;color:inherit}
 button{background:var(--pan2);border:1px solid #2c3e50;border-radius:10px;padding:.5em .9em;cursor:pointer}
 button:hover{border-color:var(--mut)}button.g{background:var(--grn);border-color:var(--grn)}button.r{background:#8e1c1c;border-color:var(--red)}button.b{background:var(--blu);border-color:var(--blu)}
@@ -25,7 +25,7 @@ label{display:block;font-size:.85em;color:var(--mut);margin:.7em 0 .25em}
 .czapka{font-size:44px;line-height:1}
 header{display:flex;gap:12px;align-items:center;padding:12px 18px;background:#0c131bcc;backdrop-filter:blur(8px);border-bottom:1px solid #22313f;position:sticky;top:0;flex-wrap:wrap}
 header .t{font-weight:700;font-size:1.1em;margin-right:auto}header select{width:auto;min-width:180px}
-nav{display:flex;gap:6px;flex-wrap:wrap;padding:12px 18px}
+nav{display:flex;gap:6px;flex-wrap:wrap;padding:12px 18px;max-width:1150px;margin:auto}
 nav button{border-radius:999px}nav button.on{background:var(--red);border-color:var(--red)}
 main{padding:0 18px 40px;max-width:1150px;margin:auto}
 .k{background:var(--pan);border:1px solid #24364a;border-radius:var(--r);padding:16px;margin:12px 0}
@@ -47,6 +47,28 @@ dialog{background:var(--pan);color:var(--txt);border:1px solid #2c3e50;border-ra
 dialog::backdrop{background:#000a}
 table{width:100%;border-collapse:collapse}td{padding:6px;border-bottom:1px solid #22313f;vertical-align:top}
 .ukryj{display:none!important}
+td code{word-break:break-all}
+@media (min-width:701px){.tylko-tel{display:none!important}}
+@media (max-width:700px){.tylko-pc{display:none!important}}
+@media (max-width:700px){
+  header{position:sticky;top:0;z-index:5;padding:10px 12px;gap:8px}
+  header .t{font-size:1em} header select{order:5;flex:1 0 100%;min-width:0} header #kto{display:none}
+  nav{position:sticky;top:var(--hh,56px);z-index:4;flex-wrap:nowrap;overflow-x:auto;padding:8px 12px;background:#0c131bee;backdrop-filter:blur(8px);scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  nav::-webkit-scrollbar{display:none} nav button{flex:none;white-space:nowrap}
+  main{padding:0 10px 40px} .k{padding:12px}
+  table.resp,table.resp tbody,table.resp tr,table.resp td{display:block;width:100%}
+  table.resp tr.nagl{display:none}
+  table.resp tr{background:var(--pan2);border-radius:10px;margin:8px 0;padding:8px 10px}
+  table.resp tr.kat{background:none;padding:10px 0 0;margin:0}
+  table.resp td{border:0;padding:2px 0}
+  table.resp td[data-l]:before{content:attr(data-l) " ";color:var(--mut);font-size:.82em}
+}
+body.jasny{--bg:#eef3f8;--pan:#ffffff;--pan2:#f0f4f9;--txt:#14202c;--mut:#5b6b7c;background:var(--bg)}
+body.jasny input,body.jasny select,body.jasny textarea{background:#fff;border-color:#c8d3df}
+body.jasny button{border-color:#c8d3df}
+body.jasny header,body.jasny nav{background:#ffffffdd}
+body.jasny .k,body.jasny .login{border-color:#d8e1ea}
+body.jasny td{border-color:#e1e8ef}
 .staty{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .stat{background:var(--pan2);border-radius:12px;padding:12px 14px}.stat b{display:block;font-size:1.6em;line-height:1.2}.stat span{color:var(--mut);font-size:.85em}
 </style>
@@ -185,8 +207,9 @@ const rangiOpt = (tylkoMoge, pusta) => (pusta ? `<option value="">${pusta}</opti
 
 function pokaz(z) {
   S.zakl = z;
-  document.querySelectorAll("#zakladki button").forEach(b => b.classList.toggle("on", b.dataset.z === z));
-  const T = $("#tresc"); T.innerHTML = ""; T.onclick = null;
+  document.querySelectorAll("#zakladki button").forEach(b => { b.classList.toggle("on", b.dataset.z === z); if (b.dataset.z === z) b.scrollIntoView({inline: "center", block: "nearest"}); });
+  /* każda zakładka dostaje świeży kontener – spóźnione ładowanie poprzedniej nie nadpisze nowej */
+  const T = document.createElement("div"); $("#tresc").replaceChildren(T);
   ({pulpit, ludzie, bany, linki, upr, streamy, wiadomosci, muzyka, claude, swieta, strona, konta, dziennik, ja})[z]?.(T);
 }
 
@@ -204,7 +227,7 @@ async function pulpit(T) {
     <div class="k"><h2>⚡ Szybkie akcje</h2><div class="rz"><select id="qK">${kanaly("tekst")}</select>
       <button id="qO">⏳ Wyślij odliczanie</button><button id="qL">🎲 Losuj rangi teraz</button><button id="qM">🎄 Świąteczne radio</button></div></div>
     <div class="k"><h2>🆕 Nowe osoby</h2><div class="lista">${p.nowi.map(o => `<div class="os"><img src="${esc(o.awatar)}" alt=""><div class="n"><b>${esc(o.nazwa)}</b><small>dołączył(a) ${esc(new Date(o.kiedy).toLocaleString("pl-PL"))}</small></div></div>`).join("") || '<p class="mut">W tym tygodniu nikt nowy.</p>'}</div></div>
-    <div class="k"><h2>📒 Ostatnio w panelu</h2><table>${p.dziennik.map(w => `<tr><td class="mut">${esc(w.t.replace("T", " ").slice(5, 16))}</td><td>${esc(w.kto)}</td><td>${esc(w.co)}</td></tr>`).join("") || "<tr><td class='mut'>Pusto</td></tr>"}</table></div>`;
+    <div class="k"><h2>📒 Ostatnio w panelu</h2><table class="resp">${p.dziennik.map(w => `<tr><td class="mut">${esc(w.t.replace("T", " ").slice(5, 16))}</td><td>${esc(w.kto)}</td><td>${esc(w.co)}</td></tr>`).join("") || "<tr><td class='mut'>Pusto</td></tr>"}</table></div>`;
   $("#qO").onclick = e => zrob(e.target, () => api("odliczanie_post", {kanal: $("#qK").value}), "Odliczanie wysłane ⏳");
   $("#qL").onclick = e => confirm("Wylosować świąteczne rangi na 7 dni?") && zrob(e.target, () => api("losuj_rangi"), w => "Wylosowane: " + (w.wynik.join(", ") || "brak osób"));
   $("#qM").onclick = () => pokaz("muzyka");
@@ -248,7 +271,7 @@ function okno(html, onOk) {
   d.onclose = () => { if (d.returnValue === "ok") onOk(f); };
 }
 function akcjaOsoby(a, o, btn) {
-  const n = esc(o.nazwa), po = () => ludzie($("#tresc"));
+  const n = esc(o.nazwa), po = () => pokaz("ludzie");
   if (a === "dm") okno(`<h3>✉️ Wiadomość do ${n}</h3><label>Tytuł</label><input name="tytul"><label>Treść</label><textarea name="tresc" required></textarea>`,
     f => zrob(btn, () => api("dm", {u: o.id, tytul: f.tytul.value, tresc: f.tresc.value}), "Wysłane ✉️"));
   if (a === "ranga") okno(`<h3>🏷️ Ranga dla ${n}</h3><label>Ranga</label><select name="r">${rangiOpt(true)}</select>
@@ -319,14 +342,14 @@ async function linki(T) {
     <div class="k"><h2>🔗 Kto wysyła linki <span class="mut">(${d.lista.length})</span></h2>
       <div class="rz" style="margin-bottom:10px"><select id="lO"><option value="">👥 Wszyscy</option>${osoby.map(([id, n]) => `<option value="${esc(id)}">${esc(n)}</option>`).join("")}</select>
       <label class="mut" style="flex:none"><input type="checkbox" id="lU" style="width:auto"> tylko usunięte</label><input id="lS" placeholder="🔍 Szukaj w linkach…"></div>
-      <div style="overflow:auto"><table id="lT"></table></div></div>`;
+      <div style="overflow:auto"><table id="lT" class="resp"></table></div></div>`;
   T.querySelector("[name=k]").value = d.log_kanal;
   const rysuj = () => { const o = $("#lO").value, u = $("#lU").checked, q = $("#lS").value.toLowerCase();
     const l = d.lista.filter(w => (!o || w.kto_id === o) && (!u || w.usuniete) && (!q || w.linki.join(" ").toLowerCase().includes(q)));
-    $("#lT").innerHTML = `<tr class="mut"><td>Kiedy</td><td>Kto</td><td>Gdzie</td><td>Link</td><td>Do kogo</td><td></td></tr>` + l.map(w => `<tr>
-      <td class="mut" style="white-space:nowrap">${esc(w.t.replace("T", " ").slice(5, 16))}</td><td><b>${esc(w.kto)}</b></td><td>#${esc(w.kanal)}</td>
+    $("#lT").innerHTML = `<tr class="mut nagl"><td>Kiedy</td><td>Kto</td><td>Gdzie</td><td>Link</td><td>Do kogo</td><td></td></tr>` + l.map(w => `<tr>
+      <td class="mut" style="white-space:nowrap">${esc(w.t.replace("T", " ").slice(5, 16))}<span class="tylko-tel"> · <b style="color:var(--txt)">${esc(w.kto)}</b> · #${esc(w.kanal)}</span></td><td class="tylko-pc"><b>${esc(w.kto)}</b></td><td class="tylko-pc">#${esc(w.kanal)}</td>
       <td style="word-break:break-all">${w.linki.map(x => `<div>${w.usuniete ? "🚫 " : ""}<code style="user-select:all">${esc(x)}</code></div>`).join("")}${w.kara ? `<div class="err">${esc(w.kara)}</div>` : ""}</td>
-      <td>${esc((w.do || []).join(", ")) || '<span class="mut">—</span>'}</td>
+      <td data-l="➡️ do:">${esc((w.do || []).join(", ")) || '<span class="mut">—</span>'}</td>
       <td>${!w.usuniete && /^https:\/\/discord\.com\//.test(w.url) ? `<a href="${esc(w.url)}" target="_blank" rel="noopener" title="Przejdź do wiadomości">↗️</a>` : ""}</td></tr>`).join("");
     if (!l.length) $("#lT").innerHTML += `<tr><td colspan="6" class="mut">Brak wpisów.</td></tr>`; };
   ["#lO", "#lU", "#lS"].forEach(x => $(x).oninput = rysuj); rysuj();
@@ -347,7 +370,7 @@ async function upr(T) {
   const krotko = r => { const g = d.upr.filter(k => r.upr[k] && d.grozne.includes(k)); return r.upr.administrator ? "👑 wszystko" : g.length ? g.map(k => UPR_PL[k].split(" ")[0]).join(" ") : "zwykłe"; };
   T.innerHTML = `<div class="k"><h2>👑 Ty</h2><p><b>${esc(d.wlasciciel)}</b> – właściciel serwera: masz <b>wszystkie</b> uprawnienia, niezależnie od rang. Ranga bota: <b>${esc(d.bot_ranga)}</b> – bot może zmieniać tylko rangi poniżej niej.</p></div>
     <div class="k"><h2>🎭 Rangi <span class="mut">(${d.rangi.length}) – kliknij, żeby zobaczyć i zmienić</span></h2><input id="uS" placeholder="🔍 Szukaj rangi…" style="margin-bottom:10px"><div class="lista" id="uR"></div></div>
-    <div class="k"><h2>🗂️ Kto widzi i pisze na kanałach</h2><input id="kS" placeholder="🔍 Szukaj kanału…" style="margin-bottom:10px"><div style="overflow:auto"><table id="uK"></table></div></div>`;
+    <div class="k"><h2>🗂️ Kto widzi i pisze na kanałach</h2><input id="kS" placeholder="🔍 Szukaj kanału…" style="margin-bottom:10px"><div style="overflow:auto"><table id="uK" class="resp"></table></div></div>`;
   const rysujR = () => { const q = $("#uS").value.toLowerCase();
     $("#uR").innerHTML = d.rangi.filter(r => r.nazwa.toLowerCase().includes(q)).map(r => `<details class="os" style="display:block" data-r="${esc(r.id)}">
       <summary style="cursor:pointer;display:flex;gap:10px;align-items:center;list-style:none"><span style="width:14px;height:14px;border-radius:50%;background:${esc(r.kolor === "#000000" ? "#8ea3b8" : r.kolor)};flex:none"></span>
@@ -365,9 +388,9 @@ async function upr(T) {
     zrob(b, () => api("ranga_upr", {r: r.id, upr: nowe}), w => w.zmiany ? `Zapisane (${w.zmiany} zmian) 🔐` : "Bez zmian").then(w => { if (w) Object.assign(r.upr, nowe); rysujR(); }); };
   const lst = (wsz, l) => wsz ? '<span style="color:var(--grn)">wszyscy</span>' : l.length ? l.map(x => `<span class="tag">${esc(x)}</span>`).join("") : '<span class="mut">nikt (tylko admini)</span>';
   const rysujK = () => { const q = $("#kS").value.toLowerCase(); let kat = null;
-    $("#uK").innerHTML = `<tr class="mut"><td>Kanał</td><td>👁️ Kto widzi</td><td>💬/🔊 Kto pisze / wchodzi</td></tr>` + d.kanaly.filter(k => (k.nazwa + k.kategoria).toLowerCase().includes(q)).map(k => {
-      const h = k.kategoria !== kat ? `<tr><td colspan="3" style="padding-top:14px"><b class="mut">📁 ${esc(k.kategoria || "bez kategorii")}</b></td></tr>` : ""; kat = k.kategoria;
-      return h + `<tr><td>${k.glos ? "🔊" : "#"} ${esc(k.nazwa)}</td><td>${lst(k.wszyscy_widza, k.widza)}</td><td>${lst(k.wszyscy_pisza, k.pisza)}</td></tr>`; }).join(""); };
+    $("#uK").innerHTML = `<tr class="mut nagl"><td>Kanał</td><td>👁️ Kto widzi</td><td>💬/🔊 Kto pisze / wchodzi</td></tr>` + d.kanaly.filter(k => (k.nazwa + k.kategoria).toLowerCase().includes(q)).map(k => {
+      const h = k.kategoria !== kat ? `<tr class="kat"><td colspan="3" style="padding-top:14px"><b class="mut">📁 ${esc(k.kategoria || "bez kategorii")}</b></td></tr>` : ""; kat = k.kategoria;
+      return h + `<tr><td>${k.glos ? "🔊" : "#"} ${esc(k.nazwa)}</td><td data-l="👁️">${lst(k.wszyscy_widza, k.widza)}</td><td data-l="💬">${lst(k.wszyscy_pisza, k.pisza)}</td></tr>`; }).join(""); };
   $("#kS").oninput = rysujK; rysujK();
 }
 
@@ -471,8 +494,16 @@ async function muzyka(T) {
 function claude(T) {
   T.innerHTML = `<div class="k"><h2>✨ Claude – pomocnik</h2>
     <p class="mut">Zapytaj o cokolwiek: jak ustawić rangi, co napisać w ogłoszeniu, jak rozwiązać kłótnię na serwerze, albo o dom (asystent Home Assistanta).</p>
+    <div class="rz" id="podp" style="margin-bottom:10px;gap:6px"></div>
     <div class="czat" id="czat"></div>
-    <form id="fC" class="rz" style="margin-top:10px"><input name="p" placeholder="Napisz pytanie…" required autocomplete="off"><button class="b">Wyślij</button></form></div>`;
+    <form id="fC" class="rz" style="margin-top:10px"><input name="p" placeholder="Napisz pytanie…" required autocomplete="off"><button class="b">Wyślij</button>
+      <button type="button" id="cNowa" title="Zacznij nową rozmowę">🧹 Nowa rozmowa</button></form>
+    <p class="mut" style="font-size:.85em;margin:.6em 0 0">Odpowiada Claude przez OmniRoute (gdy nie odpowie – zapasowy asystent HA).</p></div>`;
+  const PODP = ["📣 Napisz ogłoszenie o świątecznym evencie na serwerze", "🎁 Wymyśl konkurs dla członków serwera z nagrodą", "📜 Jak zrobić dobry regulamin kanału z memami?",
+    "🎮 Pomysły na wieczór gier na Discordzie", "🛡️ Jak uspokoić kłótnię na czacie?", "🏠 Co teraz dzieje się w domu?"];
+  $("#podp").innerHTML = PODP.map(p => `<button type="button" style="flex:none;max-width:100%;text-align:left;border-radius:999px;font-size:.85em">${esc(p)}</button>`).join("");
+  $("#podp").onclick = e => { const b = e.target.closest("button"); if (!b) return; $("#fC").p.value = b.textContent.replace(/^\S+\s/, ""); $("#fC").requestSubmit(); };
+  $("#cNowa").onclick = e => zrob(e.target, () => api("claude_reset"), "Nowa rozmowa 🧹").then(() => { S.czat = []; rysuj(); });
   const rysuj = () => { $("#czat").innerHTML = S.czat.map(m => `<div class="dym ${m.ja ? "ja" : "ai"}">${esc(m.t)}</div>`).join("") || '<p class="mut">👋 Cześć! W czym pomóc?</p>'; $("#czat").scrollTop = 1e9; };
   rysuj();
   $("#fC").onsubmit = async e => { e.preventDefault(); const f = e.target, p = f.p.value; f.p.value = "";
@@ -487,6 +518,12 @@ function swieta(T) {
     <p class="mut">Zmienia nazwy wszystkich kanałów, kategorii i rang na świąteczne. Stare nazwy są zapamiętane.</p>
     <p>Teraz: <b>${S.serwer?.przebrany ? "🎄 przebrany" : "zwykły"}</b></p>
     <div class="rz"><button class="g" id="pW">🎄 Przebierz</button><button id="pZ">↩️ Przywróć stare nazwy</button></div></div>`;
+  T.insertAdjacentHTML("afterbegin", `<div class="k"><h2>⚙️ Ustawienia bota</h2><form id="fB">
+    <label>Status bota (puste = automatyczny: „🎄 Do Wigilii: X dni”, święta…)</label><input name="st" maxlength="120" value="${esc(S.serwer?.status_wlasny || "")}" placeholder="np. 💅 Grażyna pilnuje serwera">
+    <label>Powitanie po weryfikacji ({osoba} = oznaczenie nowej osoby, {serwer} = nazwa serwera)</label>
+    <textarea name="pw" maxlength="500" style="min-height:60px" placeholder="👋 Witamy {osoba} – właśnie dołączył(a) do nas! 🎄">${esc(S.serwer?.powitanie || "")}</textarea>
+    <div class="rz" style="margin-top:8px"><span class="mut">Powitanie trafia na kanał bota (kalendarz adwentowy).</span><button class="g">💾 Zapisz</button></div></form></div>`);
+  $("#fB").onsubmit = e => { e.preventDefault(); const f = e.target; zrob(e.submitter, () => api("bot_ust", {status: f.st.value, powitanie: f.pw.value}), "Ustawienia bota zapisane ⚙️").then(wczytajSerwer); };
   T.insertAdjacentHTML("beforeend", `<div class="k"><h2>🖼️ Ikona serwera i koniec świąt</h2>
     <p>Ikona: <b>${S.serwer?.ikona_swieta ? "🎄 świąteczne logo" : "zwykła"}</b></p>
     <div class="rz"><button class="g" id="iS">🎄 Świąteczne logo jako ikona</button><button id="iP">🖼️ Przywróć oryginalną ikonę</button><button class="r" id="kS">🏠 Zakończ święta teraz</button></div>
@@ -620,15 +657,20 @@ async function konta(T) {
     zrob(e.submitter, () => api("konto_dodaj", {login: f.login.value, nazwa: f.nazwa.value, haslo: f.haslo.value, rola: f.rola.value, discord_id: f.discord_id.value}), "Dostęp dodany 🔑").then(() => konta(T)); };
 }
 async function dziennik(T) {
-  T.innerHTML = `<div class="k"><h2>📒 Dziennik</h2><table id="td"></table></div>`;
+  T.innerHTML = `<div class="k"><h2>📒 Dziennik</h2><table id="td" class="resp"></table></div>`;
   const l = await api("dziennik").catch(e => (toast(e.message, true), []));
   $("#td").innerHTML = l.map(w => `<tr><td class="mut">${esc(w.t.replace("T", " ").slice(0, 16))}</td><td>${esc(w.kto)}</td><td>${esc(w.co)}</td></tr>`).join("") || "<tr><td>Pusto</td></tr>";
 }
 function ja(T) {
-  T.innerHTML = `<div class="k"><h2>⚙️ Zmień hasło</h2><form id="fH">
+  T.innerHTML = `<div class="k"><h2>🌗 Wygląd panelu</h2><div class="rz"><button type="button" id="mC">🌙 Ciemny</button><button type="button" id="mJ">☀️ Jasny</button>
+    <label class="mut" style="flex:none"><input type="checkbox" id="mS" style="width:auto" ${localStorage.getItem("dd_snieg") === "0" ? "" : "checked"}> ❄️ padający śnieg</label></div></div>
+    <div class="k"><h2>⚙️ Zmień hasło</h2><form id="fH">
     <label>Stare hasło</label><input type="password" name="s" required autocomplete="current-password">
     <label>Nowe hasło (min. 8 znaków)</label><input type="password" name="n" minlength="8" required autocomplete="new-password">
     <div class="rz" style="margin-top:12px"><button class="g">Zmień</button></div></form></div>`;
+  const motyw = m => { document.body.classList.toggle("jasny", m === "jasny"); localStorage.setItem("dd_motyw", m); };
+  $("#mC").onclick = () => motyw("ciemny"); $("#mJ").onclick = () => motyw("jasny");
+  $("#mS").onchange = e => { localStorage.setItem("dd_snieg", e.target.checked ? "1" : "0"); $("#snieg").style.display = e.target.checked ? "" : "none"; };
   $("#fH").onsubmit = e => { e.preventDefault(); const f = e.target; zrob(e.submitter, () => api("haslo", {stare: f.s.value, nowe: f.n.value}), "Hasło zmienione 🔑").then(() => f.reset()); };
 }
 
@@ -643,6 +685,10 @@ function ja(T) {
     requestAnimationFrame(k); })(0);
 })();
 
+const hh = () => document.documentElement.style.setProperty("--hh", ($("header")?.offsetHeight || 56) + "px");
+addEventListener("resize", hh); new ResizeObserver(hh).observe($("header"));
+if (localStorage.getItem("dd_motyw") === "jasny") document.body.classList.add("jasny");
+if (localStorage.getItem("dd_snieg") === "0") $("#snieg").style.display = "none";
 if (S.token && S.adres) start();
 </script>
 </body>

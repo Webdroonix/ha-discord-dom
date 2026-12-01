@@ -271,7 +271,9 @@ def rejestruj(c: nextcord.Client, bot) -> None:
                 kid = bot.serwer(g.id).get("kanal")
                 kan = g.get_channel(int(kid)) if kid else None
                 if kan and kan.permissions_for(g.me).send_messages:
-                    await kan.send(f"👋 Witamy {u.mention} – właśnie dołączył(a) do nas! 🎄")
+                    tekst = (bot.serwer(g.id).get("powitanie") or "👋 Witamy {osoba} – właśnie dołączył(a) do nas! 🎄")
+                    await kan.send(tekst.replace("{osoba}", u.mention).replace("{serwer}", g.name)[:1900],
+                                   allowed_mentions=nextcord.AllowedMentions(users=True, everyone=False, roles=False))
         except nextcord.Forbidden as err:
             _LOGGER.warning("Weryfikacja: brak uprawnień dla %s: %s", u, err)
             try:
