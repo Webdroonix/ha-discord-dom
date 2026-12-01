@@ -18,3 +18,18 @@ wyslij:
       example: "123456789012345678"
       selector:
         text:
+post_fb:
+  fields:
+    profil:
+      example: "witgarden"
+      selector:
+        select:
+          options: ["witgarden"]
+    temat:
+      example: "wiosenna wertykulacja trawnika"
+      selector:
+        text:
+    od_razu:
+      default: false
+      selector:
+        boolean:

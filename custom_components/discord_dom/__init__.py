@@ -28,6 +28,13 @@ SCHEMAT_WYSLIJ = vol.Schema({
 })
 
 
+SCHEMAT_SZKIC = vol.Schema({
+    vol.Optional("profil", default="witgarden"): cv.string,
+    vol.Optional("temat"): cv.string,
+    vol.Optional("od_razu", default=False): cv.boolean,
+})
+
+
 def _ids(txt) -> set[int]:
     out = set()
     for cz in str(txt or "").replace(";", ",").replace(" ", ",").split(","):
@@ -51,6 +58,25 @@ async def async_setup(hass: HomeAssistant, config) -> bool:
             raise HomeAssistantError(f"Nie udało się wysłać na Discord: {err}") from err
 
     hass.services.async_register(DOMAIN, "wyslij", wyslij, schema=SCHEMAT_WYSLIJ)
+
+    async def post_fb(call: ServiceCall) -> None:
+        """Claude pisze post dla profilu FB i wysyła go właścicielowi na Discordzie do akceptacji (albo od razu publikuje)."""
+        from . import fb as FB
+
+        boty = [e.runtime_data for e in hass.config_entries.async_loaded_entries(DOMAIN)]
+        if not boty:
+            raise HomeAssistantError("Bot Discord nie jest skonfigurowany")
+        b, profil = boty[0], call.data["profil"]
+        try:
+            tekst = await FB.napisz_szkic(b, profil, call.data.get("temat"))
+            if call.data["od_razu"]:
+                await FB.wyslij(b, tekst, FB.ust(b, profil).get("link"), None, "usluga", profil)
+            else:
+                await FB.wyslij_do_akceptacji(b, profil, tekst)
+        except Exception as err:
+            raise HomeAssistantError(f"Post na Facebooka nie wyszedł: {err}") from err
+
+    hass.services.async_register(DOMAIN, "post_fb", post_fb, schema=SCHEMAT_SZKIC)
     from .panel import async_setup_panel
 
     await async_setup_panel(hass)
