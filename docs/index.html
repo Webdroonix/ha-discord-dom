@@ -61,8 +61,9 @@ table{width:100%;border-collapse:collapse}td{padding:6px;border-bottom:1px solid
   <form id="fLogin">
     <div id="poleAdres">
       <label for="adres">Adres Home Assistanta</label>
-      <input id="adres" placeholder="https://twoj-ha.ts.net" autocomplete="url">
+      <input id="adres" placeholder="np. 192.168.1.25:8123" autocomplete="url">
     </div>
+    <p class="mut" style="font-size:.85em;margin:.4em 0 0">W domu albo przez Tailscale: wpisz adres HA i kliknij Zaloguj – przeniesie Cię do panelu.</p>
     <label for="login">Login</label><input id="login" autocomplete="username" required>
     <label for="haslo">Hasło</label><input id="haslo" type="password" autocomplete="current-password" required>
     <p class="err" id="bladLogin"></p>
@@ -96,7 +97,13 @@ const S = {
   adres: NA_HA ? location.origin : (localStorage.getItem("dd_adres") || ""),
   token: localStorage.getItem("dd_token"), ja: null, g: localStorage.getItem("dd_g"), serwer: null, ludzie: [], zakl: "pulpit", czat: []
 };
-if (NA_HA) $("#poleAdres").classList.add("ukryj"); else $("#adres").value = S.adres;
+if (NA_HA) $("#poleAdres").classList.add("ukryj");
+else {
+  $("#adres").value = S.adres;
+  $("#login").required = $("#haslo").required = false;
+  /* zapamiętany adres domowy → od razu do panelu w HA (?zmien = wpisz inny adres) */
+  if (/^http:\/\//.test(S.adres) && !/[?&]zmien/.test(location.search)) location.replace(S.adres + "/discord_dom_panel/index.html");
+}
 
 async function api(akcja, dane = {}) {
   const r = await fetch(S.adres.replace(/\/+$/, "") + "/api/discord_dom/panel", {
@@ -120,10 +127,13 @@ async function zrob(btn, fn, ok) {
 $("#fLogin").addEventListener("submit", async e => {
   e.preventDefault(); $("#bladLogin").textContent = "";
   if (!NA_HA) {
-    let a = $("#adres").value.trim();
-    if (!/^https:\/\//.test(a)) { $("#bladLogin").textContent = "Podaj adres zaczynający się od https://"; return; }
+    let a = $("#adres").value.trim().replace(/\/+$/, "");
+    if (/^[\d.]+(:\d+)?$/.test(a)) a = "http://" + a + (a.includes(":") ? "" : ":8123");
+    if (/^http:\/\//.test(a)) { localStorage.setItem("dd_adres", a); location.href = a + "/discord_dom_panel/index.html"; return; }
+    if (!/^https:\/\//.test(a)) { $("#bladLogin").textContent = "Podaj adres Home Assistanta, np. 192.168.1.25:8123"; return; }
     S.adres = a; localStorage.setItem("dd_adres", a);
   }
+  if (!$("#login").value || !$("#haslo").value) { $("#bladLogin").textContent = "Wpisz login i hasło"; return; }
   try {
     const j = await api("zaloguj", {login: $("#login").value, haslo: $("#haslo").value});
     S.token = j.token; localStorage.setItem("dd_token", j.token); $("#haslo").value = "";
@@ -133,7 +143,8 @@ $("#fLogin").addEventListener("submit", async e => {
 $("#zDiscord").onclick = () => {
   if (!NA_HA) {
     const a = $("#adres").value.trim();
-    if (!/^https:\/\//.test(a)) { $("#bladLogin").textContent = "Najpierw wpisz adres Home Assistanta (https://…)"; return; }
+    if (/^http:\/\//.test(a) || /^[\d.]+(:\d+)?$/.test(a)) { $("#fLogin").requestSubmit(); return; }
+    if (!/^https:\/\//.test(a)) { $("#bladLogin").textContent = "Najpierw wpisz adres Home Assistanta"; return; }
     S.adres = a; localStorage.setItem("dd_adres", a);
   }
   location.href = S.adres.replace(/\/+$/, "") + "/api/discord_dom/panel/discord?wroc=" + encodeURIComponent(location.href.split("#")[0]);
