@@ -47,6 +47,8 @@ dialog{background:var(--pan);color:var(--txt);border:1px solid #2c3e50;border-ra
 dialog::backdrop{background:#000a}
 table{width:100%;border-collapse:collapse}td{padding:6px;border-bottom:1px solid #22313f;vertical-align:top}
 .ukryj{display:none!important}
+.staty{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stat{background:var(--pan2);border-radius:12px;padding:12px 14px}.stat b{display:block;font-size:1.6em;line-height:1.2}.stat span{color:var(--mut);font-size:.85em}
 </style>
 </head>
 <body>
@@ -88,7 +90,7 @@ const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const S = {
   adres: NA_HA ? location.origin : (localStorage.getItem("dd_adres") || ""),
-  token: localStorage.getItem("dd_token"), ja: null, g: localStorage.getItem("dd_g"), serwer: null, ludzie: [], zakl: "ludzie", czat: []
+  token: localStorage.getItem("dd_token"), ja: null, g: localStorage.getItem("dd_g"), serwer: null, ludzie: [], zakl: "pulpit", czat: []
 };
 if (NA_HA) $("#poleAdres").classList.add("ukryj"); else $("#adres").value = S.adres;
 
@@ -132,8 +134,8 @@ function wyloguj(cicho) {
 $("#wyloguj").onclick = () => wyloguj();
 
 const ZAKLADKI = [
-  ["ludzie", "👥 Ludzie"], ["bany", "🔨 Bany"], ["wiadomosci", "💬 Wiadomości"], ["muzyka", "🎶 Muzyka"],
-  ["claude", "✨ Claude"], ["swieta", "🎄 Święta"], ["konta", "🔑 Dostęp", true], ["dziennik", "📒 Dziennik", true], ["ja", "⚙️ Moje konto"]
+  ["pulpit", "📊 Pulpit"], ["ludzie", "👥 Ludzie"], ["bany", "🔨 Bany"], ["wiadomosci", "💬 Wiadomości"], ["muzyka", "🎶 Muzyka"],
+  ["claude", "✨ Claude"], ["swieta", "🎄 Święta"], ["strona", "🌐 Strona", true], ["konta", "🔑 Dostęp", true], ["dziennik", "📒 Dziennik", true], ["ja", "⚙️ Moje konto"]
 ];
 async function start() {
   try { S.ja = await api("ja"); } catch { return; }
@@ -158,7 +160,27 @@ function pokaz(z) {
   S.zakl = z;
   document.querySelectorAll("#zakladki button").forEach(b => b.classList.toggle("on", b.dataset.z === z));
   const T = $("#tresc"); T.innerHTML = "";
-  ({ludzie, bany, wiadomosci, muzyka, claude, swieta, konta, dziennik, ja})[z]?.(T);
+  ({pulpit, ludzie, bany, wiadomosci, muzyka, claude, swieta, strona, konta, dziennik, ja})[z]?.(T);
+}
+
+// ---------------------------------------------------------------- pulpit
+async function pulpit(T) {
+  T.innerHTML = `<div class="k"><p class="mut">Wczytuję…</p></div>`;
+  let p; try { p = await api("pulpit"); } catch (e) { T.innerHTML = `<div class="k err">${esc(e.message)}</div>`; return; }
+  const godz = new Date().getHours(), hej = godz < 12 ? "Dzień dobry" : godz < 18 ? "Cześć" : "Dobry wieczór";
+  const wig = new Date(new Date().getFullYear(), 11, 24, 17), dni = Math.ceil((wig - new Date()) / 864e5);
+  const st = (w, o) => `<div class="stat"><b>${w}</b><span>${o}</span></div>`;
+  T.innerHTML = `<div class="k"><h2>${hej}, ${esc(S.ja.nazwa)}! 👋</h2><p class="mut">${dni > 0 ? `🎄 Do Wigilii: <b>${dni}</b> dni` : "🎄 Wesołych Świąt!"} · ping bota ${esc(p.ping)} ms</p>
+    <div class="staty">${st(p.ludzie, "👥 osób")}${st(p.nowi_ile, "🆕 nowych w 7 dni")}${st(p.na_glosowych, "🔊 na głosowych teraz")}${st(p.kanaly + " / " + p.glosowe, "💬 kanałów / 🔊 głosowych")}
+    ${st(p.rangi, "🏷️ rang")}${st(p.boost, "🚀 boostów (poziom " + esc(p.poziom) + ")")}${st(p.boty, "🤖 botów")}${st(new Date(p.zalozony).toLocaleDateString("pl-PL"), "📅 serwer założony")}</div>
+    ${p.gra ? `<p style="margin-top:12px">🎶 Teraz gra: <b>${esc(p.gra)}</b></p>` : ""}</div>
+    <div class="k"><h2>⚡ Szybkie akcje</h2><div class="rz"><select id="qK">${kanaly("tekst")}</select>
+      <button id="qO">⏳ Wyślij odliczanie</button><button id="qL">🎲 Losuj rangi teraz</button><button id="qM">🎄 Świąteczne radio</button></div></div>
+    <div class="k"><h2>🆕 Nowe osoby</h2><div class="lista">${p.nowi.map(o => `<div class="os"><img src="${esc(o.awatar)}" alt=""><div class="n"><b>${esc(o.nazwa)}</b><small>dołączył(a) ${esc(new Date(o.kiedy).toLocaleString("pl-PL"))}</small></div></div>`).join("") || '<p class="mut">W tym tygodniu nikt nowy.</p>'}</div></div>
+    <div class="k"><h2>📒 Ostatnio w panelu</h2><table>${p.dziennik.map(w => `<tr><td class="mut">${esc(w.t.replace("T", " ").slice(5, 16))}</td><td>${esc(w.kto)}</td><td>${esc(w.co)}</td></tr>`).join("") || "<tr><td class='mut'>Pusto</td></tr>"}</table></div>`;
+  $("#qO").onclick = e => zrob(e.target, () => api("odliczanie_post", {kanal: $("#qK").value}), "Odliczanie wysłane ⏳");
+  $("#qL").onclick = e => confirm("Wylosować świąteczne rangi na 7 dni?") && zrob(e.target, () => api("losuj_rangi"), w => "Wylosowane: " + (w.wynik.join(", ") || "brak osób"));
+  $("#qM").onclick = () => pokaz("muzyka");
 }
 
 // ---------------------------------------------------------------- ludzie
@@ -227,7 +249,21 @@ function wiadomosci(T) {
     <div class="k"><h2>📨 Prywatna wiadomość do wszystkich</h2><form id="fW">
       <label>Do kogo</label><select name="r">${rangiOpt(false, "👥 Wszyscy na serwerze")}</select>
       <label>Tytuł</label><input name="tytul"><label>Treść</label><textarea name="tresc" required></textarea>
-      <div class="rz"><span class="mut">Bot wysyła po kolei, ok. 1 wiadomość na sekundę.</span><button class="b">Wyślij wszystkim</button></div></form></div>`;
+      <div class="rz"><span class="mut">Bot wysyła po kolei, ok. 1 wiadomość na sekundę.</span><button class="b">Wyślij wszystkim</button></div></form></div>
+    <div class="k"><h2>🧹 Wyczyść czat</h2><form id="fC2" class="rz">
+      <div><label>Kanał</label><select name="kanal">${kanaly("tekst")}</select></div>
+      <div><label>Ile ostatnich wiadomości</label><input name="ile" type="number" min="1" max="200" value="20"></div>
+      <div><label>Tylko od osoby (opcjonalnie)</label><select name="u"><option value="">— wszyscy —</option>${(S.ludzie || []).filter(o => !o.bot).map(o => `<option value="${esc(o.id)}">${esc(o.nazwa)}</option>`).join("")}</select></div>
+      <button class="r">🧹 Usuń</button></form><p class="mut">Discord pozwala hurtem usuwać wiadomości młodsze niż 14 dni.</p></div>
+    <div class="k"><h2>🐢 Tryb powolny</h2><form id="fS2" class="rz">
+      <div><label>Kanał</label><select name="kanal">${kanaly("tekst")}</select></div>
+      <div><label>Jedna wiadomość na osobę co</label><select name="sek"><option value="0">wyłączony</option><option value="5">5 s</option><option value="10">10 s</option><option value="30">30 s</option><option value="60">1 min</option><option value="300">5 min</option><option value="3600">1 h</option></select></div>
+      <button>Ustaw</button></form></div>`;
+  $("#fC2").onsubmit = e => { e.preventDefault(); const f = e.target;
+    if (!confirm(`Usunąć ${f.ile.value} wiadomości? Tego nie da się cofnąć.`)) return;
+    zrob(e.submitter, () => api("czysc", {kanal: f.kanal.value, ile: +f.ile.value, u: f.u.value}), w => `Usunięte: ${w.ile} 🧹`); };
+  $("#fS2").onsubmit = e => { e.preventDefault(); const f = e.target; zrob(e.submitter, () => api("slowmode", {kanal: f.kanal.value, sek: +f.sek.value}), "Ustawione 🐢"); };
+  if (!S.ludzie?.length) api("czlonkowie").then(l => { S.ludzie = l; const sel = T.querySelector("#fC2 [name=u]"); if (sel) sel.insertAdjacentHTML("beforeend", l.filter(o => !o.bot).map(o => `<option value="${esc(o.id)}">${esc(o.nazwa)}</option>`).join("")); }).catch(() => {});
   $("#fK").onsubmit = e => { e.preventDefault(); const f = e.target;
     zrob(e.submitter, () => api("napisz", {kanal: f.kanal.value, tytul: f.tytul.value, tresc: f.tresc.value, ramka: f.ramka.checked, everyone: f.everyone.checked}), "Wysłane 💬").then(() => f.tresc.value = ""); };
   $("#fW").onsubmit = e => { e.preventDefault(); const f = e.target;
@@ -279,6 +315,59 @@ function swieta(T) {
     <div class="rz"><button class="g" id="pW">🎄 Przebierz</button><button id="pZ">↩️ Przywróć stare nazwy</button></div></div>`;
   $("#pW").onclick = e => zrob(e.target, () => api("przebranie", {wlacz: 1}), w => `Zmienione: ${w.zmiany} 🎄`).then(wczytajSerwer).then(() => swieta(T));
   $("#pZ").onclick = e => zrob(e.target, () => api("przebranie", {wlacz: 0}), w => `Przywrócone: ${w.zmiany}`).then(wczytajSerwer).then(() => swieta(T));
+}
+
+// ---------------------------------------------------------------- strona (Niezbędnik)
+const NAZWY_SEKCJI = {projekty: "Moje projekty", start: "Start", lista: "Lista kontrolna", dodatki: "Dodatki", wyglad: "Wygląd",
+  polskie: "Polskie integracje", przepisy: "Przepisy", bezpieczenstwo: "Bezpieczeństwo", problemy: "Problemy", slowniczek: "Słowniczek"};
+async function strona(T) {
+  T.innerHTML = `<div class="k"><p class="mut">Wczytuję ustawienia strony…</p></div>`;
+  let s; try { s = await api("strona"); } catch (e) { T.innerHTML = `<div class="k err">${esc(e.message)}</div>`; return; }
+  const polacz = `<div class="k"><h2>🔐 Połączenie z GitHubem</h2>
+    <p class="mut">Panel zapisuje zmiany prosto w repo <b>ha-niezbednik</b>. Potrzebny jest token: GitHub → Settings → Developer settings → Fine-grained tokens →
+    <i>Only select repositories: ha-niezbednik</i> → Permissions: <i>Contents: Read and write</i>. Token zostaje tylko w Twoim HA.</p>
+    <form id="fT" class="rz"><input name="t" type="password" placeholder="github_pat_…" autocomplete="off" ${s.polaczona ? "" : "required"}><button class="g">Zapisz token</button>
+    ${s.polaczona ? '<button type="button" id="usunT" class="r">Odłącz</button>' : ""}</form></div>`;
+  if (!s.polaczona) { T.innerHTML = polacz; $("#fT").onsubmit = zapiszToken; return; }
+  const c = s.cfg, o = c.ogloszenie || {};
+  T.innerHTML = `<div class="k"><h2>📣 Ogłoszenie na górze strony</h2><form id="fS">
+      <label class="mut"><input type="checkbox" name="wl" style="width:auto" ${o.wl ? "checked" : ""}> pokazuj ogłoszenie</label>
+      <label>Treść</label><textarea name="tekst" maxlength="400" style="min-height:70px">${esc(o.tekst)}</textarea>
+      <div class="rz"><div><label>Link (opcjonalnie, https://…)</label><input name="link" value="${esc(o.link)}"></div>
+      <div><label>Kolor</label><select name="kolor">${["czerwony", "zielony", "zloty", "niebieski"].map(k => `<option ${o.kolor === k ? "selected" : ""}>${k}</option>`).join("")}</select></div>
+      <div><label>Pokazuj do (puste = zawsze)</label><input type="date" name="do" value="${esc(o.do)}"></div></div>
+      <h2 style="margin-top:18px">🎉 Motyw świąt</h2>
+      <select name="swieto">${s.swieta.map(k => `<option value="${k}" ${c.swieto === k ? "selected" : ""}>${k === "" ? "automatycznie (wg daty)" : k === "brak" ? "wyłączony" : k}</option>`).join("")}</select>
+      <h2 style="margin-top:18px">👁️ Sekcje strony</h2><div class="rz">${s.sekcje.map(x => `<label class="mut" style="flex:none"><input type="checkbox" name="sek" value="${x}" style="width:auto" ${(c.ukryte || []).includes(x) ? "" : "checked"}> ${NAZWY_SEKCJI[x] || x}</label>`).join("")}</div>
+      <div class="rz" style="margin-top:14px"><span class="mut">${c.zmiana ? "Ostatnia zmiana: " + esc(c.zmiana.replace("T", " ").slice(0, 16)) : ""}</span><button class="g">💾 Zapisz na stronie</button></div></form></div>
+    <div class="k"><h2>🧩 Moje projekty</h2><div class="lista" id="lp"></div>
+      <div class="rz" style="margin-top:10px"><button id="dodajP">➕ Dodaj projekt</button><button class="g" id="zapP">💾 Zapisz projekty</button></div></div>
+    <div class="k"><h2>🔗 Szybkie linki</h2><div class="rz"><a href="https://webdroonix.github.io/ha-niezbednik/" target="_blank" rel="noopener"><button type="button">🌐 Otwórz stronę</button></a>
+      <a href="https://github.com/Webdroonix/ha-niezbednik/commits/main" target="_blank" rel="noopener"><button type="button">📜 Historia zmian</button></a></div>
+      <p class="mut">Zmiany widać na stronie po ok. minucie.</p></div>${polacz}`;
+  $("#fT").onsubmit = zapiszToken;
+  $("#usunT").onclick = e => confirm("Odłączyć GitHuba?") && zrob(e.target, () => api("github_token", {token_gh: ""}), "Odłączone").then(() => strona(T));
+  $("#fS").onsubmit = e => { e.preventDefault(); const f = e.target, wl = [...f.querySelectorAll("[name=sek]")];
+    zrob(e.submitter, () => api("strona_zapisz", {cfg: {ogloszenie: {wl: f.wl.checked, tekst: f.tekst.value, link: f.link.value, kolor: f.kolor.value, do: f.do.value},
+      swieto: f.swieto.value, ukryte: wl.filter(x => !x.checked).map(x => x.value)}}), "Zapisane – strona odświeży się za chwilę 🌐"); };
+  let P = s.projekty.map(p => ({...p}));
+  const TYPY = ["integration", "plugin", "theme", "app", "other"];
+  const rysujP = () => { $("#lp").innerHTML = P.map((p, i) => `<div class="os" data-i="${i}" style="align-items:start">
+      <div class="n" style="display:grid;gap:6px"><div class="rz"><input data-k="repo" value="${esc(p.repo)}" placeholder="nazwa repo"><input data-k="title" value="${esc(p.title)}" placeholder="tytuł">
+      <select data-k="type">${TYPY.map(t => `<option ${p.type === t ? "selected" : ""}>${t}</option>`).join("")}</select>
+      <label class="mut" style="flex:none"><input type="checkbox" data-k="beta" style="width:auto" ${p.beta ? "checked" : ""}> beta</label></div>
+      <textarea data-k="desc" style="min-height:54px" placeholder="opis">${esc(p.desc)}</textarea></div>
+      <div class="a" style="flex-direction:column"><button data-m="-1">⬆️</button><button data-m="1">⬇️</button><button data-m="x" class="r">🗑️</button></div></div>`).join(""); };
+  rysujP();
+  $("#lp").oninput = e => { const el = e.target, i = +el.closest(".os").dataset.i, k = el.dataset.k; if (k) P[i][k] = el.type === "checkbox" ? el.checked : el.value; };
+  $("#lp").onchange = $("#lp").oninput;
+  $("#lp").onclick = e => { const b = e.target.closest("button[data-m]"); if (!b) return; const i = +b.closest(".os").dataset.i, m = b.dataset.m;
+    if (m === "x") { if (confirm("Usunąć „" + (P[i].title || P[i].repo) + "” ze strony?")) P.splice(i, 1); }
+    else { const j = i + +m; if (j >= 0 && j < P.length) [P[i], P[j]] = [P[j], P[i]]; } rysujP(); };
+  $("#dodajP").onclick = () => { P.push({repo: "", title: "", type: "integration", desc: ""}); rysujP(); };
+  $("#zapP").onclick = e => zrob(e.target, () => api("strona_projekty", {projekty: P}), "Projekty zapisane 🧩");
+  async function zapiszToken(e) { e.preventDefault(); const t = e.target.t.value.trim(); if (!t) return;
+    await zrob(e.submitter, () => api("github_token", {token_gh: t}), "Token zapisany 🔐"); strona(T); }
 }
 
 // ---------------------------------------------------------------- konta / dziennik / ja

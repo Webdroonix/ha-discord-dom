@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Panel bota · Webdroonix</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎄</text></svg>">
+<style>
+:root{--bg:#0f1720;--pan:#16212d;--pan2:#1d2b3a;--txt:#e8eef5;--mut:#8ea3b8;--red:#e53935;--grn:#2e9e57;--gold:#f4b400;--blu:#5865f2;--r:14px}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+body{min-height:100vh;background:radial-gradient(1200px 600px at 10% -10%,#1f3a2a55,transparent),radial-gradient(900px 500px at 110% 0,#5a1a1a55,transparent),var(--bg)}
+#snieg{position:fixed;inset:0;pointer-events:none;z-index:0}
+main,header,.login{position:relative;z-index:1}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:var(--pan2);border:1px solid #2c3e50;border-radius:10px;padding:.5em .9em;cursor:pointer}
+button:hover{border-color:var(--mut)}button.g{background:var(--grn);border-color:var(--grn)}button.r{background:#8e1c1c;border-color:var(--red)}button.b{background:var(--blu);border-color:var(--blu)}
+button:disabled{opacity:.5;cursor:wait}
+input,select,textarea{background:#0c131b;border:1px solid #2c3e50;border-radius:10px;padding:.55em .7em;width:100%}
+textarea{min-height:110px;resize:vertical}
+label{display:block;font-size:.85em;color:var(--mut);margin:.7em 0 .25em}
+.login{max-width:380px;margin:9vh auto;background:var(--pan);padding:28px;border-radius:20px;box-shadow:0 20px 60px #0008;border:1px solid #24364a}
+.login h1{margin:.2em 0 0;font-size:1.5em}.login p{color:var(--mut);margin:.3em 0 1em}
+.czapka{font-size:44px;line-height:1}
+header{display:flex;gap:12px;align-items:center;padding:12px 18px;background:#0c131bcc;backdrop-filter:blur(8px);border-bottom:1px solid #22313f;position:sticky;top:0;flex-wrap:wrap}
+header .t{font-weight:700;font-size:1.1em;margin-right:auto}header select{width:auto;min-width:180px}
+nav{display:flex;gap:6px;flex-wrap:wrap;padding:12px 18px}
+nav button{border-radius:999px}nav button.on{background:var(--red);border-color:var(--red)}
+main{padding:0 18px 40px;max-width:1150px;margin:auto}
+.k{background:var(--pan);border:1px solid #24364a;border-radius:var(--r);padding:16px;margin:12px 0}
+.k h2{margin:0 0 .6em;font-size:1.1em}
+.lista{display:grid;gap:8px}
+.os{display:flex;gap:10px;align-items:center;background:var(--pan2);border-radius:12px;padding:8px 10px;flex-wrap:wrap}
+.os img{width:38px;height:38px;border-radius:50%;flex:none;background:#0c131b}
+.os .n{flex:1;min-width:140px}.os .n small{display:block;color:var(--mut)}
+.os .a{display:flex;gap:6px;flex-wrap:wrap}.os .a button{padding:.35em .6em;font-size:.88em}
+.tag{display:inline-block;font-size:.75em;padding:.1em .5em;border-radius:999px;background:#0c131b;margin:2px 3px 0 0;border:1px solid #2c3e50}
+.rz{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.rz>*{flex:1;min-width:160px}.rz>button{flex:none}
+.mut{color:var(--mut)}.err{color:#ff8a80}
+#toast{position:fixed;right:16px;bottom:16px;z-index:9;display:grid;gap:8px}
+#toast div{background:var(--pan2);border-left:4px solid var(--grn);padding:10px 14px;border-radius:10px;box-shadow:0 10px 30px #0008;max-width:360px}
+#toast div.e{border-color:var(--red)}
+.czat{display:grid;gap:8px;max-height:55vh;overflow:auto;padding-right:4px}
+.dym{padding:10px 12px;border-radius:12px;white-space:pre-wrap;max-width:85%}.dym.ja{background:var(--blu);justify-self:end}.dym.ai{background:var(--pan2)}
+dialog{background:var(--pan);color:var(--txt);border:1px solid #2c3e50;border-radius:16px;max-width:440px;width:92%}
+dialog::backdrop{background:#000a}
+table{width:100%;border-collapse:collapse}td{padding:6px;border-bottom:1px solid #22313f;vertical-align:top}
+.ukryj{display:none!important}
+</style>
+</head>
+<body>
+<canvas id="snieg"></canvas>
+
+<section class="login" id="ekranLogin">
+  <div class="czapka">🎅</div>
+  <h1>Panel bota</h1>
+  <p>Webdroonix · zarządzanie serwerem Discord</p>
+  <form id="fLogin">
+    <div id="poleAdres">
+      <label for="adres">Adres Home Assistanta</label>
+      <input id="adres" placeholder="https://twoj-ha.ts.net" autocomplete="url">
+    </div>
+    <label for="login">Login</label><input id="login" autocomplete="username" required>
+    <label for="haslo">Hasło</label><input id="haslo" type="password" autocomplete="current-password" required>
+    <p class="err" id="bladLogin"></p>
+    <button class="g" style="width:100%">Zaloguj 🎄</button>
+  </form>
+</section>
+
+<div id="app" class="ukryj">
+  <header>
+    <span class="t">🎄 Panel bota</span>
+    <select id="serwer" aria-label="Serwer"></select>
+    <span class="mut" id="kto"></span>
+    <button id="wyloguj">Wyloguj</button>
+  </header>
+  <nav id="zakladki"></nav>
+  <main id="tresc"></main>
+</div>
+<div id="toast"></div>
+<dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
+
+<script>
+"use strict";
+const NA_HA = location.pathname.startsWith("/discord_dom_panel");
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const S = {
+  adres: NA_HA ? location.origin : (localStorage.getItem("dd_adres") || ""),
+  token: localStorage.getItem("dd_token"), ja: null, g: localStorage.getItem("dd_g"), serwer: null, ludzie: [], zakl: "ludzie", czat: []
+};
+if (NA_HA) $("#poleAdres").classList.add("ukryj"); else $("#adres").value = S.adres;
+
+async function api(akcja, dane = {}) {
+  const r = await fetch(S.adres.replace(/\/+$/, "") + "/api/discord_dom/panel", {
+    method: "POST", headers: {"Content-Type": "text/plain"}, credentials: "omit",
+    body: JSON.stringify({akcja, token: S.token, g: S.g, ...dane})
+  });
+  let j = {};
+  try { j = await r.json(); } catch { j = {blad: "Brak odpowiedzi z HA (" + r.status + ")"}; }
+  if (r.status === 401 && akcja !== "zaloguj") { wyloguj(true); }
+  if (!r.ok || j.blad) throw new Error(j.blad || ("Błąd " + r.status));
+  return akcja === "zaloguj" ? j : j.ok;
+}
+function toast(t, blad) { const d = document.createElement("div"); d.textContent = t; if (blad) d.className = "e"; $("#toast").append(d); setTimeout(() => d.remove(), 4500); }
+async function zrob(btn, fn, ok) {
+  if (btn) btn.disabled = true;
+  try { const w = await fn(); if (ok) toast(typeof ok === "function" ? ok(w) : ok); return w; }
+  catch (e) { toast(e.message, true); }
+  finally { if (btn) btn.disabled = false; }
+}
+
+$("#fLogin").addEventListener("submit", async e => {
+  e.preventDefault(); $("#bladLogin").textContent = "";
+  if (!NA_HA) {
+    let a = $("#adres").value.trim();
+    if (!/^https:\/\//.test(a)) { $("#bladLogin").textContent = "Podaj adres zaczynający się od https://"; return; }
+    S.adres = a; localStorage.setItem("dd_adres", a);
+  }
+  try {
+    const j = await api("zaloguj", {login: $("#login").value, haslo: $("#haslo").value});
+    S.token = j.token; localStorage.setItem("dd_token", j.token); $("#haslo").value = "";
+    start();
+  } catch (err) { $("#bladLogin").textContent = err.message; }
+});
+function wyloguj(cicho) {
+  if (!cicho && S.token) api("wyloguj").catch(() => {});
+  S.token = null; localStorage.removeItem("dd_token");
+  $("#app").classList.add("ukryj"); $("#ekranLogin").classList.remove("ukryj");
+}
+$("#wyloguj").onclick = () => wyloguj();
+
+const ZAKLADKI = [
+  ["ludzie", "👥 Ludzie"], ["bany", "🔨 Bany"], ["wiadomosci", "💬 Wiadomości"], ["muzyka", "🎶 Muzyka"],
+  ["claude", "✨ Claude"], ["swieta", "🎄 Święta"], ["strona", "🌐 Strona", true], ["konta", "🔑 Dostęp", true], ["dziennik", "📒 Dziennik", true], ["ja", "⚙️ Moje konto"]
+];
+async function start() {
+  try { S.ja = await api("ja"); } catch { return; }
+  $("#ekranLogin").classList.add("ukryj"); $("#app").classList.remove("ukryj");
+  $("#kto").textContent = (S.ja.rola === "wlasciciel" ? "👑 " : "🛡️ ") + S.ja.nazwa;
+  const serwery = await api("serwery");
+  $("#serwer").innerHTML = serwery.map(s => `<option value="${esc(s.id)}">${esc(s.nazwa)} (${esc(s.ludzie)})</option>`).join("");
+  if (!serwery.find(s => s.id === S.g)) S.g = serwery[0]?.id || null;
+  $("#serwer").value = S.g || "";
+  $("#zakladki").innerHTML = ZAKLADKI.filter(z => !z[2] || S.ja.rola === "wlasciciel")
+    .map(z => `<button data-z="${z[0]}">${z[1]}</button>`).join("");
+  $("#zakladki").onclick = e => { const b = e.target.closest("button"); if (b) pokaz(b.dataset.z); };
+  await wczytajSerwer(); pokaz(S.zakl);
+}
+$("#serwer").onchange = async e => { S.g = e.target.value; localStorage.setItem("dd_g", S.g); await wczytajSerwer(); pokaz(S.zakl); };
+async function wczytajSerwer() { if (S.g) S.serwer = await api("serwer").catch(e => (toast(e.message, true), null)); }
+
+const kanaly = typ => (S.serwer?.kanaly || []).filter(k => k.typ === typ).map(k => `<option value="${esc(k.id)}">${typ === "glos" ? "🔊" : "#"} ${esc(k.nazwa)}</option>`).join("");
+const rangiOpt = (tylkoMoge, pusta) => (pusta ? `<option value="">${pusta}</option>` : "") + (S.serwer?.rangi || []).filter(r => !tylkoMoge || r.moge).map(r => `<option value="${esc(r.id)}">${esc(r.nazwa)}</option>`).join("");
+
+function pokaz(z) {
+  S.zakl = z;
+  document.querySelectorAll("#zakladki button").forEach(b => b.classList.toggle("on", b.dataset.z === z));
+  const T = $("#tresc"); T.innerHTML = "";
+  ({ludzie, bany, wiadomosci, muzyka, claude, swieta, strona, konta, dziennik, ja})[z]?.(T);
+}
+
+// ---------------------------------------------------------------- ludzie
+async function ludzie(T) {
+  T.innerHTML = `<div class="k"><div class="rz"><input id="szukaj" placeholder="🔍 Szukaj osoby…"><label class="mut" style="flex:none"><input type="checkbox" id="boty" style="width:auto"> boty</label></div></div><div class="lista" id="ll"><p class="mut">Wczytuję…</p></div>`;
+  S.ludzie = await api("czlonkowie").catch(e => (toast(e.message, true), []));
+  const rangi = Object.fromEntries((S.serwer?.rangi || []).map(r => [r.id, r]));
+  const rysuj = () => {
+    const q = $("#szukaj").value.toLowerCase(), b = $("#boty").checked;
+    $("#ll").innerHTML = S.ludzie.filter(o => (b || !o.bot) && (o.nazwa + o.login).toLowerCase().includes(q)).slice(0, 200).map(o => `
+      <div class="os" data-u="${esc(o.id)}">
+        <img src="${esc(o.awatar)}" alt="" loading="lazy">
+        <div class="n"><b>${o.wlasciciel ? "👑 " : ""}${esc(o.nazwa)}</b> ${o.bot ? '<span class="tag">BOT</span>' : ""} ${o.wyciszony ? '<span class="tag">🔇 wyciszony</span>' : ""}
+          <small>@${esc(o.login)}</small>
+          <div>${o.rangi.map(id => rangi[id] ? `<span class="tag" style="border-color:${esc(rangi[id].kolor)}">${esc(rangi[id].nazwa)}</span>` : "").join("")}</div></div>
+        <div class="a">
+          <button data-a="dm">✉️ DM</button><button data-a="ranga">🏷️ Ranga</button>
+          ${o.wyciszony ? '<button data-a="odcisz">🔊 Odcisz</button>' : '<button data-a="wycisz">🔇 Wycisz</button>'}
+          <button data-a="kick" class="r">👢 Wyrzuć</button><button data-a="ban" class="r">🔨 Ban</button>
+        </div></div>`).join("") || '<p class="mut">Nikogo nie ma.</p>';
+  };
+  $("#szukaj").oninput = rysuj; $("#boty").onchange = rysuj; rysuj();
+  $("#ll").onclick = e => {
+    const b = e.target.closest("button[data-a]"); if (!b) return;
+    const o = S.ludzie.find(x => x.id === b.closest(".os").dataset.u); akcjaOsoby(b.dataset.a, o, b);
+  };
+}
+function okno(html, onOk) {
+  const f = $("#dlgForm");
+  f.innerHTML = html + `<div class="rz" style="margin-top:14px"><button value="anuluj" formnovalidate>Anuluj</button><button value="ok" class="g" id="dlgOk">OK</button></div>`;
+  const d = $("#dlg"); d.showModal();
+  d.onclose = () => { if (d.returnValue === "ok") onOk(f); };
+}
+function akcjaOsoby(a, o, btn) {
+  const n = esc(o.nazwa), po = () => ludzie($("#tresc"));
+  if (a === "dm") okno(`<h3>✉️ Wiadomość do ${n}</h3><label>Tytuł</label><input name="tytul"><label>Treść</label><textarea name="tresc" required></textarea>`,
+    f => zrob(btn, () => api("dm", {u: o.id, tytul: f.tytul.value, tresc: f.tresc.value}), "Wysłane ✉️"));
+  if (a === "ranga") okno(`<h3>🏷️ Ranga dla ${n}</h3><label>Ranga</label><select name="r">${rangiOpt(true)}</select>
+      <label>Co zrobić?</label><select name="co"><option value="1">Dodaj</option><option value="">Zabierz</option></select>`,
+    f => zrob(btn, () => api("ranga", {u: o.id, r: f.r.value, dodaj: !!f.co.value}), "Gotowe 🏷️").then(po));
+  if (a === "wycisz") okno(`<h3>🔇 Wycisz ${n}</h3><label>Na ile?</label><select name="m"><option value="10">10 minut</option><option value="60">1 godzina</option><option value="1440">1 dzień</option><option value="10080">7 dni</option></select><label>Powód</label><input name="p">`,
+    f => zrob(btn, () => api("wycisz", {u: o.id, minuty: +f.m.value, powod: f.p.value}), "Wyciszony 🔇").then(po));
+  if (a === "odcisz") zrob(btn, () => api("odcisz", {u: o.id}), "Odciszony 🔊").then(po);
+  if (a === "kick") okno(`<h3>👢 Wyrzucić ${n}?</h3><p class="mut">Może wrócić z zaproszeniem.</p><label>Powód</label><input name="p">`,
+    f => zrob(btn, () => api("kick", {u: o.id, powod: f.p.value}), "Wyrzucony 👢").then(po));
+  if (a === "ban") okno(`<h3>🔨 Zbanować ${n}?</h3><label>Powód</label><input name="p"><label>Usunąć wiadomości z ostatnich</label><select name="d"><option value="0">nie usuwaj</option><option value="1">1 dnia</option><option value="7">7 dni</option></select>`,
+    f => zrob(btn, () => api("ban", {u: o.id, powod: f.p.value, usun_dni: +f.d.value}), "Zbanowany 🔨").then(po));
+}
+
+// ---------------------------------------------------------------- bany
+async function bany(T) {
+  T.innerHTML = `<div class="k"><h2>🔨 Zbanowani</h2><div class="lista" id="lb"><p class="mut">Wczytuję…</p></div></div>`;
+  const l = await api("bany").catch(e => (toast(e.message, true), []));
+  $("#lb").innerHTML = l.map(o => `<div class="os"><img src="${esc(o.awatar)}" alt=""><div class="n"><b>${esc(o.nazwa)}</b><small>${esc(o.powod || "bez powodu")}</small></div>
+    <div class="a"><button class="g" data-u="${esc(o.id)}" data-n="${esc(o.nazwa)}">🕊️ Odbanuj</button></div></div>`).join("") || '<p class="mut">Nikt nie ma bana 🎉</p>';
+  $("#lb").onclick = e => { const b = e.target.closest("button[data-u]"); if (b) zrob(b, () => api("odbanuj", {u: b.dataset.u, nazwa: b.dataset.n}), "Odbanowany 🕊️").then(() => bany(T)); };
+}
+
+// ---------------------------------------------------------------- wiadomości
+function wiadomosci(T) {
+  T.innerHTML = `<div class="k"><h2>💬 Wiadomość na kanał</h2><form id="fK">
+      <label>Kanał</label><select name="kanal">${kanaly("tekst")}</select>
+      <label>Tytuł (dla ramki)</label><input name="tytul"><label>Treść</label><textarea name="tresc" required></textarea>
+      <div class="rz"><label class="mut"><input type="checkbox" name="ramka" style="width:auto" checked> w świątecznej ramce</label>
+      <label class="mut"><input type="checkbox" name="everyone" style="width:auto"> pozwól na @everyone</label><button class="g">Wyślij</button></div></form></div>
+    <div class="k"><h2>📨 Prywatna wiadomość do wszystkich</h2><form id="fW">
+      <label>Do kogo</label><select name="r">${rangiOpt(false, "👥 Wszyscy na serwerze")}</select>
+      <label>Tytuł</label><input name="tytul"><label>Treść</label><textarea name="tresc" required></textarea>
+      <div class="rz"><span class="mut">Bot wysyła po kolei, ok. 1 wiadomość na sekundę.</span><button class="b">Wyślij wszystkim</button></div></form></div>`;
+  $("#fK").onsubmit = e => { e.preventDefault(); const f = e.target;
+    zrob(e.submitter, () => api("napisz", {kanal: f.kanal.value, tytul: f.tytul.value, tresc: f.tresc.value, ramka: f.ramka.checked, everyone: f.everyone.checked}), "Wysłane 💬").then(() => f.tresc.value = ""); };
+  $("#fW").onsubmit = e => { e.preventDefault(); const f = e.target;
+    if (!confirm("Wysłać prywatną wiadomość do wszystkich wybranych osób?")) return;
+    zrob(e.submitter, () => api("dm_wszyscy", {r: f.r.value, tytul: f.tytul.value, tresc: f.tresc.value}), w => `Wysyłam do ${w.ile} osób 📨`); };
+}
+
+// ---------------------------------------------------------------- muzyka
+async function muzyka(T) {
+  T.innerHTML = `<div class="k"><h2>🎶 Muzyka</h2><form id="fM" class="rz">
+      <div><label>Kanał głosowy</label><select name="kanal">${kanaly("glos")}</select></div>
+      <div style="flex:3"><label>Link YouTube / Spotify albo nazwa</label><input name="co" required placeholder="https://open.spotify.com/… albo „Last Christmas”"></div>
+      <button class="g">▶️ Graj</button></form>
+      <div class="rz" style="margin-top:10px"><button data-m="muzyka_pauza">⏯️ Pauza</button><button data-m="muzyka_pomin">⏭️ Pomiń</button><button data-m="muzyka_petla">🔁 Powtarzaj</button><button data-m="muzyka_stop" class="r">⏹️ Stop</button>
+      <button id="swieta">🎄 Świąteczne radio</button></div></div><div class="k" id="mStan"></div>`;
+  const stan = async () => {
+    const s = await api("muzyka").catch(() => null); if (!s) return;
+    $("#mStan").innerHTML = `<h2>${s.teraz ? "🎧 Teraz: " + (s.link ? `<a href="${esc(s.link)}" target="_blank" rel="noopener" style="color:var(--gold)">${esc(s.teraz)}</a>` : esc(s.teraz)) : "🔇 Nic nie gra"}</h2>
+      <p class="mut">${s.pauza ? "⏸️ pauza · " : ""}${s.petla ? "🔁 powtarzanie · " : ""}w kolejce: ${s.ile}</p>
+      <ol>${s.kolejka.map(t => `<li>${esc(t)}</li>`).join("")}</ol>`;
+    if (s.kanal) T.querySelector("[name=kanal]").value = s.kanal;
+  };
+  $("#fM").onsubmit = e => { e.preventDefault(); const f = e.target;
+    zrob(e.submitter, () => api("muzyka_graj", {kanal: f.kanal.value, co: f.co.value}), w => `Dodane: ${w.dodane} 🎶`).then(() => { f.co.value = ""; stan(); }); };
+  $("#swieta").onclick = e => zrob(e.target, () => api("muzyka_graj", {kanal: T.querySelector("[name=kanal]").value, co: "https://open.spotify.com/playlist/37i9dQZF1DX0Yxoavh5qJV"}), "Świąteczne radio 🎄").then(stan);
+  T.querySelectorAll("[data-m]").forEach(b => b.onclick = () => zrob(b, () => api(b.dataset.m)).then(() => setTimeout(stan, 800)));
+  await stan(); const t = setInterval(() => S.zakl === "muzyka" ? stan() : clearInterval(t), 8000);
+}
+
+// ---------------------------------------------------------------- Claude
+function claude(T) {
+  T.innerHTML = `<div class="k"><h2>✨ Claude – pomocnik</h2>
+    <p class="mut">Zapytaj o cokolwiek: jak ustawić rangi, co napisać w ogłoszeniu, jak rozwiązać kłótnię na serwerze, albo o dom (asystent Home Assistanta).</p>
+    <div class="czat" id="czat"></div>
+    <form id="fC" class="rz" style="margin-top:10px"><input name="p" placeholder="Napisz pytanie…" required autocomplete="off"><button class="b">Wyślij</button></form></div>`;
+  const rysuj = () => { $("#czat").innerHTML = S.czat.map(m => `<div class="dym ${m.ja ? "ja" : "ai"}">${esc(m.t)}</div>`).join("") || '<p class="mut">👋 Cześć! W czym pomóc?</p>'; $("#czat").scrollTop = 1e9; };
+  rysuj();
+  $("#fC").onsubmit = async e => { e.preventDefault(); const f = e.target, p = f.p.value; f.p.value = "";
+    S.czat.push({ja: 1, t: p}, {t: "…"}); rysuj();
+    try { S.czat[S.czat.length - 1].t = (await api("claude", {pytanie: p})).odp; } catch (err) { S.czat[S.czat.length - 1].t = "⚠️ " + err.message; }
+    rysuj(); };
+}
+
+// ---------------------------------------------------------------- święta
+function swieta(T) {
+  T.innerHTML = `<div class="k"><h2>🎄 Świąteczne przebranie serwera</h2>
+    <p class="mut">Zmienia nazwy wszystkich kanałów, kategorii i rang na świąteczne. Stare nazwy są zapamiętane.</p>
+    <p>Teraz: <b>${S.serwer?.przebrany ? "🎄 przebrany" : "zwykły"}</b></p>
+    <div class="rz"><button class="g" id="pW">🎄 Przebierz</button><button id="pZ">↩️ Przywróć stare nazwy</button></div></div>`;
+  $("#pW").onclick = e => zrob(e.target, () => api("przebranie", {wlacz: 1}), w => `Zmienione: ${w.zmiany} 🎄`).then(wczytajSerwer).then(() => swieta(T));
+  $("#pZ").onclick = e => zrob(e.target, () => api("przebranie", {wlacz: 0}), w => `Przywrócone: ${w.zmiany}`).then(wczytajSerwer).then(() => swieta(T));
+}
+
+// ---------------------------------------------------------------- strona (Niezbędnik)
+const NAZWY_SEKCJI = {projekty: "Moje projekty", start: "Start", lista: "Lista kontrolna", dodatki: "Dodatki", wyglad: "Wygląd",
+  polskie: "Polskie integracje", przepisy: "Przepisy", bezpieczenstwo: "Bezpieczeństwo", problemy: "Problemy", slowniczek: "Słowniczek"};
+async function strona(T) {
+  T.innerHTML = `<div class="k"><p class="mut">Wczytuję ustawienia strony…</p></div>`;
+  let s; try { s = await api("strona"); } catch (e) { T.innerHTML = `<div class="k err">${esc(e.message)}</div>`; return; }
+  const polacz = `<div class="k"><h2>🔐 Połączenie z GitHubem</h2>
+    <p class="mut">Panel zapisuje zmiany prosto w repo <b>ha-niezbednik</b>. Potrzebny jest token: GitHub → Settings → Developer settings → Fine-grained tokens →
+    <i>Only select repositories: ha-niezbednik</i> → Permissions: <i>Contents: Read and write</i>. Token zostaje tylko w Twoim HA.</p>
+    <form id="fT" class="rz"><input name="t" type="password" placeholder="github_pat_…" autocomplete="off" ${s.polaczona ? "" : "required"}><button class="g">Zapisz token</button>
+    ${s.polaczona ? '<button type="button" id="usunT" class="r">Odłącz</button>' : ""}</form></div>`;
+  if (!s.polaczona) { T.innerHTML = polacz; $("#fT").onsubmit = zapiszToken; return; }
+  const c = s.cfg, o = c.ogloszenie || {};
+  T.innerHTML = `<div class="k"><h2>📣 Ogłoszenie na górze strony</h2><form id="fS">
+      <label class="mut"><input type="checkbox" name="wl" style="width:auto" ${o.wl ? "checked" : ""}> pokazuj ogłoszenie</label>
+      <label>Treść</label><textarea name="tekst" maxlength="400" style="min-height:70px">${esc(o.tekst)}</textarea>
+      <div class="rz"><div><label>Link (opcjonalnie, https://…)</label><input name="link" value="${esc(o.link)}"></div>
+      <div><label>Kolor</label><select name="kolor">${["czerwony", "zielony", "zloty", "niebieski"].map(k => `<option ${o.kolor === k ? "selected" : ""}>${k}</option>`).join("")}</select></div>
+      <div><label>Pokazuj do (puste = zawsze)</label><input type="date" name="do" value="${esc(o.do)}"></div></div>
+      <h2 style="margin-top:18px">🎉 Motyw świąt</h2>
+      <select name="swieto">${s.swieta.map(k => `<option value="${k}" ${c.swieto === k ? "selected" : ""}>${k === "" ? "automatycznie (wg daty)" : k === "brak" ? "wyłączony" : k}</option>`).join("")}</select>
+      <h2 style="margin-top:18px">👁️ Sekcje strony</h2><div class="rz">${s.sekcje.map(x => `<label class="mut" style="flex:none"><input type="checkbox" name="sek" value="${x}" style="width:auto" ${(c.ukryte || []).includes(x) ? "" : "checked"}> ${NAZWY_SEKCJI[x] || x}</label>`).join("")}</div>
+      <div class="rz" style="margin-top:14px"><span class="mut">${c.zmiana ? "Ostatnia zmiana: " + esc(c.zmiana.replace("T", " ").slice(0, 16)) : ""}</span><button class="g">💾 Zapisz na stronie</button></div></form></div>
+    <div class="k"><h2>🧩 Moje projekty</h2><div class="lista" id="lp"></div>
+      <div class="rz" style="margin-top:10px"><button id="dodajP">➕ Dodaj projekt</button><button class="g" id="zapP">💾 Zapisz projekty</button></div></div>
+    <div class="k"><h2>🔗 Szybkie linki</h2><div class="rz"><a href="https://webdroonix.github.io/ha-niezbednik/" target="_blank" rel="noopener"><button type="button">🌐 Otwórz stronę</button></a>
+      <a href="https://github.com/Webdroonix/ha-niezbednik/commits/main" target="_blank" rel="noopener"><button type="button">📜 Historia zmian</button></a></div>
+      <p class="mut">Zmiany widać na stronie po ok. minucie.</p></div>${polacz}`;
+  $("#fT").onsubmit = zapiszToken;
+  $("#usunT").onclick = e => confirm("Odłączyć GitHuba?") && zrob(e.target, () => api("github_token", {token_gh: ""}), "Odłączone").then(() => strona(T));
+  $("#fS").onsubmit = e => { e.preventDefault(); const f = e.target, wl = [...f.querySelectorAll("[name=sek]")];
+    zrob(e.submitter, () => api("strona_zapisz", {cfg: {ogloszenie: {wl: f.wl.checked, tekst: f.tekst.value, link: f.link.value, kolor: f.kolor.value, do: f.do.value},
+      swieto: f.swieto.value, ukryte: wl.filter(x => !x.checked).map(x => x.value)}}), "Zapisane – strona odświeży się za chwilę 🌐"); };
+  let P = s.projekty.map(p => ({...p}));
+  const TYPY = ["integration", "plugin", "theme", "app", "other"];
+  const rysujP = () => { $("#lp").innerHTML = P.map((p, i) => `<div class="os" data-i="${i}" style="align-items:start">
+      <div class="n" style="display:grid;gap:6px"><div class="rz"><input data-k="repo" value="${esc(p.repo)}" placeholder="nazwa repo"><input data-k="title" value="${esc(p.title)}" placeholder="tytuł">
+      <select data-k="type">${TYPY.map(t => `<option ${p.type === t ? "selected" : ""}>${t}</option>`).join("")}</select>
+      <label class="mut" style="flex:none"><input type="checkbox" data-k="beta" style="width:auto" ${p.beta ? "checked" : ""}> beta</label></div>
+      <textarea data-k="desc" style="min-height:54px" placeholder="opis">${esc(p.desc)}</textarea></div>
+      <div class="a" style="flex-direction:column"><button data-m="-1">⬆️</button><button data-m="1">⬇️</button><button data-m="x" class="r">🗑️</button></div></div>`).join(""); };
+  rysujP();
+  $("#lp").oninput = e => { const el = e.target, i = +el.closest(".os").dataset.i, k = el.dataset.k; if (k) P[i][k] = el.type === "checkbox" ? el.checked : el.value; };
+  $("#lp").onchange = $("#lp").oninput;
+  $("#lp").onclick = e => { const b = e.target.closest("button[data-m]"); if (!b) return; const i = +b.closest(".os").dataset.i, m = b.dataset.m;
+    if (m === "x") { if (confirm("Usunąć „" + (P[i].title || P[i].repo) + "” ze strony?")) P.splice(i, 1); }
+    else { const j = i + +m; if (j >= 0 && j < P.length) [P[i], P[j]] = [P[j], P[i]]; } rysujP(); };
+  $("#dodajP").onclick = () => { P.push({repo: "", title: "", type: "integration", desc: ""}); rysujP(); };
+  $("#zapP").onclick = e => zrob(e.target, () => api("strona_projekty", {projekty: P}), "Projekty zapisane 🧩");
+  async function zapiszToken(e) { e.preventDefault(); const t = e.target.t.value.trim(); if (!t) return;
+    await zrob(e.submitter, () => api("github_token", {token_gh: t}), "Token zapisany 🔐"); strona(T); }
+}
+
+// ---------------------------------------------------------------- konta / dziennik / ja
+async function konta(T) {
+  T.innerHTML = `<div class="k"><h2>🔑 Kto ma dostęp do panelu</h2><div class="lista" id="lk"></div></div>
+    <div class="k"><h2>➕ Daj komuś dostęp</h2><form id="fA">
+      <div class="rz"><div><label>Login</label><input name="login" required pattern="[A-Za-z0-9._]{3,30}"></div><div><label>Nazwa (widoczna)</label><input name="nazwa"></div></div>
+      <div class="rz"><div><label>Hasło (min. 8 znaków)</label><input name="haslo" type="password" minlength="8" required autocomplete="new-password"></div>
+      <div><label>Rola</label><select name="rola"><option value="moderator">🛡️ Moderator – wszystko poza dostępem i dziennikiem</option><option value="wlasciciel">👑 Właściciel – wszystko</option></select></div>
+      <button class="g">Dodaj</button></div></form></div>`;
+  const l = await api("konta").catch(e => (toast(e.message, true), []));
+  $("#lk").innerHTML = l.map(k => `<div class="os"><div class="n"><b>${k.rola === "wlasciciel" ? "👑" : "🛡️"} ${esc(k.nazwa)}</b><small>login: ${esc(k.login)}</small></div>
+    <div class="a">${k.login === S.ja.login ? '<span class="mut">to Ty</span>' : `<button class="r" data-l="${esc(k.login)}">Zabierz dostęp</button>`}</div></div>`).join("");
+  $("#lk").onclick = e => { const b = e.target.closest("button[data-l]"); if (b && confirm("Zabrać dostęp " + b.dataset.l + "?")) zrob(b, () => api("konto_usun", {login: b.dataset.l}), "Dostęp zabrany").then(() => konta(T)); };
+  $("#fA").onsubmit = e => { e.preventDefault(); const f = e.target;
+    zrob(e.submitter, () => api("konto_dodaj", {login: f.login.value, nazwa: f.nazwa.value, haslo: f.haslo.value, rola: f.rola.value}), "Dostęp dodany 🔑").then(() => konta(T)); };
+}
+async function dziennik(T) {
+  T.innerHTML = `<div class="k"><h2>📒 Dziennik</h2><table id="td"></table></div>`;
+  const l = await api("dziennik").catch(e => (toast(e.message, true), []));
+  $("#td").innerHTML = l.map(w => `<tr><td class="mut">${esc(w.t.replace("T", " ").slice(0, 16))}</td><td>${esc(w.kto)}</td><td>${esc(w.co)}</td></tr>`).join("") || "<tr><td>Pusto</td></tr>";
+}
+function ja(T) {
+  T.innerHTML = `<div class="k"><h2>⚙️ Zmień hasło</h2><form id="fH">
+    <label>Stare hasło</label><input type="password" name="s" required autocomplete="current-password">
+    <label>Nowe hasło (min. 8 znaków)</label><input type="password" name="n" minlength="8" required autocomplete="new-password">
+    <div class="rz" style="margin-top:12px"><button class="g">Zmień</button></div></form></div>`;
+  $("#fH").onsubmit = e => { e.preventDefault(); const f = e.target; zrob(e.submitter, () => api("haslo", {stare: f.s.value, nowe: f.n.value}), "Hasło zmienione 🔑").then(() => f.reset()); };
+}
+
+// ---------------------------------------------------------------- śnieg
+(() => {
+  const c = $("#snieg"), x = c.getContext("2d"); let p = [];
+  const r = () => { c.width = innerWidth; c.height = innerHeight; p = Array.from({length: Math.min(120, innerWidth / 10)}, () => ({x: Math.random() * c.width, y: Math.random() * c.height, r: 1 + Math.random() * 2.5, v: .3 + Math.random() * .9, d: Math.random() * 6})); };
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  addEventListener("resize", r); r();
+  (function k(t) { x.clearRect(0, 0, c.width, c.height); x.fillStyle = "#ffffffaa";
+    for (const s of p) { s.y += s.v; s.x += Math.sin(t / 1500 + s.d) * .4; if (s.y > c.height) { s.y = -5; s.x = Math.random() * c.width; } x.beginPath(); x.arc(s.x, s.y, s.r, 0, 7); x.fill(); }
+    requestAnimationFrame(k); })(0);
+})();
+
+if (S.token && S.adres) start();
+</script>
+</body>
+</html>

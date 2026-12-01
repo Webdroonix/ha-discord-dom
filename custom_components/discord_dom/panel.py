@@ -15,6 +15,7 @@ import hashlib
 import hmac
 import json
 import logging
+import re
 from pathlib import Path
 import secrets
 import time
@@ -38,6 +39,12 @@ ITERACJE = 240_000
 SESJA = timedelta(days=7)
 MAX_PROB, BLOKADA = 5, 15 * 60
 ROLE = ("wlasciciel", "moderator")
+REPO_STRONY = "Webdroonix/ha-niezbednik"
+PLIK_CFG, PLIK_PROJ = "site-config.json", "projects.json"
+DOMYSLNA_CFG = {"ogloszenie": {"wl": False, "tekst": "", "link": "", "kolor": "czerwony", "do": ""}, "swieto": "", "ukryte": []}
+SEKCJE = ("projekty", "start", "lista", "dodatki", "wyglad", "polskie", "przepisy", "bezpieczenstwo", "problemy", "slowniczek")
+SWIETA = ("", "brak", "adwent", "mikolajki", "wigilia", "swieta", "sylwester", "nowyrok", "walentynki", "tlusty", "wielkanoc",
+          "majowka", "niepodleglosci", "zaduszki", "andrzejki", "urodziny")
 
 
 def hashuj(haslo: str, sol: str | None = None) -> str:
@@ -163,6 +170,10 @@ class Panel:
             return True
         if akcja == "dziennik":
             return self.dane["dziennik"][:200]
+        if akcja.startswith(("strona", "github")):
+            if not wl:
+                raise Blad("Stroną zarządza tylko właściciel", 403)
+            return await self._strona(login, akcja, d)
         if akcja == "claude":
             b = self.bot()
             pyt = str(d.get("pytanie", "")).strip()[:2000]
@@ -198,6 +209,22 @@ class Panel:
                             "wlasciciel": m.id == g.owner_id, "dolaczyl": m.joined_at.isoformat() if m.joined_at else None,
                             "wyciszony": do.isoformat() if do and do > dt_util.utcnow() else None})
             return sorted(out, key=lambda x: (x["bot"], x["nazwa"].lower()))
+        if akcja == "pulpit":
+            tydzien = dt_util.utcnow() - timedelta(days=7)
+            ludzie = [m for m in g.members if not m.bot]
+            mz = mod("muzyka").ODTWARZACZE.get(g.id)
+            return {
+                "nazwa": g.name, "ikona": g.icon.url if g.icon else None, "ludzie": len(ludzie), "boty": len(g.members) - len(ludzie),
+                "nowi": sorted(({"nazwa": m.display_name, "awatar": m.display_avatar.url, "kiedy": m.joined_at.isoformat()}
+                                for m in ludzie if m.joined_at and m.joined_at > tydzien), key=lambda x: x["kiedy"], reverse=True)[:10],
+                "nowi_ile": sum(1 for m in ludzie if m.joined_at and m.joined_at > tydzien),
+                "kanaly": len(g.text_channels), "glosowe": len(g.voice_channels), "rangi": len(g.roles) - 1,
+                "boost": g.premium_subscription_count or 0, "poziom": g.premium_tier,
+                "na_glosowych": sum(1 for ch in g.voice_channels for m in ch.members if not m.bot),
+                "zalozony": g.created_at.isoformat(), "ping": round((b.client.latency or 0) * 1000),
+                "gra": mz.teraz.tytul if mz and mz.teraz else None,
+                "dziennik": [w for w in self.dane["dziennik"] if "logowanie" not in w["co"]][:8],
+            }
         if akcja == "bany":
             return [{"id": str(e.user.id), "nazwa": str(e.user), "awatar": e.user.display_avatar.url, "powod": e.reason}
                     async for e in g.bans(limit=500)]
@@ -274,6 +301,42 @@ class Panel:
 
                 self.hass.async_create_background_task(rozeslij(), f"{DOMAIN}_dm_wszyscy")
                 return {"ile": len(ludzie)}
+            if akcja == "odliczanie_post":
+                ch = g.get_channel(int(d.get("kanal") or 0))
+                if not isinstance(ch, nextcord.TextChannel):
+                    raise Blad("Wybierz kanał tekstowy")
+                await ch.send(embed=mod("licznik").embed_odliczania(g))
+                self.loguj(login, f"⏳ odliczanie na #{ch.name} ({g.name})")
+                return True
+            if akcja == "losuj_rangi":
+                wyn = await b.losuj(g)
+                self.loguj(login, f"🎲 losowanie rang ({g.name}): {', '.join(wyn) if wyn else 'brak'}")
+                return {"wynik": wyn}
+            if akcja == "czysc":
+                ch = g.get_channel(int(d.get("kanal") or 0))
+                if not isinstance(ch, nextcord.TextChannel):
+                    raise Blad("Wybierz kanał tekstowy")
+                ile = max(1, min(int(d.get("ile", 10)), 200))
+                kto = int(d.get("u") or 0)
+                licz = [0]
+
+                def pasuje(m: nextcord.Message) -> bool:
+                    if kto and m.author.id != kto:
+                        return False
+                    licz[0] += 1
+                    return licz[0] <= ile
+
+                usuniete = await ch.purge(limit=ile if not kto else 500, check=pasuje, reason=powod, bulk=True)
+                self.loguj(login, f"🧹 usunięte {len(usuniete)} wiadomości z #{ch.name} ({g.name})")
+                return {"ile": len(usuniete)}
+            if akcja == "slowmode":
+                ch = g.get_channel(int(d.get("kanal") or 0))
+                if not isinstance(ch, nextcord.TextChannel):
+                    raise Blad("Wybierz kanał tekstowy")
+                sek = max(0, min(int(d.get("sek", 0)), 21600))
+                await ch.edit(slowmode_delay=sek, reason=powod)
+                self.loguj(login, f"🐢 tryb powolny #{ch.name}: {sek} s ({g.name})")
+                return True
             if akcja == "przebranie":
                 pb = mod("przebranie")
                 log = await (pb.wlacz(b, g) if d.get("wlacz") else pb.wylacz(b, g))
@@ -317,6 +380,89 @@ class Panel:
             raise Blad("Nie znaleziono (osoba wyszła z serwera?)", 404) from err
         except nextcord.HTTPException as err:
             raise Blad(f"Discord: {err.text or err}", 502) from err
+        raise Blad("Nieznana akcja", 404)
+
+    # ------------------------------------------------------------ strona (GitHub)
+    async def _gh(self, metoda: str, plik: str, tresc: Any = None, sha: str | None = None, opis: str = "") -> Any:
+        import base64
+
+        from homeassistant.helpers.aiohttp_client import async_get_clientsession
+
+        token = self.dane.get("github_token")
+        if not token:
+            raise Blad("Najpierw wklej token GitHuba (zakładka Strona → Połączenie)", 412)
+        url = f"https://api.github.com/repos/{REPO_STRONY}/contents/{plik}"
+        nagl = {"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"}
+        sesja = async_get_clientsession(self.hass)
+        if metoda == "GET":
+            async with sesja.get(url, headers=nagl) as r:
+                if r.status == 404:
+                    return None, None
+                if r.status in (401, 403):
+                    raise Blad("GitHub odrzucił token – sprawdź, czy ma dostęp „Contents: Read and write” do ha-niezbednik", 502)
+                j = await r.json()
+                return json.loads(base64.b64decode(j["content"]).decode()), j["sha"]
+        body = {"message": opis or f"Panel: zmiana {plik}",
+                "content": base64.b64encode((json.dumps(tresc, ensure_ascii=False, indent=2) + "\n").encode()).decode()}
+        if sha:
+            body["sha"] = sha
+        async with sesja.put(url, headers=nagl, json=body) as r:
+            if r.status == 409:
+                raise Blad("Ktoś zmienił plik w międzyczasie – odśwież i spróbuj jeszcze raz", 409)
+            if r.status >= 300:
+                raise Blad(f"GitHub: błąd {r.status}", 502)
+            return True
+
+    async def _strona(self, login: str, akcja: str, d: dict) -> Any:
+        if akcja == "github_token":
+            t = str(d.get("token_gh", "")).strip()
+            if t and not t.startswith(("github_pat_", "ghp_")):
+                raise Blad("To nie wygląda na token GitHuba")
+            if t:
+                self.dane["github_token"] = t
+            else:
+                self.dane.pop("github_token", None)
+            self.loguj(login, "🔐 token GitHuba " + ("zapisany" if t else "usunięty"))
+            return True
+        if akcja == "strona":
+            if not self.dane.get("github_token"):
+                return {"polaczona": False, "sekcje": SEKCJE, "swieta": SWIETA}
+            cfg, _ = await self._gh("GET", PLIK_CFG)
+            proj, _ = await self._gh("GET", PLIK_PROJ)
+            return {"polaczona": True, "cfg": {**DOMYSLNA_CFG, **(cfg or {})}, "projekty": proj or [], "sekcje": SEKCJE, "swieta": SWIETA}
+        if akcja == "strona_zapisz":
+            c = d.get("cfg") or {}
+            o = c.get("ogloszenie") or {}
+            link = str(o.get("link", "")).strip()[:300]
+            if link and not link.startswith("https://"):
+                raise Blad("Link w ogłoszeniu musi zaczynać się od https://")
+            nowa = {
+                "ogloszenie": {"wl": bool(o.get("wl")), "tekst": str(o.get("tekst", ""))[:400], "link": link,
+                               "kolor": o.get("kolor") if o.get("kolor") in ("czerwony", "zielony", "zloty", "niebieski") else "czerwony",
+                               "do": str(o.get("do", ""))[:10]},
+                "swieto": c.get("swieto") if c.get("swieto") in SWIETA else "",
+                "ukryte": [x for x in (c.get("ukryte") or []) if x in SEKCJE],
+                "zmiana": dt_util.now().isoformat(timespec="seconds"),
+            }
+            _, sha = await self._gh("GET", PLIK_CFG)
+            await self._gh("PUT", PLIK_CFG, nowa, sha, "Panel: ustawienia strony")
+            self.loguj(login, "🌐 zmiana ustawień strony")
+            return True
+        if akcja == "strona_projekty":
+            lista = []
+            for p in (d.get("projekty") or [])[:60]:
+                repo = str(p.get("repo", "")).strip()
+                if not re.fullmatch(r"[A-Za-z0-9._-]{1,100}", repo):
+                    raise Blad(f"Zła nazwa repo: {repo[:40]}")
+                wpis = {"repo": repo, "title": str(p.get("title", ""))[:80], "type": str(p.get("type", "integration"))[:20],
+                        "desc": str(p.get("desc", ""))[:400]}
+                if p.get("beta"):
+                    wpis["beta"] = True
+                lista.append(wpis)
+            _, sha = await self._gh("GET", PLIK_PROJ)
+            await self._gh("PUT", PLIK_PROJ, lista, sha, "Panel: lista projektów")
+            self.loguj(login, f"🌐 projekty na stronie ({len(lista)})")
+            return True
         raise Blad("Nieznana akcja", 404)
 
     @staticmethod
