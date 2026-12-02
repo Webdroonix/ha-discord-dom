@@ -15,7 +15,8 @@ def swieta(d: date | None = None) -> bool:
     return d.month == 12 or (d.month == 1 and d.day <= 6)
 
 
-def rysuj(awatar: bytes | None, nick: str, serwer: str, numer: int, swiateczna: bool | None = None) -> bytes:
+def rysuj(awatar: bytes | None, nick: str, serwer: str, numer: int, swiateczna: bool | None = None,
+          naglowek: str | None = None, pigulka: str | None = None, boost: bool = False) -> bytes:
     from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
     sw = swieta() if swiateczna is None else swiateczna
@@ -24,13 +25,15 @@ def rysuj(awatar: bytes | None, nick: str, serwer: str, numer: int, swiateczna: 
     img = Image.new("RGB", (W * S, H * S))
     px = ImageDraw.Draw(img)
     g1, g2 = ((12, 38, 32), (88, 14, 26)) if sw else ((18, 16, 48), (70, 22, 110))
+    if boost:
+        g1, g2 = (40, 12, 70), (150, 30, 120)
     for y in range(H * S):  # ukośny gradient (pionowe pasy wystarczą przy rozmyciu)
         t = y / (H * S)
         px.line([(0, y), (W * S, y)], fill=tuple(int(g1[i] + (g2[i] - g1[i]) * t) for i in range(3)))
     # poświata
     blask = Image.new("RGBA", img.size, (0, 0, 0, 0))
     bd = ImageDraw.Draw(blask)
-    kol_blask = (255, 200, 90, 70) if sw else (110, 140, 255, 70)
+    kol_blask = (255, 120, 230, 90) if boost else (255, 200, 90, 70) if sw else (110, 140, 255, 70)
     bd.ellipse([-150 * S, -150 * S, 520 * S, 520 * S], fill=kol_blask)
     bd.ellipse([800 * S, 180 * S, 1300 * S, 700 * S], fill=(255, 60, 120, 45) if not sw else (220, 40, 60, 55))
     blask = blask.filter(ImageFilter.GaussianBlur(90 * S))
@@ -72,7 +75,7 @@ def rysuj(awatar: bytes | None, nick: str, serwer: str, numer: int, swiateczna: 
             av = None
     else:
         av = None
-    obr = (255, 215, 90) if sw else (140, 160, 255)
+    obr = (255, 115, 250) if boost else (255, 215, 90) if sw else (140, 160, 255)
     gl = Image.new("RGBA", img.size, (0, 0, 0, 0))
     ImageDraw.Draw(gl).ellipse([cx - R - 18 * S, cy - R - 18 * S, cx + R + 18 * S, cy + R + 18 * S], fill=obr + (140,))
     img = Image.alpha_composite(img, gl.filter(ImageFilter.GaussianBlur(14 * S)))
@@ -93,8 +96,8 @@ def rysuj(awatar: bytes | None, nick: str, serwer: str, numer: int, swiateczna: 
     f_b = lambda r: ImageFont.truetype(str(FONTY / "OpenSans-ExtraBold.ttf"), r * S)
     f_s = lambda r: ImageFont.truetype(str(FONTY / "OpenSans-SemiBold.ttf"), r * S)
     x0 = 370 * S
-    akcent = (255, 215, 90, 255) if sw else (160, 180, 255, 255)
-    d.text((x0, 98 * S), ("WESOŁYCH ŚWIĄT · WITAJ" if sw else "WITAJ NA SERWERZE"), font=f_s(28), fill=akcent)
+    akcent = (255, 140, 250, 255) if boost else (255, 215, 90, 255) if sw else (160, 180, 255, 255)
+    d.text((x0, 98 * S), naglowek or ("WESOŁYCH ŚWIĄT · WITAJ" if sw else "WITAJ NA SERWERZE"), font=f_s(28), fill=akcent)
     rozm = 74
     while rozm > 34 and d.textlength(nick, font=f_b(rozm)) > (W - 80) * S - x0:
         rozm -= 4
@@ -106,7 +109,7 @@ def rysuj(awatar: bytes | None, nick: str, serwer: str, numer: int, swiateczna: 
     d.text((x0, yn), tekst_nick, font=f_b(rozm), fill=(255, 255, 255, 255))
     srv = serwer.replace("🎄", "").strip()
     d.text((x0, 252 * S), srv[:40], font=f_s(32), fill=(235, 235, 245, 230))
-    pigu = f"#{numer} osoba na serwerze"
+    pigu = pigulka or f"#{numer} osoba na serwerze"
     tw = d.textlength(pigu, font=f_s(24))
     d.rounded_rectangle([x0, 305 * S, x0 + tw + 40 * S, 345 * S], radius=20 * S, fill=akcent[:3] + (40,), outline=akcent[:3] + (160,), width=2 * S)
     d.text((x0 + 20 * S, 325 * S), pigu, font=f_s(24), fill=(255, 255, 255, 255), anchor="lm")

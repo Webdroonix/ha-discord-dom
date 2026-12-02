@@ -863,6 +863,27 @@ class Panel:
                 log = await (pb.wlacz(b, g) if d.get("wlacz") else pb.wylacz(b, g))
                 self.loguj(login, ("🎄 przebranie serwera" if d.get("wlacz") else "↩️ zdjęte przebranie") + f" ({g.name})")
                 return {"zmiany": len(log)}
+            if akcja in ("boost", "boost_ust", "boost_test"):
+                bs = mod("boost")
+                u = bs.ust(b, g.id)
+                if akcja == "boost":
+                    return {"wl": u["wl"], "kanal": str(u.get("kanal") or ""), "tekst": u.get("tekst") or "", "pv": u["pv"],
+                            "domyslny": bs.DOMYSLNY, "ile": g.premium_subscription_count or 0, "poziom": g.premium_tier,
+                            "boosterzy": [{"nazwa": m.display_name, "awatar": m.display_avatar.url, "od": m.premium_since.isoformat() if m.premium_since else ""}
+                                          for m in g.premium_subscribers]}
+                if akcja == "boost_ust":
+                    k = str(d.get("kanal") or "")
+                    if k and not isinstance(g.get_channel(int(k)), nextcord.TextChannel):
+                        raise Blad("Wybierz kanał tekstowy")
+                    u.update(wl=bool(d.get("wl")), kanal=int(k) if k else None, tekst=str(d.get("tekst") or "")[:800], pv=bool(d.get("pv")))
+                    await b.zapisz()
+                    self.loguj(login, f"💎 ustawienia boostów ({g.name})")
+                    return True
+                m = g.get_member(int(konto.get("discord_id") or 0)) or next((g.get_member(w) for w in getattr(b, "wlasciciele", set()) if g.get_member(w)), None) or g.owner
+                if not (u.get("kanal") or g.system_channel):
+                    raise Blad("Najpierw wybierz i zapisz kanał boostów")
+                await bs.oglos(b, m, test=True)
+                return True
             if akcja == "powitanie_test":
                 dn = b.serwer(g.id)
                 if not g.get_channel(int(dn.get("powitanie_kanal") or 0)):

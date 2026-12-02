@@ -881,6 +881,20 @@ function swieta(T) {
   $("#fB").pk.value = S.serwer?.powitanie_kanal || "";
   $("#pwTest").onclick = e => zrob(e.target, () => api("powitanie_test"), "Powitanie wysłane na kanał powitań 👋");
   $("#fB").onsubmit = e => { e.preventDefault(); const f = e.target; zrob(e.submitter, () => api("bot_ust", {status: f.st.value, powitanie: f.pw.value, powitanie_kanal: f.pk.value}), "Ustawienia bota zapisane ⚙️").then(wczytajSerwer); };
+  T.insertAdjacentHTML("beforeend", `<div class="k" id="kBoost"><h2>💎 Boosty</h2><p class="mut">Wczytuję…</p></div>`);
+  api("boost").then(bo => {
+    $("#kBoost").innerHTML = `<h2>💎 Boosty <span class="mut">(${bo.ile} · poziom ${bo.poziom})</span></h2>
+      <p class="mut">Gdy ktoś zboostuje serwer, bot wrzuci podziękowanie z kartą-obrazkiem (awatar, liczba boostów) na wybrany kanał.</p>
+      <form id="fBo"><div class="rz"><label class="mut" style="flex:none"><input type="checkbox" name="wl" style="width:auto" ${bo.wl ? "checked" : ""}> ogłaszaj boosty</label>
+        <label class="mut" style="flex:none"><input type="checkbox" name="pv" style="width:auto" ${bo.pv ? "checked" : ""}> podziękowanie na PV</label></div>
+      <label>Kanał boostów</label><select name="k"><option value="">— kanał systemowy serwera —</option>${kanaly("tekst")}</select>
+      <label>Treść ({osoba}, {nick}, {serwer}) – puste = domyślna</label><textarea name="t" style="min-height:60px" placeholder="${esc(bo.domyslny)}">${esc(bo.tekst)}</textarea>
+      <div class="rz" style="margin-top:8px"><button type="button" id="boTest">👀 Podgląd (wyśle Ciebie)</button><button class="g">💾 Zapisz</button></div></form>
+      ${bo.boosterzy.length ? `<h3 style="margin:1em 0 .4em">💜 Boostują teraz</h3><div class="lista">${bo.boosterzy.map(x => `<div class="os"><img src="${esc(x.awatar)}" alt=""><div class="n"><b>${esc(x.nazwa)}</b><small>od ${esc(x.od.slice(0, 10))}</small></div></div>`).join("")}</div>` : ""}`;
+    const f = $("#fBo"); f.k.value = bo.kanal;
+    f.onsubmit = e => { e.preventDefault(); zrob(e.submitter, () => api("boost_ust", {wl: f.wl.checked, pv: f.pv.checked, kanal: f.k.value, tekst: f.t.value}), "Boosty zapisane 💎"); };
+    $("#boTest").onclick = e => zrob(e.target, () => api("boost_test"), "Podgląd boosta wysłany 💎");
+  }).catch(e => $("#kBoost").innerHTML = `<p class="err">${esc(e.message)}</p>`);
   T.insertAdjacentHTML("beforeend", `<div class="k"><h2>🖼️ Ikona serwera i koniec świąt</h2>
     <p>Ikona: <b>${S.serwer?.ikona_swieta ? "🎄 świąteczne logo" : "zwykła"}</b></p>
     <div class="rz"><button class="g" id="iS">🎄 Świąteczne logo jako ikona</button><button id="iP">🖼️ Przywróć oryginalną ikonę</button><button class="r" id="kS">🏠 Zakończ święta teraz</button></div>

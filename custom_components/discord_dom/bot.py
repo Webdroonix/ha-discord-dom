@@ -409,6 +409,9 @@ class DomBot:
         from . import film as FM
 
         FM.rejestruj(c, bot)
+        from . import boost as BS
+
+        BS.rejestruj(c, bot)
         from . import donaty as DN
 
         DN.rejestruj(c, bot)
