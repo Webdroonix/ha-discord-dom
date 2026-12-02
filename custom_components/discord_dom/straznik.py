@@ -150,7 +150,7 @@ async def warn(bot, g: nextcord.Guild, m: nextcord.Member, powod: str, kto: str)
         dm = True
     except nextcord.HTTPException:
         dm = False
-    lk = g.get_channel(int(dane.get("log_kanal") or 0))
+    lk = g.get_channel(int((dane.get("log_kanaly") or {}).get("warny") or dane.get("log_kanal") or 0))
     if lk:
         try:
             await lk.send(f"⚠️ **{m.display_name}** dostał(a) ostrzeżenie od {kto}: {powod[:300] or 'bez powodu'} ({len(ostatnie)}/3)" + (f" → {kara}" if kara else ""),
@@ -219,7 +219,7 @@ def rejestruj(c: nextcord.Client, bot) -> None:
                 except nextcord.HTTPException:
                     pass
         await bot.zapisz()
-        lk = g.get_channel(int(dane.get("log_kanal") or 0))
+        lk = g.get_channel(int((dane.get("log_kanaly") or {}).get("linki") or dane.get("log_kanal") or 0))
         if lk and lk.id != msg.channel.id:
             e = nextcord.Embed(color=0xE53935 if usun else 0x5865F2,
                                description=("🚫 **Usunięte zaproszenie**\n" if usun else "") + "\n".join(f"🔗 {x}" for x in wpis["linki"]))

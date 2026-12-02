@@ -459,6 +459,7 @@ class Panel:
             zapr = sorted(({"kod": k.replace("vanity:", ""), **v} for k, v in ZAPR.get(g.id, {}).items()), key=lambda x: -x["uses"])
             ranking = sorted((dn.get("zaproszenia_ranking") or {}).values(), key=lambda x: -x["ile"])
             return {"lista": dn.get("logi", [])[:1000], "log_kanal": str(dn.get("log_kanal") or ""), "zaproszenia": zapr[:50], "ranking": ranking[:20],
+                    "kanaly": {k: str(v) for k, v in (dn.get("log_kanaly") or {}).items() if v},
                     "na_kanal": bool(dn.get("log_wszystko")), "wyl": bool(dn.get("logi_wyl"))}
         if akcja == "ankiety":
             return [{"id": k, **{x: v.get(x) for x in ("pytanie", "opcje", "anonimowa", "koniec", "zamknieta", "t", "autor")},
@@ -652,6 +653,15 @@ class Panel:
                     if lk and not isinstance(g.get_channel(int(lk)), nextcord.TextChannel):
                         raise Blad("Wybierz kanał tekstowy")
                     dn["log_kanal"] = int(lk) if lk else None
+                if isinstance(d.get("kanaly"), dict):
+                    kk = {}
+                    for rodz, kid in d["kanaly"].items():
+                        if not kid:
+                            continue
+                        if not isinstance(g.get_channel(int(kid)), nextcord.TextChannel):
+                            raise Blad("Wybierz kanały tekstowe")
+                        kk[str(rodz)[:20]] = int(kid)
+                    dn["log_kanaly"] = kk
                 if d.get("wyczysc"):
                     dn["logi"] = []
                 await b.zapisz()

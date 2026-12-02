@@ -75,8 +75,9 @@ async def zapisz(bot, g: nextcord.Guild, rodzaj: str, kto, opis: str, kanal: str
     dane.setdefault("logi", []).insert(0, wpis)
     del dane["logi"][MAX:]
     bot.store.async_delay_save(lambda: bot.dane, 15)  # dużo zdarzeń (np. kanały głosowe) – zapis zbiorczy co 15 s
-    if dane.get("log_wszystko") and dane.get("log_kanal"):
-        lk = g.get_channel(int(dane["log_kanal"]))
+    cel = (dane.get("log_kanaly") or {}).get(rodzaj) or (dane.get("log_kanal") if dane.get("log_wszystko") else None)
+    if cel:
+        lk = g.get_channel(int(cel))
         if isinstance(lk, nextcord.TextChannel):
             ik, nazwa, kolor = RODZAJE.get(rodzaj, ("•", rodzaj, 0x777777))
             e = nextcord.Embed(color=kolor, description=f"{ik} **{wpis['kto']}** – {opis}" + (f" · #{kanal}" if kanal else ""))

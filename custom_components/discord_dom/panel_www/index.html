@@ -604,6 +604,11 @@ async function logi(T) {
       <div><select id="lKan"><option value="">— wybierz kanał-dziennik —</option>${kanaly("tekst")}</select></div>
       <button id="lZap" class="g">Zapisz</button><button id="lCzy" class="r">🧹 Wyczyść logi</button></div>
       <p class="mut">Usunięte wiadomości mają treść tylko wtedy, gdy zostały wysłane po starcie bota. Zapisuję ostatnie 1000 zdarzeń.</p></div>
+    <div class="k"><h2>📤 Gdzie wysyłać logi na Discordzie</h2>
+      <p class="mut">Dla każdego rodzaju wybierz kanał. „— domyślny —” = kanał-dziennik z góry (jeśli zaznaczone kopiowanie), inaczej tylko w panelu. Najlepiej prywatne kanały widoczne tylko dla administracji.</p>
+      <div class="staty" id="lKk" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">${[...Object.entries(LOGI_R), ["linki", "🔗 Linki"], ["warny", "⚠️ Ostrzeżenia"]].map(([k, n]) =>
+        `<label class="os" style="margin:0;display:flex;align-items:center;gap:8px"><span style="flex:0 0 120px">${n}</span><select data-r="${k}" style="flex:1;min-width:0"><option value="">— domyślny —</option>${kanaly("tekst")}</select></label>`).join("")}</div>
+      <div class="rz" style="margin-top:10px"><button type="button" class="b" id="lKkWsz">Ustaw jeden kanał dla wszystkich</button><button type="button" class="g" id="lKkZap">💾 Zapisz kanały logów</button></div></div>
     <div class="k"><h2>📨 Zaproszenia</h2>
       <div class="rz" style="align-items:start">
         <div><h3 style="margin:.2em 0 .5em;font-size:1em">🏆 Kto zaprosił najwięcej</h3>${d.ranking.length ? `<table>${d.ranking.map((r, i) => `<tr><td>${["🥇", "🥈", "🥉"][i] || (i + 1) + "."}</td><td><b>${esc(r.nazwa)}</b></td><td class="mut">${r.ile} os.</td></tr>`).join("")}</table>` : '<p class="mut">Liczę od teraz – ranking pojawi się po pierwszych dołączeniach.</p>'}</div>
@@ -614,6 +619,11 @@ async function logi(T) {
       <div class="rz" style="margin-bottom:10px"><select id="lOs"><option value="">👥 Wszyscy</option>${osoby.map(([id, n]) => `<option value="${esc(id)}">${esc(n)}</option>`).join("")}</select><input id="lSz" placeholder="🔍 Szukaj w logach…"></div>
       <div style="overflow:auto"><table id="lTab" class="resp"></table></div></div>`;
   $("#lKan").value = d.log_kanal;
+  T.querySelectorAll("#lKk select").forEach(sel => sel.value = (d.kanaly || {})[sel.dataset.r] || "");
+  $("#lKkWsz").onclick = () => { const pierwszy = [...T.querySelectorAll("#lKk select")].find(x => x.value); if (!pierwszy) return toast("Najpierw wybierz kanał przy pierwszym rodzaju", true);
+    T.querySelectorAll("#lKk select").forEach(x => x.value = pierwszy.value); };
+  $("#lKkZap").onclick = e => { const k = {}; T.querySelectorAll("#lKk select").forEach(x => { if (x.value) k[x.dataset.r] = x.value; });
+    zrob(e.target, () => api("logi_ust", {kanaly: k}), "Kanały logów zapisane 📤"); };
   const rysuj = () => { const o = $("#lOs").value, q = $("#lSz").value.toLowerCase();
     const l = d.lista.filter(w => (!wyb.size || wyb.has(w.r)) && (!o || w.kto_id === o) && (!q || (w.kto + w.opis + (w.przed || "") + (w.po || "") + w.kanal).toLowerCase().includes(q))).slice(0, 300);
     $("#lTab").innerHTML = l.map(w => `<tr><td class="mut" style="white-space:nowrap">${esc(w.t.replace("T", " ").slice(5, 16))}</td>
