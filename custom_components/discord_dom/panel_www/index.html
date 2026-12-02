@@ -531,7 +531,21 @@ async function bany(T) {
   T.innerHTML = `<div class="k"><h2>🔨 Zbanowani <span class="mut" id="ileZ"></span></h2>
     <div class="rz" id="bPas" style="margin-bottom:10px"><label class="mut" style="flex:none"><input type="checkbox" id="bWsz" style="width:auto"> zaznacz wszystkich</label>
       <input id="bSzuk" placeholder="🔍 Szukaj…"><button class="g" id="bOdb" disabled>🕊️ Odbanuj zaznaczonych (0)</button></div>
-    <div class="lista" id="lb"><p class="mut">Wczytuję…</p></div></div>`;
+    <div class="lista" id="lb"><p class="mut">Wczytuję…</p></div></div>
+    <div class="k"><h2>🚪 Osoby, których już nie ma na serwerze</h2>
+      <p class="mut">Ktoś wyszedł albo został wyrzucony? Nadal możesz go zbanować – nie wróci nawet z zaproszeniem.</p>
+      <form id="fBid" class="rz" style="margin-bottom:10px"><div><label>Zbanuj po ID z Discorda</label><input name="u" required pattern="[0-9]{15,21}" placeholder="np. 123456789012345678"></div>
+        <div><label>Powód</label><input name="p"></div><button class="r">🔨 Zbanuj</button></form>
+      <div class="lista" id="lw"><p class="mut">Wczytuję…</p></div></div>`;
+  $("#fBid").onsubmit = e => { e.preventDefault(); const f = e.target; zrob(e.submitter, () => api("ban", {u: f.u.value.trim(), powod: f.p.value}), "Zbanowany 🔨").then(r => r !== undefined && bany(T)); };
+  api("wyszli").then(w => {
+    $("#lw").innerHTML = w.map(o => `<div class="os">${o.awatar ? `<img src="${esc(o.awatar)}" alt="">` : '<span style="font-size:1.6em">👤</span>'}
+      <div class="n"><b>${esc(o.nazwa)}</b><small>${esc(o.jak)} · ${esc(o.t.replace("T", " ").slice(0, 16))} · ID ${esc(o.id)}</small></div>
+      <div class="a"><button type="button" class="r" data-w="${esc(o.id)}" data-n="${esc(o.nazwa)}">🔨 Zbanuj</button></div></div>`).join("") || '<p class="mut">Nikt nie wyszedł (od kiedy bot zapisuje logi).</p>';
+    $("#lw").onclick = e => { const b = e.target.closest("button[data-w]"); if (!b) return;
+      okno(`<h3>🔨 Zbanować ${esc(b.dataset.n)}?</h3><p class="mut">Tej osoby nie ma już na serwerze – ban zablokuje jej powrót.</p><label>Powód</label><input name="p">`,
+        f => zrob(b, () => api("ban", {u: b.dataset.w, powod: f.p.value}), "Zbanowany 🔨").then(() => bany(T))); };
+  }).catch(e => $("#lw").innerHTML = `<p class="err">${esc(e.message)}</p>`);
   const l = await api("bany").catch(e => (toast(e.message, true), []));
   $("#ileZ").textContent = `(${l.length})`;
   if (!l.length) { $("#bPas").remove(); $("#lb").innerHTML = '<p class="mut">Nikt nie ma bana 🎉</p>'; return; }
@@ -569,6 +583,8 @@ async function linki(T) {
   T.innerHTML = `${d.widzi_tresc ? "" : `<div class="k err">⚠️ Bot nie widzi treści wiadomości. Włącz w Discord Developer Portal → Bot → <b>Message Content Intent</b> i przeładuj integrację w HA – bez tego dziennik i blokada nie działają.</div>`}
     <div class="k"><h2>⚙️ Ustawienia</h2><form id="fL" class="rz">
       <label class="mut" style="flex:none"><input type="checkbox" name="b" style="width:auto" ${d.blokuj ? "checked" : ""}> 🚫 usuwaj zaproszenia do innych serwerów</label>
+      <label class="mut" style="flex:none"><input type="checkbox" name="n" style="width:auto" ${d.nsfw_wl ? "checked" : ""}> 🔞 sprawdzaj linki 18+ i karz:</label>
+      <select name="nk" style="flex:0 0 190px">${[["kick", "👢 wyrzuć z serwera"], ["ban", "🔨 zbanuj"], ["wycisz", "🔇 wycisz na 24 h"], ["usun", "🗑️ tylko usuń wiadomość"]].map(([v, t]) => `<option value="${v}" ${d.nsfw_kara === v ? "selected" : ""}>${t}</option>`).join("")}</select>
       <div><label>Kanał-dziennik na Discordzie (opcjonalnie)</label><select name="k"><option value="">— tylko w panelu —</option>${kanaly("tekst")}</select></div>
       <button class="g">Zapisz</button></form>
       <p class="mut">Domownicy, administratorzy i osoby z „Zarządzaj wiadomościami” mogą wrzucać zaproszenia. Za 3 usunięte zaproszenia w ciągu doby – wyciszenie na 1 h.</p></div>
@@ -586,7 +602,7 @@ async function linki(T) {
       <td>${!w.usuniete && /^https:\/\/discord\.com\//.test(w.url) ? `<a href="${esc(w.url)}" target="_blank" rel="noopener" title="Przejdź do wiadomości">↗️</a>` : ""}</td></tr>`).join("");
     if (!l.length) $("#lT").innerHTML += `<tr><td colspan="6" class="mut">Brak wpisów.</td></tr>`; };
   ["#lO", "#lU", "#lS"].forEach(x => $(x).oninput = rysuj); rysuj();
-  $("#fL").onsubmit = e => { e.preventDefault(); const f = e.target; zrob(e.submitter, () => api("linki_ust", {blokuj: f.b.checked, log_kanal: f.k.value}), "Zapisane 🔗"); };
+  $("#fL").onsubmit = e => { e.preventDefault(); const f = e.target; zrob(e.submitter, () => api("linki_ust", {blokuj: f.b.checked, log_kanal: f.k.value, nsfw_wl: f.n.checked, nsfw_kara: f.nk.value}), "Zapisane 🔗"); };
 }
 
 // ---------------------------------------------------------------- logi serwera

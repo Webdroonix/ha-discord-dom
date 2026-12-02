@@ -8,6 +8,7 @@
 """
 from __future__ import annotations
 
+import asyncio
 from datetime import timedelta
 import logging
 from pathlib import Path
@@ -175,6 +176,58 @@ def dziennik(bot, gid: int) -> list[dict]:
     return (bot.dane["serwery"].get(str(gid)) or {}).get("linki", [])
 
 
+KARY_18 = {"kick": "👢 wyrzucony z serwera", "ban": "🔨 zbanowany", "wycisz": "🔇 wyciszony na 24 h", "usun": "🗑️ tylko usunięta wiadomość"}
+
+
+async def _kara_18(bot, g: nextcord.Guild, msg: nextcord.Message, powod: str, kara: str, linki: list[str]) -> None:
+    """Link 18+: usuń wiadomość, napisz do autora, wyrzuć go (admini – tylko usunięcie) i zapisz w logach."""
+    m = msg.author
+    try:
+        await msg.delete()
+    except nextcord.HTTPException:
+        pass
+    if isinstance(m, nextcord.Member) and _zwolniony(bot, m):
+        kara = "usun"
+    tekst_powodu = f"Link 18+ ({powod})"
+    if kara != "usun":
+        try:
+            await m.send(f"🔞 Twoja wiadomość na serwerze **{g.name}** zawierała link z treściami 18+ ({powod}). "
+                         f"Takie treści są zakazane – zostałeś(-aś) {KARY_18.get(kara, kara).split(' ', 1)[1]}.")
+        except nextcord.HTTPException:
+            pass
+    wynik = KARY_18.get(kara, kara)
+    try:
+        if kara == "kick":
+            await g.kick(m, reason=tekst_powodu)
+        elif kara == "ban":
+            await g.ban(m, reason=tekst_powodu, delete_message_seconds=86400)
+        elif kara == "wycisz" and isinstance(m, nextcord.Member):
+            await m.edit(timeout=timedelta(hours=24), reason=tekst_powodu)
+    except nextcord.HTTPException as err:
+        wynik = f"⚠️ nie udało się ukarać ({err.status}) – usunięta wiadomość"
+    try:
+        await msg.channel.send(f"🔞 Usunięto link 18+ od **{m.display_name}** – {wynik.split(' ', 1)[1] if wynik[0] != '⚠' else 'wiadomość usunięta'}.", delete_after=15)
+    except nextcord.HTTPException:
+        pass
+    dane = bot.serwer(g.id)
+    dane.setdefault("linki", []).insert(0, {"t": dt_util.now().isoformat(timespec="seconds"), "kto": m.display_name, "kto_id": str(m.id),
+                                            "kanal": getattr(msg.channel, "name", "?"), "kanal_id": str(msg.channel.id), "linki": linki[:5],
+                                            "do": [], "usuniete": True, "url": msg.jump_url, "kara": f"🔞 {wynik} – {powod}"})
+    del dane["linki"][MAX_LOG:]
+    await bot.zapisz()
+    lk = g.get_channel(int((dane.get("log_kanaly") or {}).get("linki") or dane.get("log_kanal") or 0))
+    if lk:
+        e = nextcord.Embed(color=0x8B0000, title="🔞 Link 18+", description="\n".join(f"🔗 `{x[:150]}`" for x in linki[:5]))
+        e.set_author(name=f"{m.display_name} (@{m}) → #{getattr(msg.channel, 'name', '?')}", icon_url=m.display_avatar.url)
+        e.add_field(name="Powód", value=powod[:1000])
+        e.add_field(name="Kara", value=wynik)
+        e.add_field(name="ID", value=str(m.id))
+        try:
+            await lk.send(embed=e, allowed_mentions=nextcord.AllowedMentions.none())
+        except nextcord.HTTPException:
+            pass
+
+
 def rejestruj(c: nextcord.Client, bot) -> None:
     async def _wiadomosc(msg: nextcord.Message) -> None:
         if msg.author.bot or not msg.guild or not msg.content:
@@ -189,6 +242,16 @@ def rejestruj(c: nextcord.Client, bot) -> None:
         if msg.reference and isinstance(msg.reference.resolved, nextcord.Message) and msg.reference.resolved.author.id != msg.author.id:
             do.insert(0, "↩️ " + msg.reference.resolved.author.display_name)
         usun = False
+        nsfw_powod = None
+        ust18 = dane.get("nsfw") or {}
+        if linki and ust18.get("wl", True) and not (hasattr(msg.channel, "is_nsfw") and msg.channel.is_nsfw()):
+            from . import nsfw as NS
+
+            wyniki = await asyncio.gather(*(NS.sprawdz(bot.hass, u) for u in linki[:5]), return_exceptions=True)
+            nsfw_powod = next((w for w in wyniki if isinstance(w, str)), None)
+        if nsfw_powod:
+            await _kara_18(bot, g, msg, nsfw_powod, ust18.get("kara", "kick"), linki)
+            return
         if zapr and dane.get("blokuj_zaproszenia", True) and isinstance(msg.author, nextcord.Member) and not _zwolniony(bot, msg.author):
             for kod in zapr:
                 if not await _wlasne_zaproszenie(c, g, kod):

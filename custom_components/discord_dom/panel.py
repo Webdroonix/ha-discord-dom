@@ -492,6 +492,7 @@ class Panel:
             sz = mod("straznik")
             dn = b.serwer(g.id)
             return {"lista": sz.dziennik(b, g.id)[:400], "blokuj": dn.get("blokuj_zaproszenia", True),
+                    "nsfw_wl": (dn.get("nsfw") or {}).get("wl", True), "nsfw_kara": (dn.get("nsfw") or {}).get("kara", "kick"),
                     "log_kanal": str(dn.get("log_kanal") or ""), "widzi_tresc": bool(getattr(b, "tresc", False))}
         if akcja == "uprawnienia":
             ev = g.default_role
@@ -537,6 +538,24 @@ class Panel:
                     "kanaly": {k: str(v) for k, v in (dn.get("streamy_kanaly") or {}).items()}}
         if akcja == "warny":
             return mod("straznik").warny(b, g.id, int(d.get("u") or 0))
+        if akcja == "wyszli":
+            dn = b.serwer(g.id)
+            zbanowani = {e.user.id async for e in g.bans(limit=1000)}
+            wynik, byli = [], set()
+            zrodla = [(w, "🚪 wyszedł/wyszła") for w in dn.get("logi", []) if w.get("r") == "wyjscie"]
+            zrodla += [(w, "🔞 wyrzucony za link 18+") for w in dn.get("linki", []) if str(w.get("kara", "")).startswith("🔞")]
+            zrodla.sort(key=lambda x: x[0].get("t", ""), reverse=True)
+            for w, jak in zrodla:
+                uid = str(w.get("kto_id") or "")
+                if not uid.isdigit() or uid in byli or int(uid) in zbanowani or g.get_member(int(uid)):
+                    continue
+                byli.add(uid)
+                u = b.client.get_user(int(uid))
+                wynik.append({"id": uid, "nazwa": str(u) if u else w.get("kto", uid), "awatar": u.display_avatar.url if u else "",
+                              "t": w.get("t", ""), "jak": jak})
+                if len(wynik) >= 100:
+                    break
+            return wynik
         if akcja == "bany":
             return [{"id": str(e.user.id), "nazwa": str(e.user), "awatar": e.user.display_avatar.url, "powod": e.reason}
                     async for e in g.bans(limit=500)]
@@ -735,6 +754,8 @@ class Panel:
             if akcja == "linki_ust":
                 dn = b.serwer(g.id)
                 dn["blokuj_zaproszenia"] = bool(d.get("blokuj"))
+                if "nsfw_wl" in d:
+                    dn["nsfw"] = {"wl": bool(d.get("nsfw_wl")), "kara": d.get("nsfw_kara") if d.get("nsfw_kara") in ("kick", "ban", "wycisz", "usun") else "kick"}
                 lk = str(d.get("log_kanal") or "")
                 if lk and not isinstance(g.get_channel(int(lk)), nextcord.TextChannel):
                     raise Blad("Wybierz kanał tekstowy")
