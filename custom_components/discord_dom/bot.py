@@ -412,6 +412,9 @@ class DomBot:
         from . import boost as BS
 
         BS.rejestruj(c, bot)
+        from . import sugestie as SG
+
+        SG.rejestruj(c, bot)
         from . import donaty as DN
 
         DN.rejestruj(c, bot)

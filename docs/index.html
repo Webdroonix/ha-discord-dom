@@ -881,6 +881,29 @@ function swieta(T) {
   $("#fB").pk.value = S.serwer?.powitanie_kanal || "";
   $("#pwTest").onclick = e => zrob(e.target, () => api("powitanie_test"), "Powitanie wysłane na kanał powitań 👋");
   $("#fB").onsubmit = e => { e.preventDefault(); const f = e.target; zrob(e.submitter, () => api("bot_ust", {status: f.st.value, powitanie: f.pw.value, powitanie_kanal: f.pk.value}), "Ustawienia bota zapisane ⚙️").then(wczytajSerwer); };
+  T.insertAdjacentHTML("beforeend", `<div class="k" id="kSug"><h2>💡 Sugestie i 🎭 rangi do wyboru</h2><p class="mut">Wczytuję…</p></div>`);
+  api("sugestie").then(sg => {
+    const wiersz = (r = {}) => `<div class="rz srw" style="margin-bottom:6px"><input class="se" value="${esc(r.emoji || "")}" placeholder="🎮" style="flex:0 0 70px">
+      <select class="sr" style="flex:1"><option value="">— ranga —</option>${rangiOpt(true)}</select><input class="so" value="${esc(r.opis || "")}" placeholder="opis (opcjonalnie)" style="flex:1">
+      <button type="button" class="r" onclick="this.parentNode.remove()">✕</button></div>`;
+    $("#kSug").innerHTML = `<h2>💡 Sugestie</h2>
+      <p class="mut">Każda wiadomość na tym kanale zmienia się w kartę z głosowaniem 👍/👎, wątkiem do dyskusji i przyciskami ✅/❌ dla administracji (autor dostaje PV z decyzją). Admin może napisać zwykłą wiadomość, zaczynając od „!”.</p>
+      <form id="fSg" class="rz"><div><label>Kanał sugestii</label><select name="k"><option value="">— wyłączone —</option>${kanaly("tekst")}</select></div><button class="g">💾 Zapisz</button></form>
+      ${sg.lista.length ? `<details style="margin-top:8px"><summary class="mut" style="cursor:pointer">Ostatnie sugestie (${sg.lista.length})</summary><table class="resp">${sg.lista.map(x => `<tr><td>#${x.nr}</td><td>${esc(x.tresc.slice(0, 120))}</td><td>👍${x.za.length} 👎${x.przeciw.length}</td><td>${{nowa: "🕒", tak: "✅", nie: "❌"}[x.stan]}</td></tr>`).join("")}</table></details>` : ""}
+      <h2 style="margin-top:1.2em">🎭 Rangi do wyboru (self-role)</h2>
+      <p class="mut">Bot wyśle wiadomość z przyciskami – kliknięcie dodaje albo zdejmuje rangę. Ponowne wysłanie aktualizuje tę samą wiadomość.</p>
+      <div class="rz"><div><label>Kanał</label><select id="srK">${kanaly("tekst")}</select></div><div><label>Tytuł</label><input id="srT" value="${esc(sg.sr.tytul || "🎭 Wybierz swoje rangi")}"></div></div>
+      <label>Opis</label><input id="srO" value="${esc(sg.sr.opis || "")}" placeholder="Kliknij przycisk, żeby dodać rangę. Kliknij jeszcze raz, żeby ją zdjąć.">
+      <label>Rangi (emoji · ranga · opis)</label><div id="srL">${(sg.sr.role.length ? sg.sr.role : [{}]).map(wiersz).join("")}</div>
+      <div class="rz"><button type="button" id="srDod">➕ Dodaj rangę</button><button type="button" class="g" id="srW">📤 Wyślij / zaktualizuj</button></div>`;
+    const f = $("#fSg"); f.k.value = sg.kanal;
+    f.onsubmit = e => { e.preventDefault(); zrob(e.submitter, () => api("sugestie_ust", {kanal: f.k.value}), "Kanał sugestii zapisany 💡"); };
+    $("#srK").value = sg.sr.kanal || ([...$("#srK").options].find(o => /self-?role|rangi/i.test(o.text))?.value || "");
+    $("#srL").querySelectorAll(".srw").forEach((w, i) => w.querySelector(".sr").value = sg.sr.role[i]?.id || "");
+    $("#srDod").onclick = () => $("#srL").insertAdjacentHTML("beforeend", wiersz());
+    $("#srW").onclick = e => { const role = [...$("#srL").querySelectorAll(".srw")].map(w => ({emoji: w.querySelector(".se").value.trim(), id: w.querySelector(".sr").value, opis: w.querySelector(".so").value.trim()})).filter(r => r.id);
+      zrob(e.target, () => api("self_role_wyslij", {kanal: $("#srK").value, tytul: $("#srT").value, opis: $("#srO").value, role}), "Wiadomość z rangami wysłana 🎭"); };
+  }).catch(e => $("#kSug").innerHTML = `<p class="err">${esc(e.message)}</p>`);
   T.insertAdjacentHTML("beforeend", `<div class="k" id="kBoost"><h2>💎 Boosty</h2><p class="mut">Wczytuję…</p></div>`);
   api("boost").then(bo => {
     $("#kBoost").innerHTML = `<h2>💎 Boosty <span class="mut">(${bo.ile} · poziom ${bo.poziom})</span></h2>

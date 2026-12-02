@@ -863,6 +863,37 @@ class Panel:
                 log = await (pb.wlacz(b, g) if d.get("wlacz") else pb.wylacz(b, g))
                 self.loguj(login, ("🎄 przebranie serwera" if d.get("wlacz") else "↩️ zdjęte przebranie") + f" ({g.name})")
                 return {"zmiany": len(log)}
+            if akcja in ("sugestie", "sugestie_ust", "self_role_wyslij"):
+                sg = mod("sugestie")
+                dn = b.serwer(g.id)
+                if akcja == "sugestie":
+                    ch = sg._kanal_sugestii(b, g)
+                    sr = dn.get("self_role") or {}
+                    return {"kanal": str(ch.id) if ch else "", "lista": sorted((dn.get("sugestie") or {}).values(), key=lambda x: -x["nr"])[:30],
+                            "sr": {"kanal": str(sr.get("kanal") or ""), "tytul": sr.get("tytul", ""), "opis": sr.get("opis", ""),
+                                   "role": [{**r, "id": str(r["id"])} for r in sr.get("role", [])]}}
+                if akcja == "sugestie_ust":
+                    k = str(d.get("kanal") or "")
+                    if k and not isinstance(g.get_channel(int(k)), nextcord.TextChannel):
+                        raise Blad("Wybierz kanał tekstowy")
+                    dn["sugestie_kanal"] = int(k) if k else None
+                    await b.zapisz()
+                    self.loguj(login, f"💡 kanał sugestii ({g.name})")
+                    return True
+                role = []
+                for r in (d.get("role") or [])[:25]:
+                    rola = g.get_role(int(r.get("id") or 0))
+                    if not rola or rola.managed or rola >= g.me.top_role or rola.permissions.administrator or rola.permissions.manage_guild:
+                        raise Blad(f"Rangi „{rola.name if rola else '?'}” nie można dawać przyciskiem (za wysoko albo ma uprawnienia admina)")
+                    role.append({"id": rola.id, "emoji": str(r.get("emoji") or "")[:8], "opis": str(r.get("opis") or "")[:80]})
+                if not role:
+                    raise Blad("Dodaj przynajmniej jedną rangę")
+                try:
+                    await sg.wyslij_role(b, g, int(d.get("kanal") or 0), role, str(d.get("tytul") or "")[:200], str(d.get("opis") or "")[:1000])
+                except ValueError as err:
+                    raise Blad(str(err)) from err
+                self.loguj(login, f"🎭 self-role ({g.name}): {len(role)} rang")
+                return True
             if akcja in ("boost", "boost_ust", "boost_test"):
                 bs = mod("boost")
                 u = bs.ust(b, g.id)
