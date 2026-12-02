@@ -70,6 +70,7 @@ async def oglos(bot, m: nextcord.Member, poziom: int = 0, test: bool = False) ->
             _LOGGER.exception("Karta boosta")
         await ch.send(content=m.mention, embed=e, **({"file": plik} if plik else {}),
                       allowed_mentions=nextcord.AllowedMentions(users=True, everyone=False, roles=False))
+    bot.hass.bus.async_fire("discord_dom_boost", {"nick": m.display_name, "ile": ile, "poziom": tier, "test": test})
     if u.get("pv") and not test:
         try:
             await m.send(DOMYSLNY_PV.replace("{serwer}", g.name).replace("{nick}", m.display_name))

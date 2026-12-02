@@ -290,6 +290,8 @@ async def sprawdz(bot) -> None:
                 w["off"] = 0
                 if not w["live"] or (s.get("live_id") and s.get("live_id") != w.get("live_id") and w["platforma"] != "twitch"):
                     startuja.add(_klucz(w))
+                    if not w["live"]:
+                        bot.hass.bus.async_fire("discord_dom_live", {"platforma": w["platforma"], "nazwa": w.get("pokaz") or w["nazwa"]})
                 if not w["live"] or s.get("live_id") != w.get("live_id"):
                     w["live"], w["live_id"] = True, s.get("live_id")
                     zmiana = True

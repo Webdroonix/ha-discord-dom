@@ -136,6 +136,7 @@ async def obsluz(bot, w: dict, test: bool = False) -> None:
     w["test"] = test
     d["historia"].insert(0, w)
     del d["historia"][200:]
+    bot.hass.bus.async_fire("discord_dom_donate", {"nick": w["nick"], "kwota": w["kwota"], "waluta": w["waluta"], "wiadomosc": w["wiadomosc"], "test": test})
     if not test:
         klucz = w["nick"].lower()
         d["suma"][klucz] = {"nick": w["nick"], "kwota": round(d["suma"].get(klucz, {}).get("kwota", 0) + w["kwota"], 2)}
