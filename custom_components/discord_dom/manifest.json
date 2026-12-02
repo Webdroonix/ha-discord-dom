@@ -18,10 +18,10 @@
     "nextcord",
     "yt_dlp"
   ],
-  "requirements": [
-    "nextcord==3.2.0",
-    "dave-py==0.1.2",
-    "yt-dlp>=2026.11.23"
-  ],
+"requirements": [
+  "nextcord==3.1.0",
+  "dave-py==0.1.2",
+  "yt-dlp==2026.07.04"
+],
   "version": "0.30.0"
 }
