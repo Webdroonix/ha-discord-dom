@@ -406,7 +406,7 @@ $("#wyloguj").onclick = () => wyloguj();
 
 const ZAKLADKI = [
   ["pulpit", "📊 Pulpit"], ["ludzie", "👥 Ludzie"], ["bany", "🔨 Bany"], ["logi", "📜 Logi"], ["linki", "🔗 Linki"], ["upr", "🔐 Uprawnienia"], ["wiadomosci", "💬 Wiadomości"], ["ankiety", "📊 Ankiety"], ["skrzynka", "📬 Skrzynka", true], ["streamy", "📺 Streamy"], ["muzyka", "🎶 Muzyka"],
-  ["claude", "✨ Claude"], ["swieta", "🛠️ Serwer"], ["strona", "🌐 Strona", true], ["fb", "📘 Facebook", true], ["konta", "🔑 Dostęp", true], ["dziennik", "📒 Dziennik", true], ["ja", "⚙️ Moje konto"]
+  ["claude", "✨ Claude"], ["swieta", "🛠️ Serwer"], ["strona", "🌐 Strona", true], ["fb", "📘 Facebook", true], ["donaty", "💸 Donaty", true], ["konta", "🔑 Dostęp", true], ["dziennik", "📒 Dziennik", true], ["ja", "⚙️ Moje konto"]
 ];
 async function start() {
   try { S.ja = await api("ja"); } catch { return; }
@@ -438,7 +438,7 @@ function pokaz(z) {
   const wb = $("#wiecejBtn"); if (wb) wb.classList.toggle("on", !["pulpit", "ludzie", "logi", "skrzynka"].includes(z));
   /* każda zakładka dostaje świeży kontener – spóźnione ładowanie poprzedniej nie nadpisze nowej */
   const T = document.createElement("div"); $("#tresc").replaceChildren(T);
-  ({pulpit, ludzie, bany, logi, linki, ankiety, skrzynka, upr, streamy, fb, wiadomosci, muzyka, claude, swieta, strona, konta, dziennik, ja})[z]?.(T);
+  ({pulpit, ludzie, bany, logi, linki, ankiety, skrzynka, donaty, upr, streamy, fb, wiadomosci, muzyka, claude, swieta, strona, konta, dziennik, ja})[z]?.(T);
 }
 
 // ---------------------------------------------------------------- pulpit
@@ -806,7 +806,13 @@ async function muzyka(T) {
       <div style="flex:3"><label>Link YouTube / Spotify albo nazwa</label><input name="co" required placeholder="https://open.spotify.com/… albo „Last Christmas”"></div>
       <button class="g">▶️ Graj</button></form>
       <div class="rz" style="margin-top:10px"><button data-m="muzyka_pauza">⏯️ Pauza</button><button data-m="muzyka_pomin">⏭️ Pomiń</button><button data-m="muzyka_petla">🔁 Powtarzaj</button><button data-m="muzyka_stop" class="r">⏹️ Stop</button>
-      <button id="swieta">🎄 Świąteczne radio</button></div></div><div class="k" id="mStan"></div>`;
+      <button id="swieta">🎄 Świąteczne radio</button></div></div><div class="k" id="mStan"></div>
+    <div class="k"><h2>🎬 Seans – wspólne oglądanie YouTube</h2>
+      <p class="mut">Discord nie pozwala botom udostępniać ekranu, więc bot uruchamia oficjalne <b>Watch Together</b>: wszyscy na kanale głosowym oglądają to samo, każdy dodaje filmy. Na Discordzie: <b>/film</b>.</p>
+      <form id="fFilm" class="rz"><div><label>Kanał głosowy</label><select name="k">${kanaly("glos")}</select></div>
+        <div><label>Gdzie wysłać zaproszenie</label><select name="t">${kanaly("tekst")}</select></div>
+        <div style="flex:2"><label>Link do filmu (opcjonalnie)</label><input name="l" placeholder="https://youtube.com/watch?v=…"></div>
+        <button class="g">🍿 Odpal seans</button></form></div>`;
   const stan = async () => {
     const s = await api("muzyka").catch(() => null); if (!s) return;
     $("#mStan").innerHTML = `<h2>${s.teraz ? "🎧 Teraz: " + (s.link ? `<a href="${esc(s.link)}" target="_blank" rel="noopener" style="color:var(--gold)">${esc(s.teraz)}</a>` : esc(s.teraz)) : "🔇 Nic nie gra"}</h2>
@@ -818,6 +824,7 @@ async function muzyka(T) {
     zrob(e.submitter, () => api("muzyka_graj", {kanal: f.kanal.value, co: f.co.value}), w => `Dodane: ${w.dodane} 🎶`).then(() => { f.co.value = ""; stan(); }); };
   $("#swieta").onclick = e => zrob(e.target, () => api("muzyka_graj", {kanal: T.querySelector("[name=kanal]").value, co: "https://open.spotify.com/playlist/37i9dQZF1DX0Yxoavh5qJV"}), "Świąteczne radio 🎄").then(stan);
   T.querySelectorAll("[data-m]").forEach(b => b.onclick = () => zrob(b, () => api(b.dataset.m)).then(() => setTimeout(stan, 800)));
+  $("#fFilm").onsubmit = e => { e.preventDefault(); const f = e.target; zrob(e.submitter, () => api("film", {kanal: f.k.value, tekst: f.t.value, link: f.l.value}), "Seans wystartował 🍿"); };
   await stan(); const t = setInterval(() => S.zakl === "muzyka" ? stan() : clearInterval(t), 8000);
 }
 
@@ -1010,6 +1017,45 @@ async function fb(T) {
     harmonogram: {dni: [...$("#fbDni").querySelectorAll("input:checked")].map(c => +c.value), godz: +$("#fbGodz").value}}), "Zapisane 💾");
   $("#fP").onsubmit = e => { e.preventDefault(); const f = e.target; if (!confirm(`Opublikować ten post na ${d.nazwa || "Webdroonix"}?`)) return;
     zrob(e.submitter, () => A("fb_post", {tekst: f.tekst.value, link: f.link.value, obraz: f.obraz.value}), "Wysłane na Facebooka i Instagrama 📘").then(r => { if (r) pokaz("fb"); }); };
+}
+
+// ---------------------------------------------------------------- donaty
+async function donaty(T) {
+  T.innerHTML = `<div class="k"><p class="mut">Wczytuję…</p></div>`;
+  let d; try { d = await api("donaty"); } catch (e) { T.innerHTML = `<div class="k err">${esc(e.message)}</div>`; return; }
+  const sel = (id, typ) => `<select id="${id}"><option value="">— wybierz —</option>${typ === "ranga" ? rangiOpt(true) : kanaly("tekst")}</select>`;
+  const chk = (id, v, txt) => `<label class="mut" style="flex:none"><input type="checkbox" id="${id}" style="width:auto" ${v ? "checked" : ""}> ${txt}</label>`;
+  T.innerHTML = `<div class="k"><h2>🔌 Połączenie z API donatów ${d.ma_klucz && d.tryb ? "✅" : ""}</h2>
+      <p class="mut">Status: <b>${esc(d.stan || "—")}</b>. Bot słucha wpłat na żywo z <code>/events</code> i pobiera cel z <code>/api/goal</code>.</p>
+      <div class="rz"><div><label>Adres API</label><input id="dUrl" value="${esc(d.url)}"></div>
+        <div><label>Klucz API ${d.ma_klucz ? "(zapisany – wpisz nowy, żeby zmienić)" : ""}</label><input id="dKey" type="password" autocomplete="off" placeholder="klucz z .env Twojego API"></div>
+        <button class="g" id="dPol">🔌 Połącz i sprawdź</button></div>
+      <div class="rz" style="margin-top:8px"><div><label>Link do wpłat dla ludzi (https, np. Twoja strona Tipply) – pokazuje go /donate</label><input id="dLink" value="${esc(d.link_wplat || "")}" placeholder="https://tipply.pl/u/…"></div></div></div>
+    <div class="k"><h2>⚙️ Co robi bot po wpłacie</h2>
+      <h3 style="margin:.4em 0">📣 1. Ogłoszenie na kanale</h3><div class="rz">${chk("oW", d.oglos.wl, "włączone")}<div>${sel("oK")}</div></div>
+      <label>Treść ({nick}, {kwota}, {wiadomosc})</label><textarea id="oT" style="min-height:60px">${esc(d.oglos.tekst)}</textarea>
+      <h3 style="margin:1em 0 .4em">🏷️ 2. Ranga dla wspierających</h3><div class="rz">${chk("rW", d.ranga.wl, "włączone")}<div>${sel("rR", "ranga")}</div>
+        <div style="flex:0 0 140px"><label>Na ile dni</label><input id="rD" type="number" min="1" max="365" value="${esc(d.ranga.dni)}"></div></div>
+      <p class="mut">Rangę dostaje osoba, której nick z wpłaty pasuje do nicku na serwerze. Kolejna wpłata przedłuża czas. Aktywnych rang: ${d.nadane}.</p>
+      <h3 style="margin:1em 0 .4em">🏆 3. Ranking i cel</h3><div class="rz">${chk("kW", d.ranking_ust.wl, "włączone")}<div>${sel("kK")}</div></div>
+      <div class="rz"><div><label>Nazwa celu</label><input id="kN" value="${esc(d.ranking_ust.cel_nazwa)}"></div><div style="flex:0 0 160px"><label>Kwota celu (zł)</label><input id="kC" value="${esc(d.ranking_ust.cel_kwota)}"></div></div>
+      <p class="mut">Na wybranym kanale bot trzyma jedną wiadomość z paskiem celu i rankingiem i aktualizuje ją po każdej wpłacie. Jeśli Twoje API zwraca cel w /api/goal, bot weźmie go stamtąd.</p>
+      <h3 style="margin:1em 0 .4em">💌 4. Podziękowanie na PV</h3>${chk("pW", d.pv.wl, "włączone")}
+      <label>Treść ({nick}, {kwota})</label><textarea id="pT" style="min-height:60px">${esc(d.pv.tekst)}</textarea>
+      <div class="rz" style="margin-top:12px"><button class="g" id="dZap">💾 Zapisz</button><button id="dTest">🧪 Testowa wpłata</button><button id="dRk">🔄 Odśwież ranking na Discordzie</button><button class="r" id="dRes">Wyzeruj ranking</button></div></div>
+    <div class="k"><h2>🏆 Ranking</h2><table class="resp">${d.ranking.map((r, i) => `<tr><td>${["🥇", "🥈", "🥉"][i] || (i + 1) + "."}</td><td><b>${esc(r.nick)}</b></td><td>${r.kwota.toFixed(2).replace(".", ",")} zł</td></tr>`).join("") || '<tr><td class="mut">Jeszcze nikt.</td></tr>'}</table></div>
+    <div class="k"><h2>🕘 Ostatnie wpłaty</h2><table class="resp">${d.historia.map(w => `<tr><td class="mut" style="white-space:nowrap">${esc(w.t.replace("T", " ").slice(5, 16))}</td><td><b>${esc(w.nick)}</b>${w.test ? ' <span class="tag">test</span>' : ""}</td><td>${w.kwota.toFixed(2).replace(".", ",")} ${esc(w.waluta)}</td><td class="mut">${esc(w.wiadomosc)}</td></tr>`).join("") || '<tr><td class="mut">Brak wpłat.</td></tr>'}</table>
+      ${d.surowe.length ? `<details style="margin-top:10px"><summary class="mut" style="cursor:pointer">🔧 Surowe zdarzenia z API (do diagnostyki)</summary>${d.surowe.map(x => `<pre style="white-space:pre-wrap;font-size:.8em;background:#0006;padding:8px;border-radius:8px">${esc(x.t)}\n${esc(x.dane)}</pre>`).join("")}</details>` : ""}</div>`;
+  $("#oK").value = d.oglos.kanal || ""; $("#rR").value = d.ranga.rola || ""; $("#kK").value = d.ranking_ust.kanal || "";
+  $("#dPol").onclick = e => zrob(e.target, () => api("donaty_klucz", {url: $("#dUrl").value, klucz: $("#dKey").value}), w => `Połączono ✅ (autoryzacja: ${w.tryb})`).then(r => r && pokaz("donaty"));
+  $("#dZap").onclick = e => zrob(e.target, () => api("donaty_ust", {gid: S.g, link_wplat: $("#dLink").value,
+    oglos: {wl: $("#oW").checked, kanal: $("#oK").value, tekst: $("#oT").value}, ranga: {wl: $("#rW").checked, rola: $("#rR").value, dni: $("#rD").value},
+    ranking: {wl: $("#kW").checked, kanal: $("#kK").value, cel_nazwa: $("#kN").value, cel_kwota: $("#kC").value}, pv: {wl: $("#pW").checked, tekst: $("#pT").value}}), "Zapisane 💸");
+  $("#dTest").onclick = e => okno(`<h3>🧪 Testowa wpłata</h3><p class="mut">Pokaże ogłoszenie, ranking i PV jak przy prawdziwej wpłacie (nie liczy się do rankingu, nie daje rangi).</p>
+      <label>Nick (np. Twój nick z Discorda – dostaniesz PV)</label><input name="n" value="${esc(S.ja.nazwa)}"><label>Kwota</label><input name="k" value="10"><label>Wiadomość</label><input name="w" value="Dzięki za bota! 💖">`,
+    f => zrob(e.target, () => api("donaty_test", {gid: S.g, nick: f.n.value, kwota: f.k.value, wiadomosc: f.w.value}), "Testowa wpłata wysłana 🧪").then(() => pokaz("donaty")));
+  $("#dRk").onclick = e => zrob(e.target, () => api("donaty_ranking"), "Ranking odświeżony 🏆");
+  $("#dRes").onclick = e => confirm("Wyzerować ranking wspierających?") && zrob(e.target, () => api("donaty_reset"), "Wyzerowany").then(() => pokaz("donaty"));
 }
 
 // ---------------------------------------------------------------- konta / dziennik / ja

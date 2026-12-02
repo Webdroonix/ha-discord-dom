@@ -378,6 +378,71 @@ class Panel:
             await b.zapisz()
             self.loguj(login, f"📬 odpowiedź DM do {u.display_name}")
             return True
+        if akcja.startswith("donaty"):
+            if not wl:
+                raise Blad("Donatami zarządza tylko właściciel", 403)
+            dn_ = self._modul("donaty")
+            u = dn_.ust(b)
+            if akcja == "donaty":
+                return {"url": u["url"], "ma_klucz": bool(u.get("klucz")), "tryb": u.get("tryb"), "stan": u.get("stan"), "link_wplat": u.get("link_wplat", ""),
+                        "oglos": u["oglos"], "ranga": u["ranga"], "ranking_ust": {k: v for k, v in u["ranking"].items() if k != "msg"},
+                        "pv": u["pv"], "historia": u["historia"][:50], "ranking": dn_.ranking(u)[:20], "surowe": u["surowe"][:5],
+                        "nadane": len(u["nadane"]), "gid": str(u.get("gid") or "")}
+            if akcja == "donaty_klucz":
+                url = str(d.get("url") or u["url"]).strip().rstrip("/")
+                if not url.startswith(("http://", "https://")):
+                    raise Blad("Adres API musi zaczynać się od http:// albo https://")
+                u["url"] = url
+                if d.get("klucz"):
+                    u["klucz"] = str(d["klucz"]).strip()[:300]
+                    u["tryb"] = None
+                wynik = await dn_.polacz_test(b)
+                self.loguj(login, "💸 połączenie z API donatów: " + ("ok" if wynik.get("ok") else "błąd"))
+                await b.zapisz()
+                if not wynik.get("ok"):
+                    raise Blad(wynik.get("blad", "Nie udało się połączyć"), 502)
+                return wynik
+            if akcja == "donaty_ust":
+                for sek in ("oglos", "ranga", "ranking", "pv"):
+                    for k, v in (d.get(sek) or {}).items():
+                        if k in ("kanal", "rola"):
+                            v = int(v) if str(v or "").isdigit() else None
+                        elif k in ("dni",):
+                            v = max(1, min(365, int(v or 30)))
+                        elif k in ("cel_kwota",):
+                            v = max(0.0, float(str(v or 0).replace(",", ".")))
+                        elif k in ("wl",):
+                            v = bool(v)
+                        else:
+                            v = str(v or "")[:1000]
+                        if k in u[sek] and k != "msg":
+                            u[sek][k] = v
+                if "link_wplat" in d:
+                    lw = str(d.get("link_wplat") or "").strip()
+                    if lw and not lw.startswith("https://"):
+                        raise Blad("Link do wpłat musi zaczynać się od https://")
+                    u["link_wplat"] = lw
+                if d.get("gid"):
+                    u["gid"] = int(d["gid"])
+                await b.zapisz()
+                self.loguj(login, "💸 ustawienia donatów")
+                return True
+            if akcja == "donaty_test":
+                if d.get("gid"):
+                    u["gid"] = int(d["gid"])
+                await dn_.obsluz(b, {"nick": str(d.get("nick") or "Testowy Darczyńca")[:60], "kwota": float(str(d.get("kwota") or 10).replace(",", ".")),
+                                     "waluta": "zł", "wiadomosc": str(d.get("wiadomosc") or "To tylko test 🙂")[:300], "discord_id": ""}, test=True)
+                return True
+            if akcja == "donaty_ranking":
+                await dn_.odswiez_ranking(b)
+                return True
+            if akcja == "donaty_reset":
+                u["suma"] = {}
+                await b.zapisz()
+                await dn_.odswiez_ranking(b)
+                self.loguj(login, "💸 wyzerowany ranking donatów")
+                return True
+            raise Blad("Nieznana akcja", 404)
         if akcja == "serwery":
             return [{"id": str(g.id), "nazwa": g.name, "ikona": g.icon.url if g.icon else None, "ludzie": g.member_count}
                     for g in c.guilds]
@@ -777,6 +842,18 @@ class Panel:
                 log = await (pb.wlacz(b, g) if d.get("wlacz") else pb.wylacz(b, g))
                 self.loguj(login, ("🎄 przebranie serwera" if d.get("wlacz") else "↩️ zdjęte przebranie") + f" ({g.name})")
                 return {"zmiany": len(log)}
+            if akcja == "film":
+                ch = g.get_channel(int(d.get("kanal") or 0))
+                if not isinstance(ch, nextcord.VoiceChannel):
+                    raise Blad("Wybierz kanał głosowy")
+                fm = mod("film")
+                url = await fm.seans(ch, konto.get("nazwa") or login)
+                tk = g.get_channel(int(d.get("tekst") or 0))
+                if isinstance(tk, nextcord.TextChannel):
+                    e, v = fm.embed(ch, url, str(d.get("link") or "") if str(d.get("link") or "").startswith("http") else "", konto.get("nazwa") or login)
+                    await tk.send(embed=e, view=v)
+                self.loguj(login, f"🎬 seans na 🔊{ch.name} ({g.name})")
+                return {"url": url}
             if akcja.startswith("muzyka"):
                 mz = mod("muzyka")
                 o = mz.odtwarzacz(b, g)

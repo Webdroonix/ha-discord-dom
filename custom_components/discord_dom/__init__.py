@@ -95,6 +95,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     )
     entry.runtime_data = bot
     await bot.start()
+    from . import donaty as DN
+
+    zad_don = hass.async_create_background_task(DN.petla(bot), f"{DOMAIN}_donaty")
+    entry.async_on_unload(zad_don.cancel)
 
     if _opcja(entry, CONF_SWIETA, True):
         godz = str(_opcja(entry, CONF_GODZINA, DOMYSLNA_GODZINA) or DOMYSLNA_GODZINA)
@@ -123,6 +127,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             from .fb import co_godzine
 
             await co_godzine(bot)
+            from . import donaty as DN
+
+            await DN.wygas_rangi(bot)
+            if DN.ust(bot)["ranking"]["wl"]:
+                await DN.odswiez_ranking(bot)
         except Exception:  # noqa: BLE001
             _LOGGER.debug("Godzinna obsługa bota nie powiodła się", exc_info=True)
 
