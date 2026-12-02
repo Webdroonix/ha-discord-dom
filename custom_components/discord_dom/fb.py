@@ -182,7 +182,7 @@ async def codziennie(bot) -> bool:
                "na końcu 3-4 hashtagi. Autor: Webdroonix – twórca darmowych dodatków do Home Assistanta i strony Niezbędnik HA. "
                "Możesz delikatnie nawiązać do inteligentnego domu (lampki, automatyzacje), ale bez nachalnej reklamy. Tylko sam tekst posta.")
         try:
-            tekst = await bot.zapytaj(pyt, "fb:swieta")
+            tekst = await _ai(bot, pyt, "fb:swieta")
         except Exception:  # noqa: BLE001
             tekst = ""
         if not tekst or tekst.startswith(("😕", "🤔")):
@@ -237,6 +237,17 @@ def _pora(m: int) -> str:
     return next(v for k, v in PORY.items() if m in k)
 
 
+async def _ai(bot, pyt: str, sesja: str) -> str:
+    """Tekst posta: najpierw Claude przez OmniRoute (bez narzędzi HA), awaryjnie agent bota."""
+    from . import ai
+
+    try:
+        return await ai.czat(bot.hass, [], pyt, "Jesteś copywriterem social media. Piszesz po polsku, naturalnie, bez zmyślania faktów.", 1200)
+    except ai.BladAI as err:
+        _LOGGER.info("FB: Claude (OmniRoute) nie odpowiedział (%s) – próbuję agenta bota", err)
+        return await bot.zapytaj(pyt, sesja)
+
+
 async def napisz_szkic(bot, profil: str, temat: str | None = None, swieto: tuple | None = None) -> str:
     pr = ust(bot, profil)
     teraz = dt_util.now()
@@ -260,7 +271,7 @@ async def napisz_szkic(bot, profil: str, temat: str | None = None, swieto: tuple
                "Ton luźny i przyjazny, pisz w pierwszej osobie (jako twórca). Nie wymyślaj funkcji, których projekty nie mają. "
                "Zwróć tylko sam tekst posta, bez cudzysłowów i bez komentarzy.")
         for _ in range(3):
-            tekst = await bot.zapytaj(pyt, f"fb:webdroonix:{nr}")
+            tekst = await _ai(bot, pyt, f"fb:webdroonix:{nr}")
             if tekst and not tekst.startswith(("😕", "🤔")):
                 return tekst
             await asyncio.sleep(20)
@@ -274,7 +285,7 @@ async def napisz_szkic(bot, profil: str, temat: str | None = None, swieto: tuple
            f"Max 600 znaków, naturalny lokalny ton (sąsiedzi z okolicy), kilka emoji, na końcu numer telefonu i hashtagi: {pr.get('hashtagi', '')}. "
            "Nie wymyślaj cen ani promocji. Tylko sam tekst posta, bez nagłówków i cudzysłowów.")
     for _ in range(3):  # Claude bywa chwilowo niedostępny (np. zaraz po restarcie) – ponów
-        tekst = await bot.zapytaj(pyt, f"fb:{profil}:{nr}")
+        tekst = await _ai(bot, pyt, f"fb:{profil}:{nr}")
         if tekst and not tekst.startswith(("😕", "🤔")):
             return tekst
         await asyncio.sleep(20)
@@ -333,19 +344,19 @@ async def co_godzine(bot) -> None:
             continue
         h = pr.get("harmonogram") or {}
         sw = S.swieto_dzis(teraz.date()) if pr["auto"].get("swieta") and profil != "webdroonix" else None  # Webdroonix: święta w codziennie()
-        planowy = pr["auto"].get("sezon") and teraz.weekday() in (h.get("dni") or []) and teraz.hour == int(h.get("godz", 9))
-        swiateczny = sw and teraz.hour == int(h.get("godz", 9))
+        planowy = pr["auto"].get("sezon") and teraz.weekday() in (h.get("dni") or []) and int(h.get("godz", 9)) <= teraz.hour <= 22
+        swiateczny = sw and int(h.get("godz", 9)) <= teraz.hour <= 22
         if not (planowy or swiateczny) or pr.get("szkic_ost") == dzis:
             continue
-        pr["szkic_ost"] = dzis
         try:
             tekst = await napisz_szkic(bot, profil, swieto=sw if swiateczny else None)
             if pr.get("akceptacja", profil != "webdroonix"):
                 await wyslij_do_akceptacji(bot, profil, tekst)
             else:
                 await wyslij(bot, tekst, pr.get("link"), None, "sezon", profil)
+            pr["szkic_ost"] = dzis  # dopiero po sukcesie – po błędzie ponowna próba za godzinę
         except Exception as err:  # noqa: BLE001
-            _LOGGER.warning("Post sezonowy %s: %s", profil, err)
+            _LOGGER.warning("Post sezonowy %s: %s (spróbuję za godzinę)", profil, err)
     await bot.zapisz()
 
 
