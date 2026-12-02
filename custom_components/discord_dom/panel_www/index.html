@@ -877,8 +877,9 @@ function swieta(T) {
     <label>Powitanie po weryfikacji ({osoba} = oznaczenie nowej osoby, {serwer} = nazwa serwera)</label>
     <textarea name="pw" maxlength="500" style="min-height:60px" placeholder="👋 Witamy {osoba} – właśnie dołączył(a) do nas! 🎄">${esc(S.serwer?.powitanie || "")}</textarea>
     <label>Kanał powitań (gdzie bot wita nowe osoby)</label><select name="pk"><option value="">— nie witaj publicznie —</option>${kanaly("tekst")}</select>
-    <div class="rz" style="margin-top:8px"><span class="mut">Przy włączonej weryfikacji bot wita osobę dopiero po zaakceptowaniu regulaminu.</span><button class="g">💾 Zapisz</button></div></form></div>`);
+    <div class="rz" style="margin-top:8px"><span class="mut">Przy włączonej weryfikacji bot wita osobę dopiero po zaakceptowaniu regulaminu. Powitanie to karta-obrazek z awatarem (w grudniu świąteczna 🎅).</span><button type="button" id="pwTest">👀 Podgląd (wyśle Ciebie)</button><button class="g">💾 Zapisz</button></div></form></div>`);
   $("#fB").pk.value = S.serwer?.powitanie_kanal || "";
+  $("#pwTest").onclick = e => zrob(e.target, () => api("powitanie_test"), "Powitanie wysłane na kanał powitań 👋");
   $("#fB").onsubmit = e => { e.preventDefault(); const f = e.target; zrob(e.submitter, () => api("bot_ust", {status: f.st.value, powitanie: f.pw.value, powitanie_kanal: f.pk.value}), "Ustawienia bota zapisane ⚙️").then(wczytajSerwer); };
   T.insertAdjacentHTML("beforeend", `<div class="k"><h2>🖼️ Ikona serwera i koniec świąt</h2>
     <p>Ikona: <b>${S.serwer?.ikona_swieta ? "🎄 świąteczne logo" : "zwykła"}</b></p>

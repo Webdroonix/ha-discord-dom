@@ -1,6 +1,8 @@
 """Świąteczny serwer Discord: budowa kanałów i ról, losowanie rang na 7 dni, powitania."""
 from __future__ import annotations
 
+import io
+
 from datetime import date, datetime, timedelta
 import logging
 
@@ -224,8 +226,28 @@ async def powitaj(bot, m: nextcord.Member) -> None:
     ch = m.guild.get_channel(int(dane.get("powitanie_kanal") or 0))
     if not isinstance(ch, nextcord.TextChannel) or not ch.permissions_for(m.guild.me).send_messages:
         return
-    tekst = dane.get("powitanie") or "👋 Witamy {osoba} na {serwer}! Rozgość się 🎄"
-    await ch.send(tekst.replace("{osoba}", m.mention).replace("{serwer}", m.guild.name)[:1900],
+    from . import karta as KR
+
+    tekst = (dane.get("powitanie") or "👋 Witamy {osoba} na {serwer}! Rozgość się 🎄").replace("{osoba}", m.mention).replace("{serwer}", m.guild.name)[:1800]
+    numer = sum(1 for x in m.guild.members if not x.bot) or m.guild.member_count or 0
+    sw = KR.swieta()
+    e = nextcord.Embed(description=tekst + "\n\n" + ("🎄 Zajrzyj do kalendarza adwentowego i baw się z nami!\n" if sw else "")
+                       + "💬 Masz pytanie? Napisz do mnie na PV albo użyj **/pomoc**.", color=0xD4AF37 if sw else 0x5865F2)
+    e.set_footer(text=f"{m.guild.name} · jesteś z nami jako #{numer}", icon_url=m.guild.icon.url if m.guild.icon else None)
+    v = nextcord.ui.View()
+    v.add_item(nextcord.ui.Button(label="Strona Webdroonix", url="https://webdroonix.github.io/ha-niezbednik/", emoji="🌐"))
+    plik = None
+    try:
+        av = await m.display_avatar.with_size(256).with_format("png").read()
+    except (nextcord.HTTPException, ValueError):
+        av = None
+    try:
+        png = await bot.hass.async_add_executor_job(KR.rysuj, av, m.display_name, m.guild.name, numer, sw)
+        plik = nextcord.File(io.BytesIO(png), filename="powitanie.png")
+        e.set_image(url="attachment://powitanie.png")
+    except Exception:  # noqa: BLE001
+        _LOGGER.exception("Karta powitalna")
+    await ch.send(content=m.mention, embed=e, view=v, **({"file": plik} if plik else {}),
                   allowed_mentions=nextcord.AllowedMentions(users=True, everyone=False, roles=False))
 
 

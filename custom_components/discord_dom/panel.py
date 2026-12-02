@@ -863,6 +863,15 @@ class Panel:
                 log = await (pb.wlacz(b, g) if d.get("wlacz") else pb.wylacz(b, g))
                 self.loguj(login, ("🎄 przebranie serwera" if d.get("wlacz") else "↩️ zdjęte przebranie") + f" ({g.name})")
                 return {"zmiany": len(log)}
+            if akcja == "powitanie_test":
+                dn = b.serwer(g.id)
+                if not g.get_channel(int(dn.get("powitanie_kanal") or 0)):
+                    raise Blad("Najpierw wybierz i zapisz kanał powitań")
+                m = g.get_member(int(konto.get("discord_id") or 0)) or next((g.get_member(w) for w in getattr(b, "wlasciciele", set()) if g.get_member(w)), None) or g.owner
+                if not m:
+                    raise Blad("Nie znalazłem Cię na serwerze – zaloguj się przez Discorda")
+                await mod("serwer").powitaj(b, m)
+                return True
             if akcja == "film":
                 ch = g.get_channel(int(d.get("kanal") or 0))
                 if not isinstance(ch, nextcord.VoiceChannel):
