@@ -627,7 +627,12 @@ class Panel:
                     import asyncio
 
                     for m in ludzie:
-                        await wd._wyslij(m, e)
+                        em = e
+                        if "{nick}" in (e.description or "") or "{nick}" in (e.title or ""):
+                            em = e.copy()
+                            em.description = (e.description or "").replace("{nick}", m.display_name)
+                            em.title = (e.title or "").replace("{nick}", m.display_name) or None
+                        await wd._wyslij(m, em)
                         await asyncio.sleep(1.2)
 
                 self.hass.async_create_background_task(rozeslij(), f"{DOMAIN}_dm_wszyscy")

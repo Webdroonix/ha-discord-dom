@@ -802,7 +802,7 @@ function wiadomosci(T) {
     <div class="k"><h2>📨 Prywatna wiadomość do wszystkich</h2><form id="fW">
       <label>Do kogo</label><select name="r">${rangiOpt(false, "👥 Wszyscy na serwerze")}</select>
       <label>Tytuł</label><input name="tytul"><label>Treść</label><textarea name="tresc" required></textarea>
-      <div class="rz"><span class="mut">Bot wysyła po kolei, ok. 1 wiadomość na sekundę.</span><button class="b">Wyślij wszystkim</button></div></form></div>
+      <div class="rz"><span class="mut">Bot wysyła po kolei, ok. 1 wiadomość na sekundę. <b>{nick}</b> = imię odbiorcy.</span><button class="b">Wyślij wszystkim</button></div></form></div>
     <div class="k"><h2>🧹 Wyczyść czat</h2><form id="fC2" class="rz">
       <div><label>Kanał</label><select name="kanal">${kanaly("tekst")}</select></div>
       <div><label>Ile ostatnich wiadomości</label><input name="ile" type="number" min="1" max="200" value="20"></div>
