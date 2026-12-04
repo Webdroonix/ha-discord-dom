@@ -60,9 +60,16 @@ def _pobierz_mp3(link: str) -> str | None:
 
     fraza = _fraza_zastepcza(f"https://www.youtube.com/watch?v={vid}")
     if fraza:
+        fraza = re.sub(r"\s*[\(\[][^\)\]]*(official|video|lyric|audio|hd|4k|teledysk)[^\)\]]*[\)\]]", "", fraza, flags=re.I).strip()
         try:
+            with yt_dlp.YoutubeDL({"quiet": True, "no_warnings": True, "extract_flat": True}) as y:
+                wyniki = [e for e in (y.extract_info(f"scsearch8:{fraza}", download=False).get("entries") or []) if e and e.get("url")]
+            # pełna wersja, nie 30-sekundowy podgląd ani skrót
+            dobre = [e for e in wyniki if (e.get("duration") or 0) >= 150] or wyniki
+            if not dobre:
+                raise ValueError("brak wyników")
             with yt_dlp.YoutubeDL(baza) as y:
-                y.download([f"scsearch1:{fraza}"])
+                y.download([dobre[0]["url"]])
             if os.path.exists(cel):
                 _LOGGER.warning("21:37 – YouTube zablokował %s, MP3 z SoundCloud („%s”)", vid, fraza)
                 return cel

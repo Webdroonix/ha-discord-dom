@@ -871,7 +871,7 @@ class Panel:
                     raise Blad("Wybierz kanał tekstowy")
                 u37.update({"wl": bool(d.get("wl")), "glos": bool(d.get("glos")), "slowo": bool(d.get("slowo", True)), "link": link or g37.LINK, "kanal": int(kk) if kk else None})
                 await b.zapisz()
-                self.hass.async_create_background_task(g37.pobierz_mp3(self.hass, u37["link"]), "discord_dom_2137_mp3")
+                self.hass.async_create_background_task(g37.pobierz_wszystkie(b), "discord_dom_2137_mp3")
                 self.loguj(login, f"🕯️ 21:37 {'włączona' if u37['wl'] else 'wyłączona'} ({g.name})")
                 return True
             if akcja == "logi_ust":
