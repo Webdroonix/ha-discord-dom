@@ -317,12 +317,21 @@ class DomBot:
             e = SW.okienko(d)
             tekst = re.sub(r"\*\*|__|`", "", f"{e.title}\n\n{e.description or ''}")
             await FB.auto(self, "adwent", tekst + "\n\n🎄 Cały kalendarz adwentowy Home Assistanta:", STRONA)
-        if S.sezon(d):
-            try:
-                await ZB.quiz_dnia(self)
-            except Exception:  # noqa: BLE001
-                _LOGGER.exception("Quiz dnia nie powiódł się")
         await self.aktualizuj_status()
+
+    async def quiz_wpis(self) -> None:
+        """Quiz dnia w sezonie świątecznym – osobno od okienka (okienko o północy, quiz o 10:00)."""
+        if not self.client.is_ready():
+            return
+        d = self._dzis()
+        if not S.sezon(d) or self.dane.get("quiz_dzien") == d.isoformat():
+            return
+        self.dane["quiz_dzien"] = d.isoformat()
+        await self.zapisz()
+        try:
+            await ZB.quiz_dnia(self)
+        except Exception:  # noqa: BLE001
+            _LOGGER.exception("Quiz dnia nie powiódł się")
 
     async def wyslij_embed(self, e: nextcord.Embed, kid: int | None = None) -> None:
         kid = kid or self.kanal

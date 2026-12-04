@@ -18,6 +18,7 @@ from .bot import DomBot
 from .const import CONF_AGENT, CONF_GODZINA, CONF_KANAL, CONF_SWIETA, CONF_TOKEN, CONF_UZYTKOWNICY, DOMAIN, DOMYSLNA_GODZINA
 
 _LOGGER = logging.getLogger(__name__)
+QUIZ_GODZINA = (10, 0)
 PLATFORMS = [Platform.BINARY_SENSOR]
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
@@ -123,6 +124,27 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 await codziennie(teraz)
 
         entry.async_on_unload(async_call_later(hass, 120, nadrob_codzienny))
+
+        # quiz dnia osobno – o 10:00 (okienko adwentowe zostaje na godzinie wpisu dnia)
+        qh, qm = QUIZ_GODZINA
+        dzis = dt_util.now().date().isoformat()
+        if "quiz_dzien" not in bot.dane and bot.dane.get("codzienny_dzien") == dzis:
+            bot.dane["quiz_dzien"] = dzis  # stary kod wysłał dziś quiz razem z okienkiem – bez dubla
+
+        async def quiz(_now) -> None:
+            try:
+                await bot.quiz_wpis()
+            except Exception:  # noqa: BLE001
+                _LOGGER.exception("Nie udało się wysłać quizu dnia")
+
+        entry.async_on_unload(async_track_time_change(hass, quiz, hour=qh, minute=qm, second=0))
+
+        async def nadrob_quiz(_now) -> None:
+            teraz = dt_util.now()
+            if (teraz.hour, teraz.minute) >= (qh, qm):
+                await quiz(teraz)
+
+        entry.async_on_unload(async_call_later(hass, 140, nadrob_quiz))
 
     async def status(_now) -> None:
         """Godzinna obsługa – każdy krok osobno, żeby błąd jednego nie blokował reszty (np. postów FB)."""
