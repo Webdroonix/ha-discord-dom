@@ -10,7 +10,7 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
-from homeassistant.helpers.event import async_track_time_change
+from homeassistant.helpers.event import async_call_later, async_track_time_change
 
 from . import licznik as LC
 from .bot import DomBot
@@ -116,26 +116,35 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         entry.async_on_unload(async_track_time_change(hass, codziennie, hour=h, minute=m, second=0))
 
     async def status(_now) -> None:
-        try:
-            await bot.aktualizuj_status()
-            await bot.wygas()
-            await bot.ustaw_awatar()
-            await LC.aktualizuj_kanaly(bot)
-            from .straznik import sprawdz_sezon
+        """Godzinna obsługa – każdy krok osobno, żeby błąd jednego nie blokował reszty (np. postów FB)."""
+        from . import donaty as DN
+        from .fb import co_godzine
+        from .straznik import sprawdz_sezon
 
-            await sprawdz_sezon(bot)
-            from .fb import co_godzine
-
-            await co_godzine(bot)
-            from . import donaty as DN
-
+        async def ranking() -> None:
             await DN.wygas_rangi(bot)
             if DN.ust(bot)["ranking"]["wl"]:
                 await DN.odswiez_ranking(bot)
-        except Exception:  # noqa: BLE001
-            _LOGGER.debug("Godzinna obsługa bota nie powiodła się", exc_info=True)
+
+        for nazwa, krok in (("posty FB", lambda: co_godzine(bot)), ("status", bot.aktualizuj_status), ("wygaszanie", bot.wygas),
+                            ("awatar", bot.ustaw_awatar), ("liczniki", lambda: LC.aktualizuj_kanaly(bot)),
+                            ("sezon", lambda: sprawdz_sezon(bot)), ("donaty", ranking)):
+            try:
+                await krok()
+            except Exception:  # noqa: BLE001
+                _LOGGER.warning("Godzinna obsługa bota – krok „%s” nie powiódł się", nazwa, exc_info=True)
 
     entry.async_on_unload(async_track_time_change(hass, status, minute=0, second=5))
+
+    async def nadrob(_now) -> None:  # restart w okolicy godziny postów – nie czekaj do następnej pełnej godziny
+        from .fb import co_godzine
+
+        try:
+            await co_godzine(bot)
+        except Exception:  # noqa: BLE001
+            _LOGGER.warning("Nadrabianie postów FB po starcie nie powiodło się", exc_info=True)
+
+    entry.async_on_unload(async_call_later(hass, 150, nadrob))
 
     async def streamy(_now) -> None:
         from .streamy import sprawdz

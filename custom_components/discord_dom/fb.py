@@ -303,12 +303,17 @@ async def wyslij_do_akceptacji(bot, profil: str, tekst: str) -> str:
     obraz = (pr.get("zdjecia") or [None])[(len(pr["historia"]) + len(bot.dane.get("fb_szkice", {}))) % max(1, len(pr.get("zdjecia") or [1]))]
     bot.dane.setdefault("fb_szkice", {})[sid] = {"profil": profil, "tekst": tekst, "obraz": obraz, "t": dt_util.now().isoformat(timespec="seconds"), "status": "czeka"}
     await bot.zapisz()
+    doszlo = 0
     for uid in getattr(bot, "wlasciciele", set()):
         try:
             u = bot.client.get_user(uid) or await bot.client.fetch_user(uid)
             await u.send(embed=_embed_szkic(pr, tekst, obraz), view=_przyciski(sid))
+            doszlo += 1
         except Exception as err:  # noqa: BLE001
             _LOGGER.warning("Szkic FB do akceptacji: %s", err)
+    if not doszlo:  # bot jeszcze niepołączony / PV zablokowane – nie oznaczaj jako wysłany, ponowna próba za godzinę
+        bot.dane["fb_szkice"].pop(sid, None)
+        raise RuntimeError("szkic nie dotarł do nikogo na PV (bot niepołączony?)")
     return sid
 
 
