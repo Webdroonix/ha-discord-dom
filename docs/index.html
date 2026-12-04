@@ -616,7 +616,7 @@ async function linki(T) {
 
 // ---------------------------------------------------------------- logi serwera
 const LOGI_R = {wejscie: "👋 Dołączenia", zaproszenie: "📨 Zaproszenia", wyjscie: "🚪 Wyjścia", ban: "🔨 Bany", unban: "🕊️ Odbanowania", usunieta: "🗑️ Usunięte", edytowana: "✏️ Edytowane",
-  rangi: "🏷️ Rangi", nick: "📝 Nicki", wyciszenie: "🔇 Wyciszenia", glos: "🔊 Głosowe", kanal: "📁 Kanały"};
+  rangi: "🏷️ Rangi", nick: "📝 Nicki", wyciszenie: "🔇 Wyciszenia", glos: "🔊 Głosowe", kanal: "📁 Kanały", ochrona: "🛡️ Ochrona"};
 async function logi(T) {
   T.innerHTML = `<div class="k"><p class="mut">Wczytuję…</p></div>`;
   let d; try { d = await api("logi"); } catch (e) { T.innerHTML = `<div class="k err">${esc(e.message)}</div>`; return; }
@@ -913,6 +913,21 @@ function swieta(T) {
     $("#srW").onclick = e => { const role = [...$("#srL").querySelectorAll(".srw")].map(w => ({emoji: w.querySelector(".se").value.trim(), id: w.querySelector(".sr").value, opis: w.querySelector(".so").value.trim()})).filter(r => r.id);
       zrob(e.target, () => api("self_role_wyslij", {kanal: $("#srK").value, tytul: $("#srT").value, opis: $("#srO").value, role}), "Wiadomość z rangami wysłana 🎭"); };
   }).catch(e => $("#kSug").innerHTML = `<p class="err">${esc(e.message)}</p>`);
+  T.insertAdjacentHTML("beforeend", `<div class="k" id="kOc"><h2>🛡️ Ochrona serwera</h2><p class="mut">Wczytuję…</p></div>`);
+  api("ochrona").then(oc => {
+    $("#kOc").innerHTML = `<h2>🛡️ Ochrona serwera ${oc.raid_teraz ? `<span class="err">🚨 TRYB RAID jeszcze ${Math.ceil(oc.raid_teraz / 60)} min</span>` : ""}</h2>
+      <p class="mut">Administracja jest zwolniona. Wszystko ląduje w logach (typ „🛡️ Ochrona”), przy raidzie dostajesz PV.</p>
+      <form id="fOc"><label class="mut"><input type="checkbox" name="spam" style="width:auto" ${oc.spam ? "checked" : ""}> 🚫 Antyspam – flood (6 wiad. w 6 s), ta sama wiadomość 3× w 30 s, masowe oznaczanie → usunięcie + 10 min wyciszenia</label>
+      <div class="rz"><label class="mut" style="flex:none"><input type="checkbox" name="raid" style="width:auto" ${oc.raid ? "checked" : ""}> 🚨 Antyraid – gdy w minutę dołączy</label>
+        <input name="raid_ile" type="number" min="3" max="50" value="${oc.raid_ile}" style="flex:0 0 80px"><span class="mut" style="flex:none">osób → przez 15 min nowe osoby dostają 1 h wyciszenia</span></div>
+      <div class="rz"><div><label>📅 Świeże konta Discord młodsze niż (dni, 0 = wyłączone)</label><input name="mlode_dni" type="number" min="0" max="365" value="${oc.mlode_dni}"></div>
+        <div><label>Co z nimi zrobić</label><select name="mlode_kara"><option value="log">📝 tylko wpis w logach</option><option value="timeout">🔇 wyciszenie na 1 h</option><option value="kick">👢 wyrzuć (z PV z wyjaśnieniem)</option></select></div></div>
+      <div class="rz" style="margin-top:8px">${oc.raid_teraz ? '<button type="button" class="r" id="ocStop">✋ Wyłącz tryb raid</button>' : ""}<button class="g">💾 Zapisz</button></div></form>`;
+    const f = $("#fOc"); f.mlode_kara.value = oc.mlode_kara;
+    const zapisz = (btn, extra = {}) => zrob(btn, () => api("ochrona_ust", {spam: f.spam.checked, raid: f.raid.checked, raid_ile: f.raid_ile.value, mlode_dni: f.mlode_dni.value, mlode_kara: f.mlode_kara.value, ...extra}), "Ochrona zapisana 🛡️");
+    f.onsubmit = e => { e.preventDefault(); zapisz(e.submitter); };
+    if ($("#ocStop")) $("#ocStop").onclick = e => zapisz(e.target, {raid_stop: 1}).then(() => e.target.remove());
+  }).catch(e => $("#kOc").innerHTML = `<p class="err">${esc(e.message)}</p>`);
   T.insertAdjacentHTML("beforeend", `<div class="k" id="kTk"><h2>🎫 Zgłoszenia (tickety)</h2><p class="mut">Wczytuję…</p></div><div class="k" id="kGw"><h2>🎉 Konkursy</h2><p class="mut">Wczytuję…</p></div>`);
   const tkLaduj = () => api("tickety").then(tk => {
     $("#kTk").innerHTML = `<h2>🎫 Zgłoszenia (tickety)</h2>
@@ -940,6 +955,9 @@ function swieta(T) {
         <div style="flex:0 0 130px"><label>Czas</label><input name="c" required placeholder="1d, 2h, 30m" value="1d"></div>
         <div style="flex:0 0 110px"><label>Zwycięzców</label><input name="i" type="number" min="1" max="20" value="1"></div>
         <div><label>Kanał</label><select name="k">${kanaly("tekst")}</select></div></div>
+      <div class="rz"><div><label>Tylko dla rangi (opcjonalnie)</label><select name="r">${rangiOpt(false, "— każdy —")}</select></div>
+        <div style="flex:0 0 160px"><label>Min. dni na serwerze</label><input name="d" type="number" min="0" max="365" value="0"></div>
+        <label class="mut" style="flex:none;align-self:end"><input type="checkbox" name="b" style="width:auto"> 💎 boosterzy mają 2 losy</label></div>
       <label>Opis / zasady (opcjonalnie)</label><textarea name="o" maxlength="1500" style="min-height:50px" placeholder="np. Trzeba być na serwerze w chwili losowania 🍀"></textarea>
       <div class="rz" style="margin-top:8px"><button class="g">🎉 Start konkursu</button></div></form>
       ${gw.length ? `<table class="resp" style="margin-top:10px">${gw.map(x => `<tr><td><b>${esc(x.nagroda)}</b></td><td>👥 ${x.ludzie} · 🏆 ${x.ile}</td>
@@ -947,7 +965,7 @@ function swieta(T) {
         <td>${x.zakonczony ? `<button data-gwp="${esc(x.id)}">🔁 Losuj ponownie</button>` : `<button class="r" data-gwk="${esc(x.id)}">⏹️ Zakończ teraz</button>`}</td></tr>`).join("")}</table>` : ""}`;
     const f = $("#fGw");
     f.k.value = [...f.k.options].find(o => /konkurs|giveaway|og[lł]osz/i.test(o.text))?.value || f.k.value;
-    f.onsubmit = e => { e.preventDefault(); zrob(e.submitter, () => api("konkurs", {nagroda: f.n.value, czas: f.c.value, ile: f.i.value, kanal: f.k.value, opis: f.o.value}), "Konkurs wystartował 🎉").then(gwLaduj); };
+    f.onsubmit = e => { e.preventDefault(); zrob(e.submitter, () => api("konkurs", {nagroda: f.n.value, czas: f.c.value, ile: f.i.value, kanal: f.k.value, opis: f.o.value, rola: f.r.value, dni: f.d.value, bonus: f.b.checked}), "Konkurs wystartował 🎉").then(gwLaduj); };
     $("#kGw").querySelectorAll("[data-gwk],[data-gwp]").forEach(bt => bt.onclick = e => {
       const pon = !!bt.dataset.gwp; if (!confirm(pon ? "Wylosować nowych zwycięzców (bez poprzednich)?" : "Zakończyć konkurs teraz i wylosować zwycięzców?")) return;
       zrob(e.target, () => api(pon ? "konkurs_ponownie" : "konkurs_koniec", {id: bt.dataset.gwp || bt.dataset.gwk}), "Wylosowane 🏆").then(gwLaduj); });
@@ -1199,8 +1217,24 @@ async function konta(T) {
   $("#fA").onsubmit = e => { e.preventDefault(); const f = e.target;
     zrob(e.submitter, () => api("konto_dodaj", {login: f.login.value, nazwa: f.nazwa.value, haslo: f.haslo.value, rola: f.rola.value, discord_id: f.discord_id.value}), "Dostęp dodany 🔑").then(() => konta(T)); };
 }
+async function logowania(T, tylkoJa) {
+  T.insertAdjacentHTML(tylkoJa ? "beforeend" : "afterbegin", `<div class="k" id="kLog"><h2>🔐 Logowania i sesje</h2><p class="mut">Wczytuję…</p></div>`);
+  const w = await api("logowania").catch(e => ($("#kLog").innerHTML = `<p class="err">${esc(e.message)}</p>`, null));
+  if (!w) return;
+  const czas = t => esc((t || "").replace("T", " ").slice(0, 16));
+  $("#kLog").innerHTML = `<h2>💻 Zalogowane urządzenia (${w.sesje.length})</h2>
+    <p class="mut">${tylkoJa ? "Twoje aktywne sesje." : "Wszystkie aktywne sesje panelu."} Nieznane urządzenie? Wyloguj je i zmień hasło. Przy logowaniu z nowego urządzenia/miejsca albo 3 nieudanych próbach dostajesz PV od bota.</p>
+    <div class="lista">${w.sesje.map(x => `<div class="os"><div class="n"><b>${esc(x.urz)}${tylkoJa ? "" : " · " + esc(x.login)}</b>
+      <small>📍 ${esc(x.miejsce || "?")} · 🌐 ${esc(x.ip || "?")} · od ${czas(x.od)}</small></div>
+      <div class="a">${x.ty ? '<span class="mut">to urządzenie</span>' : `<button class="r" data-ses="${esc(x.id)}">🚪 Wyloguj</button>`}</div></div>`).join("") || '<p class="mut">Brak.</p>'}</div>
+    <h2 style="margin-top:1.2em">🔐 Historia logowań</h2>
+    <table class="resp">${w.log.map(x => `<tr><td class="mut">${czas(x.t)}</td><td>${x.ok ? "✅" : "❌"} <b>${esc(x.login)}</b> <span class="mut">${esc(x.jak)}</span>${x.nowe ? ' <span class="err">🆕 nowe</span>' : ""}</td>
+      <td>${esc(x.urz)}</td><td>📍 ${esc(x.miejsce)}</td><td class="mut">${esc(x.ip)}</td></tr>`).join("") || '<tr><td class="mut">Historia zacznie się od następnego logowania.</td></tr>'}</table>`;
+  $("#kLog").querySelectorAll("[data-ses]").forEach(bt => bt.onclick = e => confirm("Wylogować to urządzenie?") && zrob(e.target, () => api("sesja_usun", {id: bt.dataset.ses}), "Wylogowane 🚪").then(() => bt.closest(".os").remove()));
+}
 async function dziennik(T) {
   T.innerHTML = `<div class="k"><h2>📒 Dziennik</h2><table id="td" class="resp"></table></div>`;
+  logowania(T, false);
   const l = await api("dziennik").catch(e => (toast(e.message, true), []));
   $("#td").innerHTML = l.map(w => `<tr><td class="mut">${esc(w.t.replace("T", " ").slice(0, 16))}</td><td>${esc(w.kto)}</td><td>${esc(w.co)}</td></tr>`).join("") || "<tr><td>Pusto</td></tr>";
 }
@@ -1213,6 +1247,7 @@ function ja(T) {
     <label>Stare hasło</label><input type="password" name="s" required autocomplete="current-password">
     <label>Nowe hasło (min. 8 znaków)</label><input type="password" name="n" minlength="8" required autocomplete="new-password">
     <div class="rz" style="margin-top:12px"><button class="g">Zmień</button></div></form></div>`;
+  logowania(T, true);
   $("#mTap").onclick = e => { const b = e.target.closest("[data-tap]"); if (!b) return; ustawTlo(b.dataset.tap); T.querySelectorAll("[data-tap]").forEach(x => x.classList.toggle("on", x === b)); };
   $("#mPal").onclick = e => { const b = e.target.closest("[data-pal]"); if (!b) return; ustawPalete(b.dataset.pal); T.querySelectorAll("[data-pal]").forEach(x => x.classList.toggle("on", x === b)); };
   const motyw = m => { document.body.classList.toggle("jasny", m === "jasny"); localStorage.setItem("dd_motyw", m); };

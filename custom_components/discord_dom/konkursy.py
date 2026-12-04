@@ -52,12 +52,27 @@ def _embed(k: dict) -> nextcord.Embed:
         e = nextcord.Embed(title=f"🎉 {k['nagroda']}", color=KOLOR,
                            description=(k.get("opis") + "\n\n" if k.get("opis") else "")
                            + f"Kliknij **🎉 Dołącz**, żeby wziąć udział!\n\n⏰ Koniec: <t:{ts}:R> (<t:{ts}:f>)\n"
-                           f"🏆 Zwycięzców: **{k['ile']}**\n👥 Uczestników: **{len(k['uczestnicy'])}**")
+                           f"🏆 Zwycięzców: **{k['ile']}**\n👥 Uczestników: **{len(k['uczestnicy'])}**" + _wymagania(k))
         e.set_footer(text="Kliknij jeszcze raz, żeby się wypisać")
     if k.get("od"):
         e.add_field(name="Organizuje", value=f"<@{k['od']}>")
     e.timestamp = koniec
     return e
+
+
+def _wymagania(k: dict) -> str:
+    w = []
+    if k.get("rola"):
+        w.append(f"🏷️ ranga <@&{k['rola']}>")
+    if k.get("dni"):
+        w.append(f"📅 min. **{k['dni']} dni** na serwerze")
+    if k.get("bonus"):
+        w.append("💎 boosterzy serwera mają **2 losy**")
+    return ("\n**Warunki:** " + " · ".join(w)) if w else ""
+
+
+def _waga(k: dict, m: nextcord.Member | None) -> int:
+    return 2 if k.get("bonus") and m and m.premium_since else 1
 
 
 def _view(k: dict, mid: int) -> nextcord.ui.View:
@@ -69,14 +84,18 @@ def _view(k: dict, mid: int) -> nextcord.ui.View:
     return v
 
 
-async def utworz(bot, g: nextcord.Guild, kanal_id: int, nagroda: str, dlugosc: timedelta, ile: int, opis: str = "", od: int | None = None) -> int:
+async def utworz(bot, g: nextcord.Guild, kanal_id: int, nagroda: str, dlugosc: timedelta, ile: int, opis: str = "", od: int | None = None,
+                 rola: int | None = None, dni: int = 0, bonus: bool = False) -> int:
     ch = g.get_channel(int(kanal_id))
     if not isinstance(ch, nextcord.TextChannel):
         raise ValueError("Wybierz kanał tekstowy")
     if not timedelta(minutes=1) <= dlugosc <= timedelta(days=30):
         raise ValueError("Czas konkursu: od 1 minuty do 30 dni")
     k = {"nagroda": nagroda[:200], "opis": opis[:1500], "ile": max(1, min(int(ile), 20)), "kanal": ch.id, "od": od,
-         "koniec": (dt_util.now() + dlugosc).isoformat(timespec="seconds"), "uczestnicy": [], "zakonczony": False}
+         "koniec": (dt_util.now() + dlugosc).isoformat(timespec="seconds"), "uczestnicy": [], "zakonczony": False,
+         "rola": int(rola) if rola else None, "dni": max(0, min(int(dni or 0), 365)), "bonus": bool(bonus)}
+    if k["rola"] and not g.get_role(k["rola"]):
+        raise ValueError("Nie ma takiej rangi")
     msg = await ch.send(embed=_embed(k), view=nextcord.ui.View())
     await msg.edit(view=_view(k, msg.id))
     lista = _lista(bot, g.id)
@@ -92,7 +111,12 @@ async def zakoncz(bot, g: nextcord.Guild, mid: str, ponownie: bool = False) -> l
     if not k:
         raise ValueError("Nie ma takiego konkursu")
     pula = [u for u in k["uczestnicy"] if g.get_member(int(u)) and (not ponownie or u not in k.get("wygrani", []))]
-    wygrani = random.sample(pula, min(k["ile"], len(pula)))
+    wagi = {u: _waga(k, g.get_member(int(u))) for u in pula}
+    wygrani = []
+    while pula and len(wygrani) < k["ile"]:
+        u = random.choices(pula, weights=[wagi[x] for x in pula])[0]
+        wygrani.append(u)
+        pula.remove(u)
     k.update(zakonczony=True, wygrani=wygrani)
     if not ponownie:
         k["koniec"] = min(k["koniec"], dt_util.now().isoformat(timespec="seconds"))
@@ -163,13 +187,18 @@ def rejestruj(c: nextcord.Client, bot) -> None:
             return await inter.followup.send("🔁 Wylosowano ponownie." if w else "Brak innych uczestników do wylosowania.", ephemeral=True)
         if k.get("zakonczony"):
             return await inter.response.send_message("Ten konkurs już się zakończył.", ephemeral=True)
-        uid = inter.user.id
+        uid, m = inter.user.id, inter.user
+        if uid not in k["uczestnicy"]:
+            if k.get("rola") and not any(r.id == k["rola"] for r in getattr(m, "roles", [])):
+                return await inter.response.send_message(f"🔒 Ten konkurs jest tylko dla rangi <@&{k['rola']}>.", ephemeral=True)
+            if k.get("dni") and getattr(m, "joined_at", None) and dt_util.utcnow() - m.joined_at < timedelta(days=k["dni"]):
+                return await inter.response.send_message(f"⏳ Trzeba być na serwerze co najmniej **{k['dni']} dni**, żeby dołączyć.", ephemeral=True)
         if uid in k["uczestnicy"]:
             k["uczestnicy"].remove(uid)
             info = "👋 Wypisano Cię z konkursu."
         else:
             k["uczestnicy"].append(uid)
-            info = f"🎉 Bierzesz udział w konkursie **{k['nagroda']}**. Powodzenia! 🍀"
+            info = f"🎉 Bierzesz udział w konkursie **{k['nagroda']}**. Powodzenia! 🍀" + (" (💎 masz 2 losy jako booster!)" if _waga(k, m) > 1 else "")
         await inter.response.edit_message(embed=_embed(k), view=_view(k, int(mid)))
         await inter.followup.send(info, ephemeral=True)
         bot.store.async_delay_save(lambda: bot.dane, 10)
@@ -182,6 +211,9 @@ def rejestruj(c: nextcord.Client, bot) -> None:
         zwyciezcy: int = nextcord.SlashOption(description="Ilu zwycięzców (domyślnie 1)", required=False, default=1, min_value=1, max_value=20),
         opis: str = nextcord.SlashOption(description="Dodatkowy opis / zasady", required=False, default="", max_length=1500),
         kanal: nextcord.TextChannel = nextcord.SlashOption(description="Gdzie (puste = tutaj)", required=False, default=None),
+        ranga: nextcord.Role = nextcord.SlashOption(description="Tylko dla tej rangi", required=False, default=None),
+        dni: int = nextcord.SlashOption(description="Min. dni na serwerze", required=False, default=0, min_value=0, max_value=365),
+        bonus_boost: bool = nextcord.SlashOption(description="Boosterzy mają 2 losy", required=False, default=False),
     ):
         if not _admin(bot, inter.user):
             return await inter.response.send_message("🔒 Konkursy robi administracja.", ephemeral=True)
@@ -189,7 +221,8 @@ def rejestruj(c: nextcord.Client, bot) -> None:
         if not dl:
             return await inter.response.send_message("⏰ Nie rozumiem czasu – wpisz np. `30m`, `2h`, `1d`, `1d12h`.", ephemeral=True)
         try:
-            await utworz(bot, inter.guild, (kanal or inter.channel).id, nagroda, dl, zwyciezcy, opis, inter.user.id)
+            await utworz(bot, inter.guild, (kanal or inter.channel).id, nagroda, dl, zwyciezcy, opis, inter.user.id,
+                         ranga.id if ranga else None, dni, bonus_boost)
         except (ValueError, nextcord.HTTPException) as err:
             return await inter.response.send_message(f"⚠️ {err}", ephemeral=True)
         await inter.response.send_message("🎉 Konkurs ruszył!", ephemeral=True)

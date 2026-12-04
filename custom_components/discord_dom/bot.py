@@ -423,6 +423,9 @@ class DomBot:
 
         TK.rejestruj(c, bot)
         KK.rejestruj(c, bot)
+        from . import ochrona as OC
+
+        OC.rejestruj(c, bot)
 
         @c.event
         async def on_ready():

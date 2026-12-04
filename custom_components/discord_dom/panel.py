@@ -13,6 +13,7 @@ from __future__ import annotations
 from datetime import timedelta
 import hashlib
 import hmac
+import ipaddress
 import json
 import logging
 import re
@@ -21,7 +22,7 @@ import secrets
 import time
 from typing import Any
 
-from aiohttp import web
+from aiohttp import ClientTimeout, web
 import nextcord
 
 from homeassistant.components.http import HomeAssistantView, StaticPathConfig
@@ -39,6 +40,31 @@ ITERACJE = 240_000
 SESJA = timedelta(days=7)
 MAX_PROB, BLOKADA = 5, 15 * 60
 ROLE = ("wlasciciel", "moderator")
+SIECI = ((ipaddress.ip_network("100.64.0.0/10"), "🔒 VPN Tailscale"), (ipaddress.ip_network("172.30.32.0/23"), "🔁 dodatek HA (proxy)"))
+
+
+def urzadzenie(ua: str) -> str:
+    """User-Agent → „📱 Android · Chrome”."""
+    ua = ua or ""
+    sys_ = next((n for k, n in (("iPhone", "📱 iPhone"), ("iPad", "📱 iPad"), ("Android", "📱 Android"), ("Windows", "💻 Windows"),
+                                ("Mac OS X", "💻 Mac"), ("CrOS", "💻 Chromebook"), ("Linux", "🐧 Linux")) if k in ua), "❔ nieznane")
+    prz = next((n for k, n in (("Edg/", "Edge"), ("OPR/", "Opera"), ("SamsungBrowser", "Samsung"), ("Firefox/", "Firefox"), ("FxiOS", "Firefox"),
+                               ("CriOS", "Chrome"), ("Chrome/", "Chrome"), ("Safari/", "Safari"), ("Home Assistant", "aplikacja HA")) if k in ua), "")
+    return sys_ + (f" · {prz}" if prz else "")
+
+
+def prawdziwe_ip(request) -> str:
+    """IP klienta; nagłówki proxy brane tylko, gdy połączenie przyszło z sieci dodatków HA (np. Cloudflared)."""
+    ip = request.remote or "?"
+    try:
+        if ipaddress.ip_address(ip) in SIECI[1][0]:
+            fw = request.headers.get("CF-Connecting-IP") or (request.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
+            if fw:
+                ipaddress.ip_address(fw)
+                return fw
+    except ValueError:
+        pass
+    return ip
 REPO_STRONY = "Webdroonix/ha-niezbednik"
 PLIK_CFG, PLIK_PROJ = "site-config.json", "projects.json"
 DOMYSLNA_CFG = {"ogloszenie": {"wl": False, "tekst": "", "link": "", "kolor": "czerwony", "do": ""}, "swieto": "", "ukryte": []}
@@ -105,7 +131,7 @@ class Panel:
         del self.dane["dziennik"][200:]
 
     # ------------------------------------------------------------ logowanie
-    async def zaloguj(self, ip: str, login: str, haslo: str) -> dict:
+    async def zaloguj(self, ip: str, login: str, haslo: str, ua: str = "") -> dict:
         teraz = time.time()
         p = [t for t in self.proby.get(ip, []) if teraz - t < BLOKADA]
         self.proby[ip] = p
@@ -116,11 +142,12 @@ class Panel:
         if not konto or not ok:
             p.append(teraz)
             self.loguj(login[:40] or "?", f"❌ nieudane logowanie z {ip}")
-            await self.zapisz()
+            self.hass.async_create_task(self.straznik(login.strip().lower(), ip, ua, False, "hasło"))
             raise Blad("Zły login albo hasło", 401)
         self.proby.pop(ip, None)
-        token = self._sesja(login.strip().lower())
+        token = self._sesja(login.strip().lower(), ip, ua)
         self.loguj(login, f"✅ logowanie z {ip}")
+        self.hass.async_create_task(self.straznik(login.strip().lower(), ip, ua, True, "hasło", token))
         await self.zapisz()
         return {"token": token, "login": login.strip().lower(), "rola": konto["rola"], "nazwa": konto.get("nazwa") or login}
 
@@ -137,10 +164,90 @@ class Panel:
         except ai.BladAI as err:
             raise Blad(f"{err} – spróbuj za chwilę", 503) from err
 
-    def _sesja(self, login: str) -> str:
+    def _sesja(self, login: str, ip: str = "", ua: str = "") -> str:
         token = secrets.token_urlsafe(32)
-        self.dane["sesje"][hashlib.sha256(token.encode()).hexdigest()] = {"login": login, "do": time.time() + SESJA.total_seconds()}
+        self.dane["sesje"][hashlib.sha256(token.encode()).hexdigest()] = {"login": login, "do": time.time() + SESJA.total_seconds(),
+                                                                         "ip": ip, "urz": urzadzenie(ua), "od": dt_util.now().isoformat(timespec="seconds")}
         return token
+
+    # ------------------------------------------------------------ strażnik logowań
+    async def _miejsce(self, ip: str) -> str:
+        try:
+            a = ipaddress.ip_address(ip)
+        except ValueError:
+            return "❔"
+        for siec, nazwa in SIECI:
+            if a in siec:
+                return nazwa
+        if a.is_loopback:
+            return "🖥️ ten serwer"
+        if a.is_private:
+            return "🏠 sieć domowa"
+        geo = getattr(self, "geo", None)
+        if geo is None:
+            geo = self.geo = {}
+        if ip in geo:
+            return geo[ip]
+        from homeassistant.helpers.aiohttp_client import async_get_clientsession
+
+        txt = "🌍 publiczne IP"
+        try:
+            async with async_get_clientsession(self.hass).get(f"https://ipwho.is/{ip}", timeout=ClientTimeout(total=6)) as r:
+                j = await r.json(content_type=None)
+            if j.get("success"):
+                txt = f"{(j.get('flag') or {}).get('emoji', '🌍')} {j.get('city') or '?'}, {j.get('country') or ''}".strip(", ")
+                if (j.get("connection") or {}).get("isp"):
+                    txt += f" · {j['connection']['isp']}"
+        except Exception:  # noqa: BLE001
+            pass
+        if len(geo) > 500:
+            geo.clear()
+        geo[ip] = txt
+        return txt
+
+    async def straznik(self, login: str, ip: str, ua: str, ok: bool, jak: str, token: str | None = None) -> None:
+        """Zapis logowania + PV do właścicieli przy nowym urządzeniu/miejscu albo serii nieudanych prób."""
+        miejsce = await self._miejsce(ip)
+        urz = urzadzenie(ua)
+        lista = self.dane.setdefault("logowania", [])
+        login = (login or "?")[:40]
+        if token:
+            s = self.dane["sesje"].get(hashlib.sha256(token.encode()).hexdigest())
+            if s:
+                s["miejsce"] = miejsce
+        nowe = ok and not any(w.get("ok") and w["login"] == login and w.get("miejsce") == miejsce and w.get("urz") == urz for w in lista)
+        lista.insert(0, {"t": dt_util.now().isoformat(timespec="seconds"), "login": login, "ip": ip, "miejsce": miejsce, "urz": urz,
+                         "ok": ok, "jak": jak, "nowe": nowe})
+        del lista[300:]
+        await self.zapisz()
+        alert = None
+        if nowe:
+            alert = (f"🔐 **Nowe logowanie do panelu**\n👤 **{login}** ({jak})\n{urz}\n📍 {miejsce}\n🌐 `{ip}`\n"
+                     "Jeśli to nie Ty / nie ta osoba – w panelu: 📒 Dziennik → wyloguj sesję i zmień hasło.")
+        elif not ok:
+            granica = (dt_util.now() - timedelta(minutes=15)).isoformat(timespec="seconds")
+            ile = sum(1 for w in lista if not w["ok"] and w["t"] >= granica and (w["login"] == login or w["ip"] == ip))
+            if ile == 3 or ile == 10:
+                alert = f"⚠️ **{ile} nieudane próby logowania do panelu** w 15 min\n👤 login: **{login}**\n{urz}\n📍 {miejsce}\n🌐 `{ip}`"
+        if not alert:
+            return
+        try:
+            b = self.bot()
+        except Blad:
+            return
+        odbiorcy = set(getattr(b, "wlasciciele", set()))
+        for k in self.dane["konta"].values():
+            if k["rola"] == "wlasciciel" and k.get("discord_id"):
+                odbiorcy.add(int(k["discord_id"]))
+        konto = self.dane["konta"].get(login)
+        if nowe and konto and konto.get("discord_id"):
+            odbiorcy.add(int(konto["discord_id"]))
+        for uid in odbiorcy:
+            try:
+                u = b.client.get_user(uid) or await b.client.fetch_user(uid)
+                await u.send(alert)
+            except (nextcord.HTTPException, AttributeError):
+                pass
 
     def konto_discord(self, uid: int) -> str | None:
         for login, k in self.dane["konta"].items():
@@ -246,6 +353,21 @@ class Panel:
             return True
         if akcja == "dziennik":
             return self.dane["dziennik"][:200]
+        if akcja == "logowania":
+            teraz = time.time()
+            sesje = [{"id": h[:16], "login": s["login"], "ip": s.get("ip", ""), "urz": s.get("urz", "❔"), "miejsce": s.get("miejsce", ""),
+                      "od": s.get("od", ""), "ty": h == d.get("_th")}
+                     for h, s in self.dane["sesje"].items() if s["do"] > teraz and (wl or s["login"] == login)]
+            log = [w for w in self.dane.get("logowania", []) if wl or w["login"] == login][:150]
+            return {"sesje": sorted(sesje, key=lambda x: x["od"], reverse=True), "log": log}
+        if akcja == "sesja_usun":
+            sid = str(d.get("id") or "")
+            for h, s in list(self.dane["sesje"].items()):
+                if len(sid) == 16 and h.startswith(sid) and (wl or s["login"] == login) and h != d.get("_th"):
+                    del self.dane["sesje"][h]
+                    self.loguj(login, f"🚪 wylogowano sesję {s['login']} ({s.get('urz', '')}, {s.get('ip', '')})")
+                    return True
+            raise Blad("Nie ma takiej sesji (albo to Twoja bieżąca)")
         if akcja.startswith(("strona", "github")):
             if not wl:
                 raise Blad("Stroną zarządza tylko właściciel", 403)
@@ -900,6 +1022,19 @@ class Panel:
                     raise Blad(str(err)) from err
                 self.loguj(login, f"🎭 self-role ({g.name}): {len(role)} rang")
                 return True
+            if akcja in ("ochrona", "ochrona_ust"):
+                oc = mod("ochrona")
+                if akcja == "ochrona":
+                    return {**oc.ust(b, g.id), "raid_teraz": oc.tryb_raid(g.id)}
+                u = b.serwer(g.id).setdefault("ochrona", {})
+                u.update(spam=bool(d.get("spam")), raid=bool(d.get("raid")), raid_ile=max(3, min(int(d.get("raid_ile") or 8), 50)),
+                         mlode_dni=max(0, min(int(d.get("mlode_dni") or 0), 365)),
+                         mlode_kara=d.get("mlode_kara") if d.get("mlode_kara") in ("log", "timeout", "kick") else "log")
+                if d.get("raid_stop"):
+                    oc.RAID_DO.pop(g.id, None)
+                await b.zapisz()
+                self.loguj(login, f"🛡️ ustawienia ochrony ({g.name})")
+                return True
             if akcja in ("tickety", "tickety_ust", "ticket_zamknij"):
                 tk = mod("tickety")
                 u = tk.ust(b, g.id)
@@ -948,7 +1083,8 @@ class Panel:
                             raise Blad("Czas wpisz np. 30m, 2h, 1d, 1d12h")
                         if not str(d.get("nagroda") or "").strip():
                             raise Blad("Wpisz nagrodę")
-                        await kk.utworz(b, g, int(d.get("kanal") or 0), str(d["nagroda"]).strip(), dl, int(d.get("ile") or 1), str(d.get("opis") or ""))
+                        await kk.utworz(b, g, int(d.get("kanal") or 0), str(d["nagroda"]).strip(), dl, int(d.get("ile") or 1), str(d.get("opis") or ""),
+                                       None, int(d.get("rola") or 0) or None, int(d.get("dni") or 0), bool(d.get("bonus")))
                         self.loguj(login, f"🎉 konkurs „{d['nagroda']}” ({g.name})")
                         return True
                     w = await kk.zakoncz(b, g, str(d.get("id")), ponownie=akcja == "konkurs_ponownie")
@@ -1179,11 +1315,11 @@ class PanelView(HomeAssistantView):
                 raise ValueError
         except ValueError:
             return self._odp(request, {"blad": "Złe dane"}, 400)
-        ip = request.remote or "?"
+        ip = prawdziwe_ip(request)
         akcja = str(d.get("akcja", ""))
         try:
             if akcja == "zaloguj":
-                return self._odp(request, await self.panel.zaloguj(ip, str(d.get("login", ""))[:40], str(d.get("haslo", ""))[:200]))
+                return self._odp(request, await self.panel.zaloguj(ip, str(d.get("login", ""))[:40], str(d.get("haslo", ""))[:200], request.headers.get("User-Agent", "")[:300]))
             login, konto = self.panel.kto(d.get("token"))
             d["_th"] = hashlib.sha256(str(d.get("token")).encode()).hexdigest()
             wynik = await self.panel.wykonaj(login, konto, akcja, d)
@@ -1258,7 +1394,8 @@ class DiscordPowrotView(HomeAssistantView):
         def blad(t: str) -> web.HTTPFound:
             return web.HTTPFound(wroc + "#dd_blad=" + quote(t))
 
-        ip = request.remote or "?"
+        ip = prawdziwe_ip(request)
+        ua = request.headers.get("User-Agent", "")[:300]
         p = [t for t in self.panel.proby.get(ip, []) if time.time() - t < BLOKADA]
         if len(p) >= MAX_PROB:
             raise blad("Za dużo prób – spróbuj za 15 minut")
@@ -1284,10 +1421,12 @@ class DiscordPowrotView(HomeAssistantView):
             p.append(time.time())
             self.panel.proby[ip] = p
             self.panel.loguj(nazwa[:40], f"❌ Discord bez dostępu ({uid}) z {ip}")
+            self.panel.hass.async_create_task(self.panel.straznik(f"{nazwa[:30]} (Discord)", ip, ua, False, "Discord"))
             await self.panel.zapisz()
             raise blad(f"{nazwa}, nie masz dostępu do panelu. Poproś właściciela o dodanie Twojego konta Discord.")
-        token = self.panel._sesja(login)
+        token = self.panel._sesja(login, ip, ua)
         self.panel.loguj(login, f"✅ logowanie przez Discord ({nazwa}) z {ip}")
+        self.panel.hass.async_create_task(self.panel.straznik(login, ip, ua, True, "Discord", token))
         await self.panel.zapisz()
         raise web.HTTPFound(wroc + "#dd_token=" + token)
 
