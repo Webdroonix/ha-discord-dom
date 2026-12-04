@@ -345,9 +345,23 @@ async def co_godzine(bot) -> None:
     dzis = teraz.date().isoformat()
     for profil in ["webdroonix"] + list((bot.dane.get("fb_profile") or {}).keys()) + [p for p in PROFILE_DOMYSLNE if p not in (bot.dane.get("fb_profile") or {})]:
         pr = ust(bot, profil)
-        if not pr.get("webhook"):
-            continue
         h = pr.get("harmonogram") or {}
+        if not pr.get("webhook"):
+            # profil z harmonogramem bez webhooka – raz dziennie przypomnij na PV zamiast milczeć
+            if (profil != "webdroonix" and pr["auto"].get("sezon") and teraz.weekday() in (h.get("dni") or [])
+                    and int(h.get("godz", 9)) <= teraz.hour and pr.get("brak_webhooka") != dzis):
+                pr["brak_webhooka"] = dzis
+                for uid in getattr(bot, "wlasciciele", set()):
+                    try:
+                        u = bot.client.get_user(uid) or await bot.client.fetch_user(uid)
+                        await u.send(f"⚠️ Dziś miał być post dla **{pr.get('nazwa', profil)}**, ale profil nie ma adresu webhooka z Make.com.\n"
+                                     "Panel → 📘 Facebook → wybierz profil → wklej webhook ze scenariusza Make.")
+                    except Exception:  # noqa: BLE001
+                        pass
+            continue
+        if any(z.get("profil") == profil and str(z.get("t", "")).startswith(dzis) for z in (bot.dane.get("fb_szkice") or {}).values()):
+            pr["szkic_ost"] = dzis  # szkic na dziś już był (np. wysłany ręcznie) – nie dubluj
+            continue
         sw = S.swieto_dzis(teraz.date()) if pr["auto"].get("swieta") and profil != "webdroonix" else None  # Webdroonix: święta w codziennie()
         planowy = pr["auto"].get("sezon") and teraz.weekday() in (h.get("dni") or []) and int(h.get("godz", 9)) <= teraz.hour <= 22
         swiateczny = sw and int(h.get("godz", 9)) <= teraz.hour <= 22
