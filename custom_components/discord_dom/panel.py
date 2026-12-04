@@ -1022,6 +1022,17 @@ class Panel:
                     raise Blad(str(err)) from err
                 self.loguj(login, f"🎭 self-role ({g.name}): {len(role)} rang")
                 return True
+            if akcja in ("zasady", "zasady_ust"):
+                zs = mod("zasady")
+                if akcja == "zasady":
+                    return {**zs.ust(b, g.id), "punkty": [{"nr": n, "t": t} for n, t in zs.punkty(b, g.id).items()]}
+                u = b.serwer(g.id).setdefault("zasady", {})
+                for k in ("wl", "ai", "dane", "caps", "scam", "nick"):
+                    u[k] = bool(d.get(k))
+                u["kick_po"] = max(0, min(int(d.get("kick_po") or 0), 50))
+                await b.zapisz()
+                self.loguj(login, f"📜 pilnowanie regulaminu ({g.name})")
+                return True
             if akcja in ("ochrona", "ochrona_ust"):
                 oc = mod("ochrona")
                 if akcja == "ochrona":

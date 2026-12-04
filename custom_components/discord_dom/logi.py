@@ -19,7 +19,7 @@ RODZAJE = {
     "usunieta": ("🗑️", "usunięta wiadomość", 0xE67E22), "edytowana": ("✏️", "edytowana wiadomość", 0xF1C40F),
     "rangi": ("🏷️", "zmiana rang", 0x5865F2), "nick": ("📝", "zmiana nicku", 0x5865F2),
     "wyciszenie": ("🔇", "wyciszenie", 0xC0392B), "glos": ("🔊", "kanał głosowy", 0x3498DB),
-    "kanal": ("📁", "kanał", 0x95A5A6), "zaproszenie": ("📨", "zaproszenie", 0x9B59B6), "ochrona": ("🛡️", "ochrona", 0xE74C3C),
+    "kanal": ("📁", "kanał", 0x95A5A6), "zaproszenie": ("📨", "zaproszenie", 0x9B59B6), "ochrona": ("🛡️", "ochrona", 0xE74C3C), "regulamin": ("📜", "regulamin", 0xE67E22),
 }
 ZAPR: dict[int, dict[str, dict]] = {}  # gid -> kod -> {uses, od, od_id, kanal, max}
 

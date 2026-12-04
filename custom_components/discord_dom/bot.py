@@ -426,6 +426,9 @@ class DomBot:
         from . import ochrona as OC
 
         OC.rejestruj(c, bot)
+        from . import zasady as ZS
+
+        ZS.rejestruj(c, bot)
 
         @c.event
         async def on_ready():

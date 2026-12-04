@@ -616,7 +616,7 @@ async function linki(T) {
 
 // ---------------------------------------------------------------- logi serwera
 const LOGI_R = {wejscie: "👋 Dołączenia", zaproszenie: "📨 Zaproszenia", wyjscie: "🚪 Wyjścia", ban: "🔨 Bany", unban: "🕊️ Odbanowania", usunieta: "🗑️ Usunięte", edytowana: "✏️ Edytowane",
-  rangi: "🏷️ Rangi", nick: "📝 Nicki", wyciszenie: "🔇 Wyciszenia", glos: "🔊 Głosowe", kanal: "📁 Kanały", ochrona: "🛡️ Ochrona"};
+  rangi: "🏷️ Rangi", nick: "📝 Nicki", wyciszenie: "🔇 Wyciszenia", glos: "🔊 Głosowe", kanal: "📁 Kanały", ochrona: "🛡️ Ochrona", regulamin: "📜 Regulamin"};
 async function logi(T) {
   T.innerHTML = `<div class="k"><p class="mut">Wczytuję…</p></div>`;
   let d; try { d = await api("logi"); } catch (e) { T.innerHTML = `<div class="k err">${esc(e.message)}</div>`; return; }
@@ -913,6 +913,24 @@ function swieta(T) {
     $("#srW").onclick = e => { const role = [...$("#srL").querySelectorAll(".srw")].map(w => ({emoji: w.querySelector(".se").value.trim(), id: w.querySelector(".sr").value, opis: w.querySelector(".so").value.trim()})).filter(r => r.id);
       zrob(e.target, () => api("self_role_wyslij", {kanal: $("#srK").value, tytul: $("#srT").value, opis: $("#srO").value, role}), "Wiadomość z rangami wysłana 🎭"); };
   }).catch(e => $("#kSug").innerHTML = `<p class="err">${esc(e.message)}</p>`);
+  T.insertAdjacentHTML("beforeend", `<div class="k" id="kZs"><h2>📜 Bot pilnuje regulaminu</h2><p class="mut">Wczytuję…</p></div>`);
+  api("zasady").then(zs => {
+    const ch = (n, t) => `<label class="mut" style="display:block;margin:4px 0"><input type="checkbox" name="${n}" style="width:auto" ${zs[n] ? "checked" : ""}> ${t}</label>`;
+    $("#kZs").innerHTML = `<h2>📜 Bot pilnuje regulaminu</h2>
+      <p class="mut">Każda reakcja bota cytuje złamany punkt regulaminu (tekst brany na żywo z regulaminu serwera). Administracja jest zwolniona. Wszystko trafia do logów (typ „📜 Regulamin”).</p>
+      <form id="fZs">${ch("wl", "<b>Włączone</b>")}
+        ${ch("ai", "🤝 Szacunek – obraźliwe wiadomości ocenia Claude z kontekstem rozmowy (przekleństwo-wykrzyknik ≠ obrażanie). Bez tego: tylko twarde wyzwiska/groźby.")}
+        ${ch("nick", "🎭 Podszywanie – nick udający administrację, bota albo kogoś z administracji → bot zmienia nick i pisze PV")}
+        ${ch("dane", "🔒 Cudze dane – telefon, PESEL, adres, e-mail, numer konta → usunięcie wiadomości")}
+        ${ch("caps", "🔡 CAPSLOCK i ściana emotek → usunięcie (3× w 10 min = ostrzeżenie)")}
+        ${ch("scam", "🛑 Scam – „darmowe nitro”, fałszywe linki Discord/Steam, pliki .exe/.bat/.apk… → usunięcie + 24 h wyciszenia")}
+        <div class="rz"><div><label>Kary (pkt „Słuchaj administracji”): 1. ostrzeżenie · 2. 🔇 10 min · 3.–4. 🔇 1 h · 5+ 🔇 24 h · wyrzucenie od (ostrzeżeń w 30 dni, 0 = nigdy)</label>
+          <input name="kick_po" type="number" min="0" max="50" value="${zs.kick_po}" style="max-width:120px"></div></div>
+        <div class="rz" style="margin-top:8px"><button class="g">💾 Zapisz</button></div></form>
+      <details style="margin-top:8px"><summary class="mut" style="cursor:pointer">Punkty, których pilnuje (${zs.punkty.length})</summary><ol class="mut" style="padding-left:1.2em">${zs.punkty.map(p => `<li value="${p.nr}">${esc(p.t)}</li>`).join("")}</ol></details>`;
+    const f = $("#fZs");
+    f.onsubmit = e => { e.preventDefault(); zrob(e.submitter, () => api("zasady_ust", {wl: f.wl.checked, ai: f.ai.checked, nick: f.nick.checked, dane: f.dane.checked, caps: f.caps.checked, scam: f.scam.checked, kick_po: f.kick_po.value}), "Zapisane 📜"); };
+  }).catch(e => $("#kZs").innerHTML = `<p class="err">${esc(e.message)}</p>`);
   T.insertAdjacentHTML("beforeend", `<div class="k" id="kOc"><h2>🛡️ Ochrona serwera</h2><p class="mut">Wczytuję…</p></div>`);
   api("ochrona").then(oc => {
     $("#kOc").innerHTML = `<h2>🛡️ Ochrona serwera ${oc.raid_teraz ? `<span class="err">🚨 TRYB RAID jeszcze ${Math.ceil(oc.raid_teraz / 60)} min</span>` : ""}</h2>
