@@ -890,6 +890,17 @@ function swieta(T) {
   $("#fB").pk.value = S.serwer?.powitanie_kanal || "";
   $("#pwTest").onclick = e => zrob(e.target, () => api("powitanie_test"), "Powitanie wysłane na kanał powitań 👋");
   $("#fB").onsubmit = e => { e.preventDefault(); const f = e.target; zrob(e.submitter, () => api("bot_ust", {status: f.st.value, powitanie: f.pw.value, powitanie_kanal: f.pk.value}), "Ustawienia bota zapisane ⚙️").then(wczytajSerwer); };
+  { const u37 = S.serwer?.g2137 || {};
+  T.insertAdjacentHTML("afterbegin", `<div class="k"><h2>🕯️ Godzina 21:37</h2><form id="f37">
+    <p class="mut">Codziennie o 21:37 Grażyna wrzuca link na kanał, a jeśli ktoś jest na kanale głosowym – wchodzi i to puszcza (bieżąca muzyka wraca zaraz potem).</p>
+    <label><input type="checkbox" name="wl" ${u37.wl !== false ? "checked" : ""}> Włączone</label>
+    <label><input type="checkbox" name="glos" ${u37.glos !== false ? "checked" : ""}> Graj na kanale głosowym (gdy ktoś na nim jest)</label>
+    <label>Link (YouTube)</label><input name="link" value="${esc(u37.link || "")}" placeholder="https://www.youtube.com/watch?v=…">
+    <label>Kanał na link</label><select name="k"><option value="">— kanał powiadomień bota —</option>${kanaly("tekst")}</select>
+    <div class="rz" style="margin-top:8px"><button type="button" id="t37">▶️ Wybij teraz (test)</button><button class="g">💾 Zapisz</button></div></form></div>`);
+  $("#f37").k.value = u37.kanal || "";
+  $("#t37").onclick = e => zrob(e.target, () => api("g2137_test"), "21:37 wybita 🕯️");
+  $("#f37").onsubmit = e => { e.preventDefault(); const f = e.target; zrob(e.submitter, () => api("g2137_ust", {wl: f.wl.checked, glos: f.glos.checked, link: f.link.value, kanal: f.k.value}), "21:37 zapisana 🕯️").then(wczytajSerwer); }; }
   T.insertAdjacentHTML("beforeend", `<div class="k" id="kSug"><h2>💡 Sugestie i 🎭 rangi do wyboru</h2><p class="mut">Wczytuję…</p></div>`);
   api("sugestie").then(sg => {
     const wiersz = (r = {}) => `<div class="rz srw" style="margin-bottom:6px"><input class="se" value="${esc(r.emoji || "")}" placeholder="🎮" style="flex:0 0 70px">

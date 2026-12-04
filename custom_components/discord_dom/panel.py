@@ -584,6 +584,7 @@ class Panel:
                 "przebrany": bool(b.serwer(g.id).get("przebranie")),
                 "ikona_swieta": bool(b.serwer(g.id).get("ikona_swieta")),
                 "status_wlasny": b.dane.get("status_wlasny") or "", "powitanie": b.serwer(g.id).get("powitanie") or "", "powitanie_kanal": str(b.serwer(g.id).get("powitanie_kanal") or ""),
+                "g2137": (lambda u: {**u, "kanal": str(u.get("kanal") or "")})(self._modul("godzina2137").ust(b, g.id)),
             }
         if akcja == "czlonkowie":
             out = []
@@ -853,6 +854,23 @@ class Panel:
                 await b.zapisz()
                 await b.aktualizuj_status()
                 self.loguj(login, f"⚙️ ustawienia bota: status „{st or 'automatyczny'}” ({g.name})")
+                return True
+            if akcja in ("g2137_ust", "g2137_test"):
+                g37 = self._modul("godzina2137")
+                u37 = g37.ust(b, g.id)
+                if akcja == "g2137_test":
+                    w = await g37.wybij_serwer(b, g, wymus=True)
+                    self.loguj(login, f"🕯️ test 21:37 ({g.name})")
+                    return w
+                link = str(d.get("link") or "").strip()
+                if link and not link.startswith(("http://", "https://")):
+                    raise Blad("Link musi zaczynać się od http:// albo https://")
+                kk = str(d.get("kanal") or "")
+                if kk and not isinstance(g.get_channel(int(kk)), nextcord.TextChannel):
+                    raise Blad("Wybierz kanał tekstowy")
+                u37.update({"wl": bool(d.get("wl")), "glos": bool(d.get("glos")), "link": link or g37.LINK, "kanal": int(kk) if kk else None})
+                await b.zapisz()
+                self.loguj(login, f"🕯️ 21:37 {'włączona' if u37['wl'] else 'wyłączona'} ({g.name})")
                 return True
             if akcja == "logi_ust":
                 dn = b.serwer(g.id)
