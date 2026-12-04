@@ -35,17 +35,40 @@ def _pobierz_mp3(link: str) -> str | None:
     cel = os.path.join(KATALOG_MP3, f"{vid}.mp3")
     if os.path.exists(cel):
         return cel
-    import subprocess
-
-    from .muzyka import _yt_info  # te same opcje co muzyka (+ SoundCloud, gdy YouTube blokuje)
+    import yt_dlp
 
     os.makedirs(KATALOG_MP3, exist_ok=True)
-    info = _yt_info(f"https://www.youtube.com/watch?v={vid}", False)
-    nagl = "".join(f"{k}: {v}\r\n" for k, v in (info.get("http_headers") or {}).items())
-    tmp = cel + ".tmp.mp3"
-    subprocess.run(["ffmpeg", "-y", "-nostdin", "-loglevel", "error", *(["-headers", nagl] if nagl else []), "-i", info["url"],
-                    "-vn", "-codec:a", "libmp3lame", "-b:a", "192k", tmp], check=True, timeout=600, capture_output=True)
-    os.replace(tmp, cel)
+    baza = {"format": "bestaudio/best", "outtmpl": os.path.join(KATALOG_MP3, f"{vid}.%(ext)s"), "noplaylist": True,
+            "quiet": True, "no_warnings": True, "overwrites": True,
+            "postprocessors": [{"key": "FFmpegExtractAudio", "preferredcodec": "mp3", "preferredquality": "192"}]}
+    bledy = []
+    # różni klienci YouTube – część dostaje 403 na pobieranie, inni przechodzą
+    for klient in (None, ["tv"], ["web_safari"], ["mweb"], ["ios"], ["android_vr"]):
+        opcje = dict(baza)
+        if klient:
+            opcje["extractor_args"] = {"youtube": {"player_client": klient}}
+        try:
+            with yt_dlp.YoutubeDL(opcje) as y:
+                y.download([f"https://www.youtube.com/watch?v={vid}"])
+            if os.path.exists(cel):
+                _LOGGER.info("21:37 – MP3 %s pobrane (klient %s)", vid, klient or "domyślny")
+                return cel
+        except Exception as err:  # noqa: BLE001
+            bledy.append(f"{klient}: {str(err)[:120]}")
+    # YouTube nie dał – ten sam tytuł z SoundCloud
+    from .muzyka import _fraza_zastepcza
+
+    fraza = _fraza_zastepcza(f"https://www.youtube.com/watch?v={vid}")
+    if fraza:
+        try:
+            with yt_dlp.YoutubeDL(baza) as y:
+                y.download([f"scsearch1:{fraza}"])
+            if os.path.exists(cel):
+                _LOGGER.warning("21:37 – YouTube zablokował %s, MP3 z SoundCloud („%s”)", vid, fraza)
+                return cel
+        except Exception as err:  # noqa: BLE001
+            bledy.append(f"soundcloud: {str(err)[:120]}")
+    _LOGGER.warning("21:37 – MP3 %s nie pobrane: %s", vid, " | ".join(bledy))
     return cel if os.path.exists(cel) else None
 
 
