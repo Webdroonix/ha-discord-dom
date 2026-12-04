@@ -145,6 +145,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     entry.async_on_unload(async_track_time_change(hass, status, minute=0, second=5))
 
+    async def godzina2137(_now) -> None:
+        from .godzina2137 import wybij
+
+        try:
+            await wybij(bot)
+        except Exception:  # noqa: BLE001
+            _LOGGER.warning("Godzina 21:37 nie wybiła", exc_info=True)
+
+    entry.async_on_unload(async_track_time_change(hass, godzina2137, hour=21, minute=37, second=0))
+
     async def nadrob(_now) -> None:  # restart w okolicy godziny postów – nie czekaj do następnej pełnej godziny
         from .fb import co_godzine
 
