@@ -184,7 +184,7 @@ async def petla(bot) -> None:
 
     k = Kanal(async_get_clientsession(bot.hass), bot.token, z["kanal"])
     start, ostatni, n = time.time(), None, 0
-    limit = float(os.environ.get("ZAPAS_LIMIT_MIN", "320")) * 60
+    limit = max(float(os.environ.get("ZAPAS_LIMIT_MIN") or 320), 30) * 60
     link_wyslany = not os.environ.get("ZAPAS_URL")
     while True:
         try:
@@ -195,9 +195,11 @@ async def petla(bot) -> None:
                 dom_ts, oddaj = (await k.odczyt())["dom"]
                 koniec = (oddaj and dom_ts > start) or (time.time() - start > limit)
                 if koniec or n % 30 == 0:
-                    h = skrot(bot.dane)
+                    panel = await bot.hass.async_add_executor_job(_czytaj_panel, bot.hass.config.path(".storage", "discord_dom.panel"))
+                    paczka = {**bot.dane, "__panel__": panel} if panel else bot.dane
+                    h = skrot(paczka)
                     if h != ostatni or koniec:
-                        await k.wyslij_stan(bot.dane, z["klucz"], "gh")
+                        await k.wyslij_stan(paczka, z["klucz"], "gh")
                         ostatni = h
                 if koniec:
                     powod = "dom wrócił" if oddaj and dom_ts > start else "limit czasu GitHuba"
