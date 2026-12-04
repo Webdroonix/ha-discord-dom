@@ -5,6 +5,8 @@ Ustawienia per serwer (panel → Ustawienia bota): bot.serwer(gid)["g2137"] = {w
 from __future__ import annotations
 
 import logging
+import re
+import time
 
 import nextcord
 
@@ -20,6 +22,7 @@ def ust(bot, gid: int) -> dict:
     u.setdefault("link", LINK)
     u.setdefault("kanal", None)
     u.setdefault("glos", True)
+    u.setdefault("slowo", True)
     return u
 
 
@@ -31,14 +34,17 @@ def _kanal_tekst(bot, g: nextcord.Guild, u: dict):
     return None
 
 
-async def _zagraj(bot, g: nextcord.Guild, link: str, tekst) -> str | None:
+async def _zagraj(bot, g: nextcord.Guild, link: str, tekst, gdzie=None) -> str | None:
     from . import muzyka as MZ
 
-    glosowe = [(len([m for m in ch.members if not m.bot]), ch) for ch in g.voice_channels]
-    glosowe = [x for x in glosowe if x[0] > 0]
-    if not glosowe:
-        return None
-    ch = max(glosowe, key=lambda x: x[0])[1]
+    if gdzie is not None:
+        ch = gdzie
+    else:
+        glosowe = [(len([m for m in ch.members if not m.bot]), ch) for ch in g.voice_channels]
+        glosowe = [x for x in glosowe if x[0] > 0]
+        if not glosowe:
+            return None
+        ch = max(glosowe, key=lambda x: x[0])[1]
     o = MZ.odtwarzacz(bot, g)
     await o.polacz(o.vc.channel if o.vc and o.vc.is_connected() else ch)
     if tekst and not o.kanal_tekst:
@@ -79,3 +85,37 @@ async def wybij(bot) -> None:
             await wybij_serwer(bot, g)
         except Exception:  # noqa: BLE001
             _LOGGER.warning("21:37 – serwer %s", g.name, exc_info=True)
+
+
+# ------------------------------------------------------------------ ktoś napisał „2137” / „papieżowa”
+WZOR = re.compile(r"(?<!\d)21[:.]?37(?!\d)|papie[żz]ow|papiesk|\bbark[aęi]\b", re.I)
+PRZERWA = 120  # s – nie częściej na serwer (anty-spam)
+_ostatnio: dict[int, float] = {}
+
+
+async def na_wiadomosc(bot, msg: nextcord.Message) -> None:
+    g = msg.guild
+    if g is None or not msg.content or not WZOR.search(msg.content):
+        return
+    u = ust(bot, g.id)
+    if not u["slowo"]:
+        return
+    teraz = time.monotonic()
+    if teraz - _ostatnio.get(g.id, 0) < PRZERWA:
+        return
+    _ostatnio[g.id] = teraz
+    link = u.get("link") or LINK
+    try:
+        await msg.add_reaction("🕯️")
+    except nextcord.HTTPException:
+        pass
+    st = getattr(msg.author, "voice", None)
+    gdzie = st.channel if st and st.channel else None
+    zagrane = None
+    if u["glos"]:
+        try:
+            zagrane = await _zagraj(bot, g, link, msg.channel, gdzie)
+        except Exception:  # noqa: BLE001
+            _LOGGER.warning("2137 – nie mogę zagrać na %s", g.name, exc_info=True)
+    if not zagrane:
+        await msg.reply(f"{TYTUL}\n{link}", allowed_mentions=nextcord.AllowedMentions.none())

@@ -855,12 +855,13 @@ async function muzyka(T) {
     <p class="mut">Codziennie o 21:37 Grażyna wrzuca link na kanał, a jeśli ktoś jest na kanale głosowym – wchodzi i to puszcza (bieżąca muzyka wraca zaraz potem).</p>
     <label><input type="checkbox" name="wl" style="width:auto" ${u37.wl !== false ? "checked" : ""}> Włączone</label>
     <label><input type="checkbox" name="glos" style="width:auto" ${u37.glos !== false ? "checked" : ""}> Graj na kanale głosowym (gdy ktoś na nim jest)</label>
+    <label><input type="checkbox" name="slowo" style="width:auto" ${u37.slowo !== false ? "checked" : ""}> Graj też, gdy ktoś napisze „2137”, „21:37” albo „papieżowa” (max raz na 2 min)</label>
     <label>Link (YouTube)</label><input name="link" value="${esc(u37.link || "")}" placeholder="https://www.youtube.com/watch?v=…">
     <label>Kanał na link</label><select name="k"><option value="">— kanał powiadomień bota —</option>${kanaly("tekst")}</select>
     <div class="rz" style="margin-top:8px"><button type="button" id="t37">▶️ Wybij teraz (test)</button><button class="g">💾 Zapisz</button></div></form></div>`);
   $("#f37").k.value = u37.kanal || "";
   $("#t37").onclick = e => zrob(e.target, () => api("g2137_test"), "21:37 wybita 🕯️");
-  $("#f37").onsubmit = e => { e.preventDefault(); const f = e.target; zrob(e.submitter, () => api("g2137_ust", {wl: f.wl.checked, glos: f.glos.checked, link: f.link.value, kanal: f.k.value}), "21:37 zapisana 🕯️").then(wczytajSerwer); }; }
+  $("#f37").onsubmit = e => { e.preventDefault(); const f = e.target; zrob(e.submitter, () => api("g2137_ust", {wl: f.wl.checked, glos: f.glos.checked, slowo: f.slowo.checked, link: f.link.value, kanal: f.k.value}), "21:37 zapisana 🕯️").then(wczytajSerwer); }; }
   await stan(); const t = setInterval(() => S.zakl === "muzyka" ? stan() : clearInterval(t), 8000);
 }
 

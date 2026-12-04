@@ -868,7 +868,7 @@ class Panel:
                 kk = str(d.get("kanal") or "")
                 if kk and not isinstance(g.get_channel(int(kk)), nextcord.TextChannel):
                     raise Blad("Wybierz kanał tekstowy")
-                u37.update({"wl": bool(d.get("wl")), "glos": bool(d.get("glos")), "link": link or g37.LINK, "kanal": int(kk) if kk else None})
+                u37.update({"wl": bool(d.get("wl")), "glos": bool(d.get("glos")), "slowo": bool(d.get("slowo", True)), "link": link or g37.LINK, "kanal": int(kk) if kk else None})
                 await b.zapisz()
                 self.loguj(login, f"🕯️ 21:37 {'włączona' if u37['wl'] else 'wyłączona'} ({g.name})")
                 return True

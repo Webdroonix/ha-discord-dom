@@ -493,6 +493,13 @@ class DomBot:
             if msg.author.bot or c.user is None:
                 return
             prywatna = isinstance(msg.channel, nextcord.DMChannel)
+            if not prywatna:
+                try:
+                    from .godzina2137 import na_wiadomosc
+
+                    await na_wiadomosc(bot, msg)
+                except Exception:  # noqa: BLE001
+                    _LOGGER.debug("2137 – reakcja na wiadomość nie wyszła", exc_info=True)
             if not prywatna and c.user not in msg.mentions:
                 return
             tekst = msg.content.replace(f"<@{c.user.id}>", "").replace(f"<@!{c.user.id}>", "").strip()
