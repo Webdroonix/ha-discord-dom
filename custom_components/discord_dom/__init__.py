@@ -11,6 +11,7 @@ from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.event import async_call_later, async_track_time_change
+from homeassistant.util import dt as dt_util
 
 from . import licznik as LC
 from .bot import DomBot
@@ -114,6 +115,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 _LOGGER.exception("Nie udało się wysłać codziennego wpisu na Discord")
 
         entry.async_on_unload(async_track_time_change(hass, codziennie, hour=h, minute=m, second=0))
+
+        async def nadrob_codzienny(_now) -> None:
+            """Po restarcie/braku prądu: wpis dnia, jeśli jego godzina już minęła, a dziś go nie było."""
+            teraz = dt_util.now()
+            if (teraz.hour, teraz.minute) >= (h, m) and bot.dane.get("codzienny_dzien") not in (None, teraz.date().isoformat()):
+                await codziennie(teraz)
+
+        entry.async_on_unload(async_call_later(hass, 120, nadrob_codzienny))
 
     async def status(_now) -> None:
         """Godzinna obsługa – każdy krok osobno, żeby błąd jednego nie blokował reszty (np. postów FB)."""

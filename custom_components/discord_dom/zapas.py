@@ -1,0 +1,222 @@
+"""Zapasowa Grażyna – przekazywanie pracy między domowym HA a kopią na GitHub Actions.
+
+Komunikacja wyłącznie przez Discord (prywatny kanał zapasu, REST API z tokenem bota):
+  „🏠 dom <ts> [oddaj]”  – puls domowego HA (edytowana jedna wiadomość)
+  „☁️ gh <ts|0>”          – puls kopii na GitHubie (0 = nie działa)
+  „💾 stan <ts> <skąd>”   – zaszyfrowane dane bota (Fernet) jako załącznik stan.enc
+
+Tryb ustala zmienna środowiskowa DISCORD_DOM_TRYB: „zapas” na GitHubie, brak = dom.
+Moduł nie importuje Home Assistanta, bo używa go też skrypt startowy na GitHubie.
+"""
+from __future__ import annotations
+
+import asyncio
+import hashlib
+import json
+import logging
+import os
+import time
+from typing import Any
+
+import aiohttp
+
+_LOGGER = logging.getLogger(__name__)
+API = "https://discord.com/api/v10"
+PULS_DOM = "🏠 dom"
+PULS_GH = "☁️ gh"
+STAN = "💾 stan"
+MARTWY_PO = 6 * 60  # puls starszy niż 6 min = strona nie działa
+TRYB_ZAPAS = os.environ.get("DISCORD_DOM_TRYB") == "zapas"
+
+
+class Kanal:
+    """Prosty klient REST dla kanału zapasu."""
+
+    def __init__(self, sesja: aiohttp.ClientSession, token: str, kanal_id: int) -> None:
+        self.s, self.kid = sesja, int(kanal_id)
+        self.h = {"Authorization": f"Bot {token}", "User-Agent": "DiscordBot (discord_dom, 1)"}
+        self.ja: str | None = None
+
+    async def _req(self, metoda: str, sciezka: str, **kw) -> Any:
+        for _ in range(4):
+            async with self.s.request(metoda, API + sciezka, headers=self.h, timeout=aiohttp.ClientTimeout(total=30), **kw) as r:
+                if r.status == 429:
+                    await asyncio.sleep(float((await r.json()).get("retry_after", 2)) + 0.2)
+                    continue
+                if r.status >= 400:
+                    raise RuntimeError(f"Discord {metoda} {sciezka}: {r.status} {await r.text()}")
+                return None if r.status == 204 else await r.json()
+        raise RuntimeError("Discord: za dużo 429")
+
+    async def wiadomosci(self) -> list[dict]:
+        if self.ja is None:
+            self.ja = (await self._req("GET", "/users/@me"))["id"]
+        lista = await self._req("GET", f"/channels/{self.kid}/messages?limit=50")
+        return [m for m in lista if m["author"]["id"] == self.ja]
+
+    async def puls(self, prefiks: str, wartosc: str) -> None:
+        tresc = f"{prefiks} {wartosc}"
+        for m in await self.wiadomosci():
+            if m["content"].startswith(prefiks):
+                if m["content"] != tresc:
+                    await self._req("PATCH", f"/channels/{self.kid}/messages/{m['id']}", json={"content": tresc})
+                return
+        await self._req("POST", f"/channels/{self.kid}/messages", json={"content": tresc})
+
+    async def odczyt(self) -> dict:
+        """{'dom': (ts, oddaj), 'gh': ts, 'stan': (ts, skąd, url)}"""
+        out: dict[str, Any] = {"dom": (0.0, False), "gh": 0.0, "stan": None}
+        for m in await self.wiadomosci():
+            cz = m["content"].split()
+            try:
+                if m["content"].startswith(PULS_DOM):
+                    out["dom"] = (float(cz[2]), "oddaj" in cz)
+                elif m["content"].startswith(PULS_GH):
+                    out["gh"] = float(cz[2])
+                elif m["content"].startswith(STAN) and m.get("attachments"):
+                    ts = float(cz[2])
+                    if not out["stan"] or ts > out["stan"][0]:
+                        out["stan"] = (ts, cz[3] if len(cz) > 3 else "?", m["attachments"][0]["url"])
+            except (IndexError, ValueError):
+                continue
+        return out
+
+    async def wyslij_stan(self, dane: dict, klucz: str, skad: str) -> None:
+        from cryptography.fernet import Fernet
+
+        blob = Fernet(klucz.encode()).encrypt(json.dumps(dane, ensure_ascii=False).encode())
+        ts = time.time()
+        fd = aiohttp.FormData()
+        fd.add_field("payload_json", json.dumps({"content": f"{STAN} {ts:.0f} {skad}"}), content_type="application/json")
+        fd.add_field("files[0]", blob, filename="stan.enc", content_type="application/octet-stream")
+        await self._req("POST", f"/channels/{self.kid}/messages", data=fd)
+        stare = sorted((m for m in await self.wiadomosci() if m["content"].startswith(STAN)), key=lambda m: m["id"])[:-3]
+        for m in stare:  # trzymaj 3 ostatnie kopie
+            await self._req("DELETE", f"/channels/{self.kid}/messages/{m['id']}")
+
+    async def pobierz_stan(self, url: str, klucz: str) -> dict:
+        from cryptography.fernet import Fernet
+
+        async with self.s.get(url, timeout=aiohttp.ClientTimeout(total=60)) as r:
+            r.raise_for_status()
+            return json.loads(Fernet(klucz.encode()).decrypt(await r.read()))
+
+
+def skrot(dane: dict) -> str:
+    return hashlib.sha256(json.dumps(dane, sort_keys=True, ensure_ascii=False, default=str).encode()).hexdigest()
+
+
+# ---------------------------------------------------------------------- w Home Assistant
+async def konfig(bot) -> dict:
+    """Ustawienia zapasu z .storage/discord_dom.zapas: {"kanal": id, "klucz": Fernet, "ts": ...}."""
+    if getattr(bot, "_zapas_cfg", None) is None:
+        sciezka = bot.hass.config.path(".storage", "discord_dom.zapas")
+
+        def _czytaj() -> dict:
+            try:
+                with open(sciezka, encoding="utf-8") as f:
+                    return json.load(f)
+            except (OSError, ValueError):
+                return {}
+
+        bot._zapas_cfg = await bot.hass.async_add_executor_job(_czytaj)
+        bot._zapas_sciezka = sciezka
+    return bot._zapas_cfg
+
+
+async def _zapisz_konfig(bot) -> None:
+    def _pisz() -> None:
+        with open(bot._zapas_sciezka, "w", encoding="utf-8") as f:
+            json.dump(bot._zapas_cfg, f)
+
+    await bot.hass.async_add_executor_job(_pisz)
+
+
+async def przed_startem(bot) -> None:
+    """Dom: jeśli działa kopia na GitHubie, poproś o oddanie pracy i weź jej dane."""
+    z = await konfig(bot)
+    if TRYB_ZAPAS or not z.get("kanal") or not z.get("klucz"):
+        return
+    from homeassistant.helpers.aiohttp_client import async_get_clientsession
+
+    k = Kanal(async_get_clientsession(bot.hass), bot.token, z["kanal"])
+    try:
+        st = await k.odczyt()
+        if time.time() - st["gh"] < MARTWY_PO:
+            _LOGGER.warning("Zapas: działa kopia na GitHubie – proszę o oddanie pracy")
+            await k.puls(PULS_DOM, f"{time.time():.0f} oddaj")
+            for _ in range(40):  # do ~6 min
+                await asyncio.sleep(9)
+                st = await k.odczyt()
+                if st["gh"] == 0:
+                    break
+            else:
+                _LOGGER.error("Zapas: kopia na GitHubie nie oddała pracy w 6 min – startuję mimo to")
+        if st["stan"] and st["stan"][1] == "gh" and st["stan"][0] > float(z.get("ts", 0)):
+            bot.dane = await k.pobierz_stan(st["stan"][2], z["klucz"])
+            bot.dane.setdefault("serwery", {})
+            await bot.zapisz()
+            z["ts"] = st["stan"][0]
+            await _zapisz_konfig(bot)
+            _LOGGER.warning("Zapas: wczytano dane z kopii na GitHubie (%s)", time.strftime("%H:%M", time.localtime(st["stan"][0])))
+        await k.puls(PULS_DOM, f"{time.time():.0f}")
+    except Exception:  # noqa: BLE001 – zapas nigdy nie może zablokować bota
+        _LOGGER.exception("Zapas: przekazanie pracy nie powiodło się")
+
+
+async def petla(bot) -> None:
+    """Puls + kopia danych co 10 min (dom), a na GitHubie też oddawanie pracy i zmiana zmiany przed limitem 6 h."""
+    z = await konfig(bot)
+    if not z.get("kanal") or not z.get("klucz"):
+        return
+    from homeassistant.helpers.aiohttp_client import async_get_clientsession
+
+    k = Kanal(async_get_clientsession(bot.hass), bot.token, z["kanal"])
+    start, ostatni, n = time.time(), None, 0
+    limit = float(os.environ.get("ZAPAS_LIMIT_MIN", "320")) * 60
+    while True:
+        try:
+            if TRYB_ZAPAS:
+                await k.puls(PULS_GH, f"{time.time():.0f}")
+                dom_ts, oddaj = (await k.odczyt())["dom"]
+                koniec = (oddaj and dom_ts > start) or (time.time() - start > limit)
+                if koniec or n % 10 == 0:
+                    h = skrot(bot.dane)
+                    if h != ostatni or koniec:
+                        await k.wyslij_stan(bot.dane, z["klucz"], "gh")
+                        ostatni = h
+                if koniec:
+                    powod = "dom wrócił" if oddaj and dom_ts > start else "limit czasu GitHuba"
+                    _LOGGER.warning("Zapas: kończę (%s)", powod)
+                    if powod != "dom wrócił":
+                        await _nastepna_zmiana()
+                    await k.puls(PULS_GH, "0")
+                    await bot.stop()
+                    bot.hass.async_create_task(bot.hass.async_stop(0))
+                    return
+            else:
+                await k.puls(PULS_DOM, f"{time.time():.0f}")
+                if n % 5 == 0 and time.time() - (await k.odczyt())["gh"] > MARTWY_PO:
+                    h = skrot(bot.dane)
+                    if h != ostatni:
+                        await k.wyslij_stan(bot.dane, z["klucz"], "dom")
+                        ostatni = h
+        except asyncio.CancelledError:
+            raise
+        except Exception:  # noqa: BLE001
+            _LOGGER.warning("Zapas: błąd pulsu", exc_info=True)
+        n += 1
+        await asyncio.sleep(60 if TRYB_ZAPAS else 120)
+
+
+async def _nastepna_zmiana() -> None:
+    """GitHub Actions: uruchom następny przebieg (czeka w kolejce, aż ten się skończy)."""
+    repo, tok = os.environ.get("GITHUB_REPOSITORY"), os.environ.get("GITHUB_TOKEN")
+    if not repo or not tok:
+        return
+    async with aiohttp.ClientSession() as s, s.post(
+        f"https://api.github.com/repos/{repo}/actions/workflows/zapas.yml/dispatches",
+        headers={"Authorization": f"Bearer {tok}", "Accept": "application/vnd.github+json"},
+        json={"ref": os.environ.get("GITHUB_REF_NAME", "main")},
+    ) as r:
+        _LOGGER.warning("Zapas: następna zmiana na GitHubie – HTTP %s", r.status)

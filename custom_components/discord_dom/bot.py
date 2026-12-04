@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import os
 import re
 from datetime import date, datetime, timedelta
 import logging
@@ -75,7 +76,18 @@ class DomBot:
     async def start(self) -> None:
         self.dane = await self.store.async_load() or {"serwery": {}}
         self.dane.setdefault("serwery", {})
-        self._task = self.hass.async_create_background_task(self._petla(), f"{DOMAIN}_bot")
+        self._task = self.hass.async_create_background_task(self._start_z_zapasem(), f"{DOMAIN}_bot")
+
+    async def _start_z_zapasem(self) -> None:
+        """Najpierw odbierz pracę od kopii na GitHubie (jeśli działa), potem łącz z Discordem."""
+        from . import zapas as ZP
+
+        await ZP.przed_startem(self)
+        if os.environ.get("ZAPAS_TEST") == "1":
+            _LOGGER.warning("ZAPAS_TEST: integracja wczytana, bot NIE łączy się z Discordem")
+            return
+        self._zapas_task = self.hass.async_create_background_task(ZP.petla(self), f"{DOMAIN}_zapas")
+        await self._petla()
 
     async def _petla(self) -> None:
         opoznienie = 5
@@ -129,6 +141,9 @@ class DomBot:
         finally:
             if self._task:
                 self._task.cancel()
+            zt = getattr(self, "_zapas_task", None)
+            if zt and zt is not asyncio.current_task():
+                zt.cancel()
             self._ustaw(False)
 
     @callback
@@ -269,6 +284,10 @@ class DomBot:
         if not self.client.is_ready():
             return
         d = self._dzis()
+        if self.dane.get("codzienny_dzien") == d.isoformat():
+            return  # już był dziś (np. nadrobiony po restarcie)
+        self.dane["codzienny_dzien"] = d.isoformat()
+        await self.zapisz()
         for kid in self._kanaly():
             try:
                 if d.month == 12 and d.day <= 24:
