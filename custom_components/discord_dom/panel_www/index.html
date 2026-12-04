@@ -282,6 +282,10 @@ body.xmas{--a1:#e53935;--a2:#2e7d32;--a3:#fff;--bg:#1a0606}
 #giga{background:linear-gradient(135deg,#111,#555);color:#fff;box-shadow:0 10px 50px #000c;letter-spacing:.08em}
 #xmasP{background:linear-gradient(135deg,#c62828,#2e7d32);color:#fff;box-shadow:0 10px 50px #c6282888}
 body.giga #giga,body.xmas #xmasP{transform:translateX(-50%) translateY(0)}
+#sekBtn{position:fixed;left:14px;bottom:14px;z-index:60;padding:7px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.15);background:rgba(10,15,30,.75);color:var(--mut);font:600 .8em Inter;cursor:pointer;backdrop-filter:blur(6px)}
+#sekBtn b{color:var(--a1)}
+#sekBox{position:fixed;left:14px;bottom:56px;z-index:60;width:min(340px,86vw);padding:14px 16px;border-radius:14px;background:rgba(10,15,30,.94);border:1px solid rgba(255,255,255,.12);box-shadow:0 12px 40px #0009;display:none;font-size:.9em}
+#sekBox.on{display:block}#sekBox ul{margin:8px 0;padding-left:0;list-style:none}#sekBox li{margin:6px 0;color:var(--mut)}#sekBox li.ok{color:#fff}#sekBox small{color:var(--mut)}
 .kremowka{position:fixed;top:-60px;z-index:65;font-size:34px;pointer-events:none;animation:spad linear forwards}
 @keyframes spad{to{transform:translateY(115vh) rotate(540deg)}}
 </style>
@@ -1386,12 +1390,27 @@ if (S.token && S.adres) start();
     const m = MOTYWY[nazwa]; if (!m) return;
     const juz = ["papiez", "giga", "xmas"].find(k => document.body.classList.contains(k));
     if (juz === nazwa) return; motywStop();
-    document.body.classList.add(nazwa); deszcz(m.deszcz); papD = setInterval(() => deszcz(m.deszcz), 6000);
+    odkryj(nazwa); document.body.classList.add(nazwa); deszcz(m.deszcz); papD = setInterval(() => deszcz(m.deszcz), 6000);
     const vid = m.vid(); const au = new Audio(`/local/discord_dom/${vid}.mp3`); papAU = au;
     au.onended = motywStop;
     au.play().catch(() => { if (papAU === au) { papAU = null; yt(vid); } });
     papTimer = setTimeout(motywStop, 330000);  // ~5,5 min – cała piosenka
   };
+  // 🔍 lista sekretów (odkryte zapisane w przeglądarce)
+  const SEKRETY = [
+    {k: "papiez", co: "Wpisz na klawiaturze 2137 (albo zajrzyj o 21:37)", nagr: "🕯️ Godzina papieska – Barka"},
+    {k: "giga", co: "Wpisz na klawiaturze „gigachad”", nagr: "🗿 Tryb Gigachada"},
+    {k: "xmas", co: "🎄 Wpisz na klawiaturze „lastchristmas”", nagr: "🎄 Last Christmas", sezon: true},
+  ];
+  const odkryte = () => { try { return JSON.parse(localStorage.getItem("dd_sekrety") || "{}"); } catch { return {}; } };
+  const sekBtn = document.createElement("button"); sekBtn.id = "sekBtn"; sekBtn.type = "button";
+  const sekBox = document.createElement("div"); sekBox.id = "sekBox";
+  const malujSek = () => { const o = odkryte(), lista = SEKRETY.filter(x => !x.sezon || sezonSwiat());
+    sekBtn.innerHTML = `🔍 Sekrety <b>${lista.filter(x => o[x.k]).length}/${lista.length}</b>`;
+    sekBox.innerHTML = `<strong>🔍 Sekrety panelu</strong><ul>${lista.map(x => `<li class="${o[x.k] ? "ok" : ""}">${o[x.k] ? "✅ " + x.nagr : "❔ " + x.co}</li>`).join("")}</ul><small>Esc albo klik w pasek u góry – wyłącza muzykę</small>`; };
+  sekBtn.onclick = () => sekBox.classList.toggle("on");
+  document.body.append(sekBtn, sekBox); malujSek();
+  const odkryj = k => { const o = odkryte(); if (!o[k]) { o[k] = 1; localStorage.setItem("dd_sekrety", JSON.stringify(o)); malujSek(); } };
   window.godzinaPapieska = () => motyw("papiez");
   ["papiez", "giga", "xmasP"].forEach(id => document.getElementById(id).onclick = motywStop);
   let ost = "";
