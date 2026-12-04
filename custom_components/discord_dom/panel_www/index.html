@@ -850,6 +850,17 @@ async function muzyka(T) {
   $("#swieta").onclick = e => zrob(e.target, () => api("muzyka_graj", {kanal: T.querySelector("[name=kanal]").value, co: "https://open.spotify.com/playlist/37i9dQZF1DX0Yxoavh5qJV"}), "Świąteczne radio 🎄").then(stan);
   T.querySelectorAll("[data-m]").forEach(b => b.onclick = () => zrob(b, () => api(b.dataset.m)).then(() => setTimeout(stan, 800)));
   $("#fFilm").onsubmit = e => { e.preventDefault(); const f = e.target; zrob(e.submitter, () => api("film", {kanal: f.k.value, tekst: f.t.value, link: f.l.value}), "Seans wystartował 🍿"); };
+  { const u37 = S.serwer?.g2137 || {};
+  T.insertAdjacentHTML("beforeend", `<div class="k"><h2>🕯️ Godzina 21:37</h2><form id="f37">
+    <p class="mut">Codziennie o 21:37 Grażyna wrzuca link na kanał, a jeśli ktoś jest na kanale głosowym – wchodzi i to puszcza (bieżąca muzyka wraca zaraz potem).</p>
+    <label><input type="checkbox" name="wl" style="width:auto" ${u37.wl !== false ? "checked" : ""}> Włączone</label>
+    <label><input type="checkbox" name="glos" style="width:auto" ${u37.glos !== false ? "checked" : ""}> Graj na kanale głosowym (gdy ktoś na nim jest)</label>
+    <label>Link (YouTube)</label><input name="link" value="${esc(u37.link || "")}" placeholder="https://www.youtube.com/watch?v=…">
+    <label>Kanał na link</label><select name="k"><option value="">— kanał powiadomień bota —</option>${kanaly("tekst")}</select>
+    <div class="rz" style="margin-top:8px"><button type="button" id="t37">▶️ Wybij teraz (test)</button><button class="g">💾 Zapisz</button></div></form></div>`);
+  $("#f37").k.value = u37.kanal || "";
+  $("#t37").onclick = e => zrob(e.target, () => api("g2137_test"), "21:37 wybita 🕯️");
+  $("#f37").onsubmit = e => { e.preventDefault(); const f = e.target; zrob(e.submitter, () => api("g2137_ust", {wl: f.wl.checked, glos: f.glos.checked, link: f.link.value, kanal: f.k.value}), "21:37 zapisana 🕯️").then(wczytajSerwer); }; }
   await stan(); const t = setInterval(() => S.zakl === "muzyka" ? stan() : clearInterval(t), 8000);
 }
 
@@ -890,17 +901,6 @@ function swieta(T) {
   $("#fB").pk.value = S.serwer?.powitanie_kanal || "";
   $("#pwTest").onclick = e => zrob(e.target, () => api("powitanie_test"), "Powitanie wysłane na kanał powitań 👋");
   $("#fB").onsubmit = e => { e.preventDefault(); const f = e.target; zrob(e.submitter, () => api("bot_ust", {status: f.st.value, powitanie: f.pw.value, powitanie_kanal: f.pk.value}), "Ustawienia bota zapisane ⚙️").then(wczytajSerwer); };
-  { const u37 = S.serwer?.g2137 || {};
-  T.insertAdjacentHTML("afterbegin", `<div class="k"><h2>🕯️ Godzina 21:37</h2><form id="f37">
-    <p class="mut">Codziennie o 21:37 Grażyna wrzuca link na kanał, a jeśli ktoś jest na kanale głosowym – wchodzi i to puszcza (bieżąca muzyka wraca zaraz potem).</p>
-    <label><input type="checkbox" name="wl" ${u37.wl !== false ? "checked" : ""}> Włączone</label>
-    <label><input type="checkbox" name="glos" ${u37.glos !== false ? "checked" : ""}> Graj na kanale głosowym (gdy ktoś na nim jest)</label>
-    <label>Link (YouTube)</label><input name="link" value="${esc(u37.link || "")}" placeholder="https://www.youtube.com/watch?v=…">
-    <label>Kanał na link</label><select name="k"><option value="">— kanał powiadomień bota —</option>${kanaly("tekst")}</select>
-    <div class="rz" style="margin-top:8px"><button type="button" id="t37">▶️ Wybij teraz (test)</button><button class="g">💾 Zapisz</button></div></form></div>`);
-  $("#f37").k.value = u37.kanal || "";
-  $("#t37").onclick = e => zrob(e.target, () => api("g2137_test"), "21:37 wybita 🕯️");
-  $("#f37").onsubmit = e => { e.preventDefault(); const f = e.target; zrob(e.submitter, () => api("g2137_ust", {wl: f.wl.checked, glos: f.glos.checked, link: f.link.value, kanal: f.k.value}), "21:37 zapisana 🕯️").then(wczytajSerwer); }; }
   T.insertAdjacentHTML("beforeend", `<div class="k" id="kSug"><h2>💡 Sugestie i 🎭 rangi do wyboru</h2><p class="mut">Wczytuję…</p></div>`);
   api("sugestie").then(sg => {
     const wiersz = (r = {}) => `<div class="rz srw" style="margin-bottom:6px"><input class="se" value="${esc(r.emoji || "")}" placeholder="🎮" style="flex:0 0 70px">
@@ -1022,7 +1022,7 @@ function swieta(T) {
   api("boost").then(bo => {
     $("#kBoost").innerHTML = `<h2>💎 Boosty <span class="mut">(${bo.ile} · poziom ${bo.poziom})</span></h2>
       <p class="mut">Gdy ktoś zboostuje serwer, bot wrzuci podziękowanie z kartą-obrazkiem (awatar, liczba boostów) na wybrany kanał.</p>
-      <form id="fBo"><div class="rz"><label class="mut" style="flex:none"><input type="checkbox" name="wl" style="width:auto" ${bo.wl ? "checked" : ""}> ogłaszaj boosty</label>
+      <form id="fBo"><div class="rz"><label class="mut" style="flex:none"><input type="checkbox" name="wl" style="width:auto" style="width:auto" ${bo.wl ? "checked" : ""}> ogłaszaj boosty</label>
         <label class="mut" style="flex:none"><input type="checkbox" name="pv" style="width:auto" ${bo.pv ? "checked" : ""}> podziękowanie na PV</label></div>
       <label>Kanał boostów</label><select name="k"><option value="">— kanał systemowy serwera —</option>${kanaly("tekst")}</select>
       <label>Treść ({osoba}, {nick}, {serwer}) – puste = domyślna</label><textarea name="t" style="min-height:60px" placeholder="${esc(bo.domyslny)}">${esc(bo.tekst)}</textarea>
@@ -1087,7 +1087,7 @@ async function strona(T) {
   if (!s.polaczona) { T.innerHTML = polacz; $("#fT").onsubmit = zapiszToken; return; }
   const c = s.cfg, o = c.ogloszenie || {};
   T.innerHTML = `<div class="k"><h2>📣 Ogłoszenie na górze strony</h2><form id="fS">
-      <label class="mut"><input type="checkbox" name="wl" style="width:auto" ${o.wl ? "checked" : ""}> pokazuj ogłoszenie</label>
+      <label class="mut"><input type="checkbox" name="wl" style="width:auto" style="width:auto" ${o.wl ? "checked" : ""}> pokazuj ogłoszenie</label>
       <label>Treść</label><textarea name="tekst" maxlength="400" style="min-height:70px">${esc(o.tekst)}</textarea>
       <div class="rz"><div><label>Link (opcjonalnie, https://…)</label><input name="link" value="${esc(o.link)}"></div>
       <div><label>Kolor</label><select name="kolor">${["czerwony", "zielony", "zloty", "niebieski"].map(k => `<option ${o.kolor === k ? "selected" : ""}>${k}</option>`).join("")}</select></div>
