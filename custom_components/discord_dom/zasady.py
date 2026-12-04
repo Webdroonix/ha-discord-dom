@@ -1,7 +1,7 @@
 """Bot pilnuje regulaminu – każda reakcja cytuje złamany punkt (tekst brany z aktualnego regulaminu serwera).
 
 Pkt 1 (szacunek): wiadomości z obraźliwymi słowami → Claude ocenia z kontekstem (przekleństwo-wykrzyknik ≠ obrażanie);
-      bez AI reagujemy tylko na twarde wyzwiska/groźby.
+      przekleństwa same w sobie są dozwolone; bez AI reagujemy tylko na twarde wyzwiska/groźby.
 Pkt 2 (podszywanie): nick udający administrację / bota / kogoś z administracji → bot zmienia nick i pisze PV.
 Pkt 3 (cudze dane): numery telefonów, PESEL, adresy, e-maile, konta bankowe → usunięcie + przypomnienie.
 Pkt 4 (spam): CAPSLOCK i ściana emotek → usunięcie; flood/pingi łapie ochrona.py.
@@ -27,10 +27,12 @@ from . import logi as LG
 _LOGGER = logging.getLogger(__name__)
 DOMYSLNE = {"wl": True, "ai": True, "dane": True, "caps": True, "scam": True, "nick": True, "kick_po": 7}
 
+PRZEKLENSTWA = r"(kurw|chuj|huj|pierdol|jeb|pizd|ciul|kutas|g[oó]wn|zjeb|cip)"
+# same przekleństwa (bez względu na to, jak wulgarne) NIE są łamaniem regulaminu – tylko wyzwiska do kogoś, rasizm i groźby
 OBRAZLIWE = re.compile(
-    r"(kurw|chuj|huj[aeouy]|pierdol|jeb[aiaćn]|zjeb|spierdal|wypierdal|debil|idiot|kretyn|cwel|peda[łl]|ciot[aoy]|szmat|dziwk|\bsuk[aio]\b|"
-    r"frajer|upo[sś]ledz|\bdown\b|mongo[łl]|czarnuch|\bmurzyn|cygan|pizd|\bciul|kutas|g[oó]wn|zdechn|zabij|nienawidz|\bssij|retard|nigg|\bfag|"
-    r"\bkys\b|kill yourself|powie[sś] si[eę]|\bspadaj\b|\bbrzydal|\bgrubas|\bpajac|\bdzban|\bdebi)", re.I)
+    r"(\bty\s+(\w+\s+)?\w*" + PRZEKLENSTWA + r"|\b(jeste[sś]|jeste[sś]cie|ale\s+z\s+ciebie)\s+(\w+\s+)?\w*" + PRZEKLENSTWA + r"|"
+    r"debil|idiot|kretyn|cwel|peda[łl]|ciot[aoy]|szmat|dziwk|\bsuk[aio]\b|upo[sś]ledz|\bdown\b|mongo[łl]|czarnuch|\bmurzyn|cygan|"
+    r"zdechn|zabij|nienawidz|retard|nigg|\bfag|\bkys\b|kill yourself|powie[sś] si[eę]|\bbrzydal|\bgrubas|\bpajac|\bdzban|\bdebi)", re.I)
 TWARDE = re.compile(r"(czarnuch|nigg|\bcwel|\bkys\b|kill yourself|zabij si[eę]|powie[sś] si[eę]|zdechnij|\bpeda[łl]y?\b)", re.I)
 SCAM = re.compile(
     r"(free\s*nitro|darmow\w*\s+nitro|nitro\s+(za\s+darmo|gift|giveaway)|steam\s*gift|airdrop|crypto\s+giveaway|"
@@ -140,7 +142,7 @@ async def _ocen_ai(bot, g: nextcord.Guild, msg: nextcord.Message) -> dict | None
         pass
     reg = "\n".join(f"{n}. {t}" for n, t in punkty(bot, g.id).items())
     system = ("Jesteś uczciwym moderatorem polskiego serwera Discord. Oceniasz, czy OSTATNIA wiadomość łamie regulamin:\n" + reg +
-              "\n\nZasady oceny: przekleństwo jako wykrzyknik albo o rzeczy („kurwa, ale gra”, „ja pierdolę, znowu lag”) NIE łamie regulaminu. "
+              "\n\nZasady oceny: PRZEKLEŃSTWA SAME W SOBIE NIGDY nie łamią regulaminu – nawet bardzo wulgarne („kurwa, ale gra”, „ja pierdolę, znowu lag”, „zajebiste”, „chuj z tym”). "
               "Przyjacielskie docinki ze śmiechem z kontekstu NIE łamią. Łamie: obrażanie konkretnej osoby, wyzwiska, rasizm, homofobia, groźby, "
               "nękanie, życzenie komuś śmierci. Waga: 1 = lekkie, 2 = wyraźne obrażanie, 3 = rasizm/groźby/namawianie do samobójstwa. "
               'Odpowiedz WYŁĄCZNIE JSON: {"lamie": true|false, "punkt": nr, "powod": "krótko po polsku", "waga": 1|2|3}')
