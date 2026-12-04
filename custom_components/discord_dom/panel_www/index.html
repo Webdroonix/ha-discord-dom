@@ -273,7 +273,7 @@ body.papiez .zorza{opacity:.8}
 body.papiez nav button.on,body.papiez button.b{color:#3a2d00!important}
 .stat b{font-size:clamp(1.35em,4.6vw,2em);overflow-wrap:anywhere}
 #papiez{position:fixed;left:50%;top:18px;transform:translateX(-50%) translateY(-150%);z-index:70;padding:12px 22px;border-radius:999px;font:700 1.05em "Space Grotesk";
-  background:linear-gradient(135deg,#ffd400,#fff);color:#3a2d00;box-shadow:0 10px 50px #ffd40088;transition:transform .5s cubic-bezier(.2,1.4,.4,1)}
+  background:linear-gradient(135deg,#ffd400,#fff);color:#3a2d00;box-shadow:0 10px 50px #ffd40088;cursor:pointer;transition:transform .5s cubic-bezier(.2,1.4,.4,1)}
 body.papiez #papiez{transform:translateX(-50%) translateY(0)}
 .kremowka{position:fixed;top:-60px;z-index:65;font-size:34px;pointer-events:none;animation:spad linear forwards}
 @keyframes spad{to{transform:translateY(115vh) rotate(540deg)}}
@@ -292,7 +292,7 @@ body.papiez #papiez{transform:translateX(-50%) translateY(0)}
 <canvas id="tlo" aria-hidden="true"></canvas><div class="synth" aria-hidden="true"><div class="slonce"></div><div class="siatka"></div></div>
 <div class="zorza" aria-hidden="true"><i></i><i></i><i></i></div>
 <canvas id="snieg"></canvas>
-<div id="papiez" aria-live="polite">🕯️ 21:37 · Godzina papieska 🕯️</div>
+<div id="papiez" aria-live="polite" title="Kliknij, żeby wyłączyć">🕯️ 21:37 · Godzina papieska 🕯️ <small style="opacity:.6">⏹️</small></div>
 <div id="paleta"><div class="box"><input id="palIn" placeholder="Przejdź do… (wpisz nazwę zakładki)" autocomplete="off"><ul id="palLi"></ul></div></div>
 
 <section class="login" id="ekranLogin">
@@ -1366,11 +1366,21 @@ if (S.token && S.adres) start();
   const deszcz = () => { for (let i = 0; i < 40; i++) setTimeout(() => {
     const k = document.createElement("div"); k.className = "kremowka"; k.textContent = ["🍰", "🕯️", "🍰", "⛪", "🍰"][i % 5];
     k.style.left = Math.random() * 100 + "vw"; k.style.animationDuration = 3 + Math.random() * 3 + "s"; document.body.append(k); setTimeout(() => k.remove(), 7000); }, i * 120); };
+  // utwór z YouTube (link z ustawień 21:37 serwera, domyślnie Barka) – ukryty odtwarzacz w panelu
+  const ytId = () => { const l = (S.serwer?.g2137?.link) || "https://www.youtube.com/watch?v=WQsaVznexqw";
+    const m = l.match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/); return m ? m[1] : "WQsaVznexqw"; };
+  let papD = null;
+  const papStop = () => { document.body.classList.remove("papiez"); clearInterval(papD); clearTimeout(papTimer); document.getElementById("papYT")?.remove(); };
   window.godzinaPapieska = () => {
     if (document.body.classList.contains("papiez")) return;
-    document.body.classList.add("papiez"); deszcz(); organy(); const d = setInterval(deszcz, 6000);
-    clearTimeout(papTimer); papTimer = setTimeout(() => { document.body.classList.remove("papiez"); clearInterval(d); }, 60000);
+    document.body.classList.add("papiez"); deszcz(); papD = setInterval(deszcz, 6000);
+    const f = document.createElement("iframe"); f.id = "papYT"; f.allow = "autoplay; encrypted-media";
+    f.src = `https://www.youtube-nocookie.com/embed/${ytId()}?autoplay=1&controls=0&playsinline=1`;
+    f.style.cssText = "position:fixed;width:1px;height:1px;left:-9999px;bottom:0;border:0;opacity:0";
+    document.body.append(f);
+    clearTimeout(papTimer); papTimer = setTimeout(papStop, 330000);  // ~5,5 min – cała piosenka
   };
+  document.getElementById("papiez").onclick = papStop;
   let ost = "";
   setInterval(() => { const n = new Date(), h = n.getHours() + ":" + n.getMinutes(); if (h === "21:37" && ost !== n.toDateString()) { ost = n.toDateString(); godzinaPapieska(); } }, 15000);
   let buf = "";
