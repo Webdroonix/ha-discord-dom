@@ -1370,10 +1370,18 @@ if (S.token && S.adres) start();
   const ytId = () => { const l = (S.serwer?.g2137?.link) || "https://www.youtube.com/watch?v=WQsaVznexqw";
     const m = l.match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/); return m ? m[1] : "WQsaVznexqw"; };
   let papD = null;
-  const papStop = () => { document.body.classList.remove("papiez"); clearInterval(papD); clearTimeout(papTimer); document.getElementById("papYT")?.remove(); };
+  const papStop = () => { document.body.classList.remove("papiez"); clearInterval(papD); clearTimeout(papTimer); document.getElementById("papYT")?.remove();
+    if (window.papAU) { window.papAU.pause(); window.papAU = null; } };
   window.godzinaPapieska = () => {
     if (document.body.classList.contains("papiez")) return;
     document.body.classList.add("papiez"); deszcz(); papD = setInterval(deszcz, 6000);
+    const mp3 = S.serwer?.g2137?.mp3 || "/local/discord_dom/2137_" + ytId() + ".mp3";
+    const au = new Audio(mp3); au.id = "papAU"; window.papAU = au;
+    au.onended = papStop;
+    au.play().catch(() => { if (window.papAU === au) yt(); });  // brak MP3 albo blokada → YouTube
+    clearTimeout(papTimer); papTimer = setTimeout(papStop, 330000);
+  };
+  const yt = () => {
     const f = document.createElement("iframe"); f.id = "papYT"; f.allow = "autoplay; encrypted-media";
     f.referrerPolicy = "strict-origin-when-cross-origin";  // bez referera YouTube nie gra (błąd 153)
     f.src = `https://www.youtube.com/embed/${ytId()}?autoplay=1&playsinline=1&rel=0&origin=${encodeURIComponent(location.origin)}`;

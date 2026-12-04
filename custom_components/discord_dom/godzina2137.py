@@ -5,6 +5,7 @@ Ustawienia per serwer (panel → Ustawienia bota): bot.serwer(gid)["g2137"] = {w
 from __future__ import annotations
 
 import logging
+import os
 import re
 import time
 
@@ -14,6 +15,54 @@ _LOGGER = logging.getLogger(__name__)
 
 LINK = "https://www.youtube.com/watch?v=WQsaVznexqw"
 TYTUL = "🕯️ Godzina 21:37"
+
+
+KATALOG_MP3 = "/config/www/discord_dom"  # serwowane jako /local/discord_dom/…
+
+
+def yt_id(link: str) -> str | None:
+    m = re.search(r"(?:v=|youtu\.be/|shorts/|embed/)([\w-]{11})", link or "")
+    return m.group(1) if m else None
+
+
+def _pobierz_mp3(link: str) -> str | None:
+    """yt-dlp + ffmpeg → /config/www/discord_dom/2137_<id>.mp3 (jeśli jeszcze nie ma)."""
+    vid = yt_id(link)
+    if not vid:
+        return None
+    cel = os.path.join(KATALOG_MP3, f"2137_{vid}.mp3")
+    if os.path.exists(cel):
+        return cel
+    import yt_dlp
+
+    os.makedirs(KATALOG_MP3, exist_ok=True)
+    opcje = {"format": "bestaudio/best", "outtmpl": os.path.join(KATALOG_MP3, f"2137_{vid}.%(ext)s"), "noplaylist": True,
+             "quiet": True, "no_warnings": True,
+             "postprocessors": [{"key": "FFmpegExtractAudio", "preferredcodec": "mp3", "preferredquality": "192"}]}
+    with yt_dlp.YoutubeDL(opcje) as y:
+        y.download([f"https://www.youtube.com/watch?v={vid}"])
+    return cel if os.path.exists(cel) else None
+
+
+async def pobierz_mp3(hass, link: str) -> str | None:
+    try:
+        return await hass.async_add_executor_job(_pobierz_mp3, link)
+    except Exception:  # noqa: BLE001
+        _LOGGER.warning("21:37 – nie udało się pobrać MP3 z %s", link, exc_info=True)
+        return None
+
+
+async def pobierz_wszystkie(bot) -> None:
+    linki = {LINK} | {(u.get("g2137") or {}).get("link") or LINK for u in bot.dane.get("serwery", {}).values()}
+    for link in linki:
+        await pobierz_mp3(bot.hass, link)
+
+
+def mp3_url(link: str) -> str:
+    vid = yt_id(link)
+    if vid and os.path.exists(os.path.join(KATALOG_MP3, f"2137_{vid}.mp3")):
+        return f"/local/discord_dom/2137_{vid}.mp3"
+    return ""
 
 
 def ust(bot, gid: int) -> dict:

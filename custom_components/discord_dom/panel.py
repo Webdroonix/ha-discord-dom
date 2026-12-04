@@ -584,7 +584,8 @@ class Panel:
                 "przebrany": bool(b.serwer(g.id).get("przebranie")),
                 "ikona_swieta": bool(b.serwer(g.id).get("ikona_swieta")),
                 "status_wlasny": b.dane.get("status_wlasny") or "", "powitanie": b.serwer(g.id).get("powitanie") or "", "powitanie_kanal": str(b.serwer(g.id).get("powitanie_kanal") or ""),
-                "g2137": (lambda u: {**u, "kanal": str(u.get("kanal") or "")})(self._modul("godzina2137").ust(b, g.id)),
+                "g2137": (lambda m, u: {**u, "kanal": str(u.get("kanal") or ""), "mp3": m.mp3_url(u.get("link") or m.LINK)})(
+                    self._modul("godzina2137"), self._modul("godzina2137").ust(b, g.id)),
             }
         if akcja == "czlonkowie":
             out = []
@@ -870,6 +871,7 @@ class Panel:
                     raise Blad("Wybierz kanał tekstowy")
                 u37.update({"wl": bool(d.get("wl")), "glos": bool(d.get("glos")), "slowo": bool(d.get("slowo", True)), "link": link or g37.LINK, "kanal": int(kk) if kk else None})
                 await b.zapisz()
+                self.hass.async_create_background_task(g37.pobierz_mp3(self.hass, u37["link"]), "discord_dom_2137_mp3")
                 self.loguj(login, f"🕯️ 21:37 {'włączona' if u37['wl'] else 'wyłączona'} ({g.name})")
                 return True
             if akcja == "logi_ust":

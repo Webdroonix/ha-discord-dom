@@ -155,6 +155,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     entry.async_on_unload(async_track_time_change(hass, godzina2137, hour=21, minute=37, second=0))
 
+    async def mp3_2137(_now) -> None:
+        from .godzina2137 import pobierz_wszystkie
+
+        await pobierz_wszystkie(bot)
+
+    entry.async_on_unload(async_call_later(hass, 90, mp3_2137))
+
     async def nadrob(_now) -> None:  # restart w okolicy godziny postów – nie czekaj do następnej pełnej godziny
         from .fb import co_godzine
 
