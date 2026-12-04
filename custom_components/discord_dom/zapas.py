@@ -25,6 +25,8 @@ API = "https://discord.com/api/v10"
 PULS_DOM = "🏠 dom"
 PULS_GH = "☁️ gh"
 STAN = "💾 stan"
+CZUWAM = "👀 czuwam"  # puls czuwania na GitHubie (gotowa kopia czeka)
+CZUWANIE_ZGUBIONE = 15 * 60  # brak pulsu czuwania tyle s -> dom wznawia czuwanie przez API GitHuba
 MARTWY_PO = 6 * 60  # puls kopii starszy niż 6 min = kopia nie działa
 DOM_CISZA = 90  # dom milczy tyle s (bez zapowiedzianego restartu) -> kopia przejmuje
 DOM_CISZA_RESTART = 6 * 60  # dom zapowiedział restart HA -> poczekaj dłużej
@@ -67,13 +69,15 @@ class Kanal:
 
     async def odczyt(self) -> dict:
         """{'dom': (ts, oddaj), 'restart': bool, 'gh': ts, 'stan': (ts, skąd, url)}"""
-        out: dict[str, Any] = {"dom": (0.0, False), "restart": False, "gh": 0.0, "stan": None}
+        out: dict[str, Any] = {"dom": (0.0, False), "restart": False, "gh": 0.0, "czuwam": 0.0, "stan": None}
         for m in await self.wiadomosci():
             cz = m["content"].split()
             try:
                 if m["content"].startswith(PULS_DOM):
                     out["dom"] = (float(cz[2]), "oddaj" in cz)
                     out["restart"] = "restart" in cz
+                elif m["content"].startswith(CZUWAM):
+                    out["czuwam"] = float(cz[2])
                 elif m["content"].startswith(PULS_GH):
                     out["gh"] = float(cz[2])
                 elif m["content"].startswith(STAN) and m.get("attachments"):
@@ -211,6 +215,8 @@ async def petla(bot) -> None:
                     return
             else:
                 await k.puls(PULS_DOM, f"{time.time():.0f}")
+                if n % 10 == 5:
+                    await _pilnuj_czuwania(bot, k)
                 if n % 20 == 0 and time.time() - (await k.odczyt())["gh"] > MARTWY_PO:
                     panel = await bot.hass.async_add_executor_job(_czytaj_panel, bot.hass.config.path(".storage", "discord_dom.panel"))
                     paczka = {**bot.dane, "__panel__": panel} if panel else bot.dane
@@ -276,3 +282,56 @@ async def _wyslij_link(bot) -> bool:
     except Exception:  # noqa: BLE001
         _LOGGER.warning("Zapas: nie wysłano linku do panelu", exc_info=True)
         return False
+
+
+async def _gh_token(bot) -> str | None:
+    """Token GitHuba (fine-grained, tylko Actions na repo zapasu): z .storage/discord_dom.zapas albo secrets.yaml."""
+    z = await konfig(bot)
+    if z.get("gh_token"):
+        return z["gh_token"]
+
+    def _sekret() -> str | None:
+        try:
+            with open(bot.hass.config.path("secrets.yaml"), encoding="utf-8") as f:
+                for linia in f:
+                    if linia.split(":", 1)[0].strip() == "grazyna_zapas_github":
+                        return linia.split(":", 1)[1].strip().strip("\"'") or None
+        except OSError:
+            return None
+        return None
+
+    return await bot.hass.async_add_executor_job(_sekret)
+
+
+async def _pilnuj_czuwania(bot, k: Kanal) -> None:
+    """Dom: jeśli czuwanie na GitHubie zniknęło (przerwany łańcuch), uruchom je ponownie."""
+    st = await k.odczyt()
+    teraz = time.time()
+    if teraz - st["gh"] < MARTWY_PO or teraz - st["czuwam"] < CZUWANIE_ZGUBIONE:
+        return  # kopia pracuje albo czuwanie żyje
+    if teraz - getattr(bot, "_zapas_wznowiono", 0) < 20 * 60:
+        return  # niedawno wznawiane – daj mu czas na start
+    from homeassistant.components import persistent_notification
+    from homeassistant.helpers.aiohttp_client import async_get_clientsession
+
+    token = await _gh_token(bot)
+    z = await konfig(bot)
+    repo = z.get("repo", "Webdroonix/grazyna-zapas")
+    if not token:
+        persistent_notification.async_create(
+            bot.hass, "Czuwanie zapasowej Grażyny na GitHubie nie działa, a nie mam tokena, żeby je wznowić. "
+            "Dodaj `grazyna_zapas_github: <token>` do secrets.yaml albo uruchom ręcznie: "
+            f"https://github.com/{repo}/actions → Zapasowa Grażyna → Run workflow.",
+            title="Zapasowa Grażyna", notification_id="discord_dom_zapas_czuwanie")
+        return
+    bot._zapas_wznowiono = teraz
+    async with async_get_clientsession(bot.hass).post(
+        f"https://api.github.com/repos/{repo}/actions/workflows/zapas.yml/dispatches",
+        headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"},
+        json={"ref": "main"}, timeout=aiohttp.ClientTimeout(total=20),
+    ) as r:
+        if r.status == 204:
+            _LOGGER.warning("Zapas: czuwanie na GitHubie zniknęło – wznowiono")
+            persistent_notification.async_dismiss(bot.hass, "discord_dom_zapas_czuwanie")
+        else:
+            _LOGGER.error("Zapas: nie udało się wznowić czuwania (HTTP %s): %s", r.status, (await r.text())[:200])
