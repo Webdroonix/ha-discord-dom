@@ -63,9 +63,11 @@ def _pobierz_mp3(link: str) -> str | None:
         fraza = re.sub(r"\s*[\(\[][^\)\]]*(official|video|lyric|audio|hd|4k|teledysk)[^\)\]]*[\)\]]", "", fraza, flags=re.I).strip()
         try:
             with yt_dlp.YoutubeDL({"quiet": True, "no_warnings": True, "extract_flat": True}) as y:
-                wyniki = [e for e in (y.extract_info(f"scsearch8:{fraza}", download=False).get("entries") or []) if e and e.get("url")]
+                wyniki = [e for e in (y.extract_info(f"scsearch10:{fraza}", download=False).get("entries") or []) if e and e.get("url")]
             # pełna wersja, nie 30-sekundowy podgląd ani skrót
-            dobre = [e for e in wyniki if (e.get("duration") or 0) >= 150] or wyniki
+            dlugosc = [e for e in wyniki if 150 <= (e.get("duration") or 0) <= 480]
+            dobre = [e for e in dlugosc if not re.search(r"hour|godzin|remix|edit|version|cover|originally|karaoke|instrumental|slowed|sped|nightcore|\bmix\b|8d",
+                                                          e.get("title") or "", re.I)] or dlugosc
             if not dobre:
                 raise ValueError("brak wyników")
             with yt_dlp.YoutubeDL(baza) as y:
