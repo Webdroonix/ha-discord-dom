@@ -924,12 +924,30 @@ function swieta(T) {
         ${ch("dane", "🔒 Cudze dane – telefon, PESEL, adres, e-mail, numer konta → usunięcie wiadomości")}
         ${ch("caps", "🔡 CAPSLOCK i ściana emotek → usunięcie (3× w 10 min = ostrzeżenie)")}
         ${ch("scam", "🛑 Scam – „darmowe nitro”, fałszywe linki Discord/Steam, pliki .exe/.bat/.apk… → usunięcie + 24 h wyciszenia")}
-        <div class="rz"><div><label>Kary (pkt „Słuchaj administracji”): 1. ostrzeżenie · 2. 🔇 10 min · 3.–4. 🔇 1 h · 5+ 🔇 24 h · wyrzucenie od (ostrzeżeń w 30 dni, 0 = nigdy)</label>
+        <h3 style="margin:1em 0 .4em">⚖️ Kto decyduje o karze</h3>
+        <label class="mut" style="display:block"><input type="radio" name="tryb" value="ocena" style="width:auto" ${zs.tryb !== "auto" ? "checked" : ""}> 👀 <b>Do oceny administracji</b> – bot wrzuca zgłoszenie z przyciskami (✅ ok · ⚠️ ostrzeż · 🔇 1 h / 24 h · 👢 · 🔨), a karę wybieracie Wy. Sam usuwa tylko cudze dane, scam i rasizm/groźby.</label>
+        <label class="mut" style="display:block"><input type="radio" name="tryb" value="auto" style="width:auto" ${zs.tryb === "auto" ? "checked" : ""}> 🤖 Automatycznie – bot sam karze według progów poniżej</label>
+        <div class="rz"><div><label>Kanał zgłoszeń (tylko dla ekipy!)</label><select name="kanal_ocen">${kanaly("tekst")}</select></div>
+          <div><label>Pinguj rangi ${zs.ping_auto ? "(teraz automatycznie: admin + moderacja)" : ""}</label><select name="ping" multiple size="4">${rangiOpt(false)}</select></div></div>
+        <label class="mut" style="display:block"><input type="checkbox" name="pv" style="width:auto" ${zs.pv ? "checked" : ""}> 📩 Wysyłaj zgłoszenia też Tobie na PV (z przyciskami)</label>
+        <div class="rz"><div><label>Tryb automatyczny – kary: 1. ostrzeżenie · 2. 🔇 10 min · 3.–4. 🔇 1 h · 5+ 🔇 24 h · wyrzucenie od (ostrzeżeń w 30 dni, 0 = nigdy)</label>
           <input name="kick_po" type="number" min="0" max="50" value="${zs.kick_po}" style="max-width:120px"></div></div>
         <div class="rz" style="margin-top:8px"><button class="g">💾 Zapisz</button></div></form>
+      <h3 style="margin:1em 0 .4em">👀 Do oceny (${zs.oceny.filter(o => !o.decyzja).length})</h3><div id="zsOc">${zs.oceny.map(o => `<div class="k" style="margin:6px 0;padding:10px;${o.decyzja ? "opacity:.6" : ""}">
+        <b>#${esc(o.id)} · pkt ${o.nr}</b> – <b>${esc(o.nick)}</b>: ${esc(o.powod)} <span class="mut">${esc(o.t.replace("T", " ").slice(0, 16))}</span>
+        ${o.tresc ? `<div class="mut" style="margin:4px 0;white-space:pre-wrap">„${esc(o.tresc.slice(0, 300))}”</div>` : ""}${o.auto ? `<div class="mut">🤖 ${esc(o.auto)}</div>` : ""}
+        <div class="mut">ostrzeżeń w 30 dni: ${o.warny}</div>
+        ${o.decyzja ? `<div>Decyzja: <b>${esc(o.opcje.find(x => x[0] === o.decyzja)?.slice(1).join(" ") || o.decyzja)}</b> – ${esc(o.kto || "")} ${esc(o.wynik || "")}</div>`
+          : `<div class="rz" style="margin-top:6px">${o.opcje.map(([k, e, n]) => `<button type="button" class="${["kick", "ban"].includes(k) ? "r" : k === "ok" ? "g" : ""}" data-oc="${esc(o.id)}" data-co="${k}">${e} ${esc(n)}</button>`).join("")}</div>`}</div>`).join("") || '<p class="mut">Nic nie czeka 🎉</p>'}</div>
       <details style="margin-top:8px"><summary class="mut" style="cursor:pointer">Punkty, których pilnuje (${zs.punkty.length})</summary><ol class="mut" style="padding-left:1.2em">${zs.punkty.map(p => `<li value="${p.nr}">${esc(p.t)}</li>`).join("")}</ol></details>`;
     const f = $("#fZs");
-    f.onsubmit = e => { e.preventDefault(); zrob(e.submitter, () => api("zasady_ust", {wl: f.wl.checked, ai: f.ai.checked, nick: f.nick.checked, dane: f.dane.checked, caps: f.caps.checked, scam: f.scam.checked, kick_po: f.kick_po.value}), "Zapisane 📜"); };
+    f.kanal_ocen.value = zs.kanal_ocen; [...f.ping.options].forEach(o => o.selected = zs.ping.includes(o.value));
+    let pingRuszany = false; f.ping.onchange = () => pingRuszany = true;
+    f.onsubmit = e => { e.preventDefault(); zrob(e.submitter, () => api("zasady_ust", {wl: f.wl.checked, ai: f.ai.checked, nick: f.nick.checked, dane: f.dane.checked, caps: f.caps.checked, scam: f.scam.checked, kick_po: f.kick_po.value,
+      tryb: f.tryb.value, kanal_ocen: f.kanal_ocen.value, pv: f.pv.checked, ping_auto: zs.ping_auto && !pingRuszany, ping: [...f.ping.selectedOptions].map(o => o.value)}), "Zapisane 📜"); };
+    $("#zsOc").onclick = e => { const bt = e.target.closest("[data-oc]"); if (!bt) return;
+      if (["kick", "ban"].includes(bt.dataset.co) && !confirm(bt.textContent.trim() + " – na pewno?")) return;
+      zrob(bt, () => api("ocena", {id: bt.dataset.oc, co: bt.dataset.co}), w => "Zapisane: " + w).then(w => { if (w) bt.parentNode.outerHTML = `<div>✔️ ${esc(w)}</div>`; }); };
   }).catch(e => $("#kZs").innerHTML = `<p class="err">${esc(e.message)}</p>`);
   T.insertAdjacentHTML("beforeend", `<div class="k" id="kOc"><h2>🛡️ Ochrona serwera</h2><p class="mut">Wczytuję…</p></div>`);
   api("ochrona").then(oc => {

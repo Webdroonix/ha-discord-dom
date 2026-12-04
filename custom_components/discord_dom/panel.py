@@ -1022,14 +1022,32 @@ class Panel:
                     raise Blad(str(err)) from err
                 self.loguj(login, f"🎭 self-role ({g.name}): {len(role)} rang")
                 return True
-            if akcja in ("zasady", "zasady_ust"):
+            if akcja in ("zasady", "zasady_ust", "ocena"):
                 zs = mod("zasady")
                 if akcja == "zasady":
-                    return {**zs.ust(b, g.id), "punkty": [{"nr": n, "t": t} for n, t in zs.punkty(b, g.id).items()]}
+                    u = zs.ust(b, g.id)
+                    ch = zs._kanal_ocen(b, g)
+                    oc = sorted(((k, o) for k, o in (b.serwer(g.id).get("oceny") or {}).items()), key=lambda x: -int(x[0]))
+                    return {**u, "ping": [str(r.id) for r in zs.role_ekipy(b, g)], "ping_auto": u.get("ping") is None,
+                            "kanal_ocen": str(ch.id) if ch else "", "punkty": [{"nr": n, "t": t} for n, t in zs.punkty(b, g.id).items()],
+                            "oceny": [{"id": k, **{x: v for x, v in o.items() if x not in ("uid", "msg", "kanal", "wiad")}, "uid": str(o["uid"]),
+                                       "opcje": [[op, *zs.DECYZJE[op][:2]] for op in o.get("opcje", [])]} for k, o in oc[:60]]}
+                if akcja == "ocena":
+                    kto = (self.dane["konta"].get(login) or {}).get("nazwa") or login
+                    try:
+                        return await zs.decyduj(b, g, str(d.get("id")), str(d.get("co")), f"{kto} (panel)")
+                    except (ValueError, KeyError) as err:
+                        raise Blad(str(err)) from err
                 u = b.serwer(g.id).setdefault("zasady", {})
-                for k in ("wl", "ai", "dane", "caps", "scam", "nick"):
+                for k in ("wl", "ai", "dane", "caps", "scam", "nick", "pv"):
                     u[k] = bool(d.get(k))
                 u["kick_po"] = max(0, min(int(d.get("kick_po") or 0), 50))
+                u["tryb"] = "auto" if d.get("tryb") == "auto" else "ocena"
+                k = str(d.get("kanal_ocen") or "")
+                if k and not isinstance(g.get_channel(int(k)), nextcord.TextChannel):
+                    raise Blad("Wybierz kanał tekstowy")
+                u["kanal_ocen"] = int(k) if k else None
+                u["ping"] = None if d.get("ping_auto") else [int(x) for x in (d.get("ping") or []) if g.get_role(int(x))][:10]
                 await b.zapisz()
                 self.loguj(login, f"📜 pilnowanie regulaminu ({g.name})")
                 return True
