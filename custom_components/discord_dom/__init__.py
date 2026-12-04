@@ -171,6 +171,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     entry.async_on_unload(async_track_time_change(hass, streamy, minute=list(range(1, 60, 3)), second=30))
     entry.async_on_unload(entry.add_update_listener(_przeladuj))
+
+    from homeassistant.const import EVENT_HOMEASSISTANT_STOP
+
+    from . import zapas as ZP
+
+    async def _zamykanie(_ev) -> None:
+        await ZP.zapowiedz_restart(bot)
+
+    entry.async_on_unload(hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, _zamykanie))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 

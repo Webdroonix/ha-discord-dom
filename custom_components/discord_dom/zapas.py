@@ -25,7 +25,9 @@ API = "https://discord.com/api/v10"
 PULS_DOM = "🏠 dom"
 PULS_GH = "☁️ gh"
 STAN = "💾 stan"
-MARTWY_PO = 6 * 60  # puls starszy niż 6 min = strona nie działa
+MARTWY_PO = 6 * 60  # puls kopii starszy niż 6 min = kopia nie działa
+DOM_CISZA = 90  # dom milczy tyle s (bez zapowiedzianego restartu) -> kopia przejmuje
+DOM_CISZA_RESTART = 6 * 60  # dom zapowiedział restart HA -> poczekaj dłużej
 TRYB_ZAPAS = os.environ.get("DISCORD_DOM_TRYB") == "zapas"
 
 
@@ -64,13 +66,14 @@ class Kanal:
         await self._req("POST", f"/channels/{self.kid}/messages", json={"content": tresc})
 
     async def odczyt(self) -> dict:
-        """{'dom': (ts, oddaj), 'gh': ts, 'stan': (ts, skąd, url)}"""
-        out: dict[str, Any] = {"dom": (0.0, False), "gh": 0.0, "stan": None}
+        """{'dom': (ts, oddaj), 'restart': bool, 'gh': ts, 'stan': (ts, skąd, url)}"""
+        out: dict[str, Any] = {"dom": (0.0, False), "restart": False, "gh": 0.0, "stan": None}
         for m in await self.wiadomosci():
             cz = m["content"].split()
             try:
                 if m["content"].startswith(PULS_DOM):
                     out["dom"] = (float(cz[2]), "oddaj" in cz)
+                    out["restart"] = "restart" in cz
                 elif m["content"].startswith(PULS_GH):
                     out["gh"] = float(cz[2])
                 elif m["content"].startswith(STAN) and m.get("attachments"):
@@ -100,6 +103,13 @@ class Kanal:
         async with self.s.get(url, timeout=aiohttp.ClientTimeout(total=60)) as r:
             r.raise_for_status()
             return json.loads(Fernet(klucz.encode()).decrypt(await r.read()))
+
+
+def dom_milczy(st: dict) -> bool:
+    """Czy kopia powinna przejąć pracę (dom milczy, a kopia nie działa)."""
+    teraz = time.time()
+    cisza = DOM_CISZA_RESTART if st.get("restart") else DOM_CISZA
+    return teraz - st["dom"][0] > cisza and (st["gh"] == 0 or teraz - st["gh"] > MARTWY_PO)
 
 
 def skrot(dane: dict) -> str:
@@ -145,8 +155,8 @@ async def przed_startem(bot) -> None:
         if time.time() - st["gh"] < MARTWY_PO:
             _LOGGER.warning("Zapas: działa kopia na GitHubie – proszę o oddanie pracy")
             await k.puls(PULS_DOM, f"{time.time():.0f} oddaj")
-            for _ in range(40):  # do ~6 min
-                await asyncio.sleep(9)
+            for _ in range(90):  # do ~6 min
+                await asyncio.sleep(4)
                 st = await k.odczyt()
                 if st["gh"] == 0:
                     break
@@ -180,7 +190,7 @@ async def petla(bot) -> None:
                 await k.puls(PULS_GH, f"{time.time():.0f}")
                 dom_ts, oddaj = (await k.odczyt())["dom"]
                 koniec = (oddaj and dom_ts > start) or (time.time() - start > limit)
-                if koniec or n % 10 == 0:
+                if koniec or n % 30 == 0:
                     h = skrot(bot.dane)
                     if h != ostatni or koniec:
                         await k.wyslij_stan(bot.dane, z["klucz"], "gh")
@@ -188,15 +198,14 @@ async def petla(bot) -> None:
                 if koniec:
                     powod = "dom wrócił" if oddaj and dom_ts > start else "limit czasu GitHuba"
                     _LOGGER.warning("Zapas: kończę (%s)", powod)
-                    if powod != "dom wrócił":
-                        await _nastepna_zmiana()
+                    await _nastepna_zmiana()  # limit: kolejna kopia; powrót domu: znowu czuwanie
                     await k.puls(PULS_GH, "0")
                     await bot.stop()
                     bot.hass.async_create_task(bot.hass.async_stop(0))
                     return
             else:
                 await k.puls(PULS_DOM, f"{time.time():.0f}")
-                if n % 5 == 0 and time.time() - (await k.odczyt())["gh"] > MARTWY_PO:
+                if n % 20 == 0 and time.time() - (await k.odczyt())["gh"] > MARTWY_PO:
                     h = skrot(bot.dane)
                     if h != ostatni:
                         await k.wyslij_stan(bot.dane, z["klucz"], "dom")
@@ -206,7 +215,7 @@ async def petla(bot) -> None:
         except Exception:  # noqa: BLE001
             _LOGGER.warning("Zapas: błąd pulsu", exc_info=True)
         n += 1
-        await asyncio.sleep(60 if TRYB_ZAPAS else 120)
+        await asyncio.sleep(20 if TRYB_ZAPAS else 30)
 
 
 async def _nastepna_zmiana() -> None:
@@ -220,3 +229,16 @@ async def _nastepna_zmiana() -> None:
         json={"ref": os.environ.get("GITHUB_REF_NAME", "main")},
     ) as r:
         _LOGGER.warning("Zapas: następna zmiana na GitHubie – HTTP %s", r.status)
+
+
+async def zapowiedz_restart(bot) -> None:
+    """Dom: HA się zamyka (restart/aktualizacja) – kopia ma poczekać dłużej, zanim przejmie."""
+    z = await konfig(bot)
+    if TRYB_ZAPAS or not z.get("kanal"):
+        return
+    from homeassistant.helpers.aiohttp_client import async_get_clientsession
+
+    try:
+        await asyncio.wait_for(Kanal(async_get_clientsession(bot.hass), bot.token, z["kanal"]).puls(PULS_DOM, f"{time.time():.0f} restart"), 8)
+    except Exception:  # noqa: BLE001
+        _LOGGER.debug("Zapas: nie zapisano zapowiedzi restartu", exc_info=True)
