@@ -56,11 +56,40 @@ def _yt_info(zapytanie: str, plaska: bool) -> dict:
         "extract_flat": "in_playlist" if plaska else False,
         "playlistend": MAX_PLAYLISTA,
     }
-    with yt_dlp.YoutubeDL(opcje) as y:
-        info = y.extract_info(zapytanie, download=False)
+    try:
+        with yt_dlp.YoutubeDL(opcje) as y:
+            info = y.extract_info(zapytanie, download=False)
+    except Exception as err:  # noqa: BLE001 – YouTube blokuje serwery w chmurze („Sign in to confirm you're not a bot”)
+        if plaska or zapytanie.startswith(("scsearch", "https://soundcloud.com")):
+            raise
+        fraza = _fraza_zastepcza(zapytanie)
+        if not fraza:
+            raise
+        _LOGGER.warning("YouTube odmówił (%s) – szukam na SoundCloud: %s", str(err)[:120], fraza)
+        with yt_dlp.YoutubeDL({**opcje, "default_search": "scsearch1"}) as y:
+            info = y.extract_info(f"scsearch1:{fraza}", download=False)
     if not plaska and info.get("entries"):
+        if not info["entries"]:
+            raise ValueError("Nic nie znaleziono")
         info = info["entries"][0]
     return info
+
+
+def _fraza_zastepcza(zapytanie: str) -> str | None:
+    """Tytuł do wyszukania gdzie indziej: z „ytsearch1:…” albo z oEmbed YouTube (działa bez logowania)."""
+    if zapytanie.startswith("ytsearch"):
+        return zapytanie.split(":", 1)[1].replace(" audio", "").strip() or None
+    if YT_RE.search(zapytanie):
+        import urllib.parse
+        import urllib.request
+
+        try:
+            url = "https://www.youtube.com/oembed?format=json&url=" + urllib.parse.quote(zapytanie.split("&")[0], safe="")
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=10) as r:
+                return json.loads(r.read()).get("title")
+        except Exception:  # noqa: BLE001
+            return None
+    return zapytanie
 
 
 async def _spotify(rodzaj: str, sid: str) -> tuple[str, list[str]]:
