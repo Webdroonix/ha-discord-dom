@@ -202,13 +202,29 @@ async def zglos(bot, g: nextcord.Guild, m: nextcord.Member, nr: int, tekst_pkt: 
         except nextcord.HTTPException as err:
             _LOGGER.warning("Regulamin: nie mogę wysłać zgłoszenia: %s", err)
     if ust(bot, g.id)["pv"]:
-        for uid in getattr(bot, "wlasciciele", set()):
-            u = bot.client.get_user(uid)
+        o["dm"] = []
+        for u in ekipa(bot, g, m.id):
             try:
-                await u.send(embed=_embed_oceny(o), view=_view_oceny(o, f"{oid}@{g.id}"))
+                w = await u.send(f"🚨 **Coś się dzieje na {g.name}** – zgłoszenie do oceny:", embed=_embed_oceny(o), view=_view_oceny(o, f"{oid}@{g.id}"))
+                o["dm"].append([w.channel.id, w.id])
             except (nextcord.HTTPException, AttributeError):
                 pass
     await bot.zapisz()
+
+
+def ekipa(bot, g: nextcord.Guild, bez: int = 0) -> list:
+    """Kto dostaje PV: właściciele bota + osoby z pingowanych rang (admin/moderacja), bez botów i bez sprawcy."""
+    ludzie: dict[int, object] = {}
+    for uid in getattr(bot, "wlasciciele", set()):
+        u = bot.client.get_user(uid)
+        if u:
+            ludzie[uid] = u
+    for rola in role_ekipy(bot, g):
+        for m in rola.members:
+            if not m.bot:
+                ludzie[m.id] = m
+    ludzie.pop(bez, None)
+    return list(ludzie.values())[:25]
 
 
 async def decyduj(bot, g: nextcord.Guild, oid: str, co: str, kto: str) -> str:
@@ -271,6 +287,12 @@ async def decyduj(bot, g: nextcord.Guild, oid: str, co: str, kto: str) -> str:
             ch = g.get_channel(int(o["wiad"][0]))
             await ch.get_partial_message(int(o["wiad"][1])).edit(embed=_embed_oceny(o), view=None)
         except (nextcord.HTTPException, AttributeError):
+            pass
+    for kid, mid in o.get("dm", []):  # PV reszty ekipy – pokaż decyzję, zdejmij przyciski
+        try:
+            await bot.client.get_partial_messageable(int(kid), type=nextcord.ChannelType.private).get_partial_message(int(mid)).edit(
+                content=f"✔️ Załatwione przez {kto}", embed=_embed_oceny(o), view=None)
+        except (nextcord.HTTPException, AttributeError, TypeError):
             pass
     return wynik or DECYZJE[co][1]
 

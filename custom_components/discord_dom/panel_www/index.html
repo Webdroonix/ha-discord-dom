@@ -929,7 +929,7 @@ function swieta(T) {
         <label class="mut" style="display:block"><input type="radio" name="tryb" value="auto" style="width:auto" ${zs.tryb === "auto" ? "checked" : ""}> 🤖 Automatycznie – bot sam karze według progów poniżej</label>
         <div class="rz"><div><label>Kanał zgłoszeń (tylko dla ekipy!)</label><select name="kanal_ocen">${kanaly("tekst")}</select></div>
           <div><label>Pinguj rangi ${zs.ping_auto ? "(teraz automatycznie: admin + moderacja)" : ""}</label><select name="ping" multiple size="4">${rangiOpt(false)}</select></div></div>
-        <label class="mut" style="display:block"><input type="checkbox" name="pv" style="width:auto" ${zs.pv ? "checked" : ""}> 📩 Wysyłaj zgłoszenia też Tobie na PV (z przyciskami)</label>
+        <label class="mut" style="display:block"><input type="checkbox" name="pv" style="width:auto" ${zs.pv ? "checked" : ""}> 📩 Wysyłaj zgłoszenia na PV Tobie i całej ekipie z pingowanych rang (z przyciskami – po decyzji u wszystkich pokaże się, kto załatwił)</label>
         <div class="rz"><div><label>Tryb automatyczny – kary: 1. ostrzeżenie · 2. 🔇 10 min · 3.–4. 🔇 1 h · 5+ 🔇 24 h · wyrzucenie od (ostrzeżeń w 30 dni, 0 = nigdy)</label>
           <input name="kick_po" type="number" min="0" max="50" value="${zs.kick_po}" style="max-width:120px"></div></div>
         <div class="rz" style="margin-top:8px"><button class="g">💾 Zapisz</button></div></form>

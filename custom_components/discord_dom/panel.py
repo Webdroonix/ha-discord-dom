@@ -1030,7 +1030,7 @@ class Panel:
                     oc = sorted(((k, o) for k, o in (b.serwer(g.id).get("oceny") or {}).items()), key=lambda x: -int(x[0]))
                     return {**u, "ping": [str(r.id) for r in zs.role_ekipy(b, g)], "ping_auto": u.get("ping") is None,
                             "kanal_ocen": str(ch.id) if ch else "", "punkty": [{"nr": n, "t": t} for n, t in zs.punkty(b, g.id).items()],
-                            "oceny": [{"id": k, **{x: v for x, v in o.items() if x not in ("uid", "msg", "kanal", "wiad")}, "uid": str(o["uid"]),
+                            "oceny": [{"id": k, **{x: v for x, v in o.items() if x not in ("uid", "msg", "kanal", "wiad", "dm")}, "uid": str(o["uid"]),
                                        "opcje": [[op, *zs.DECYZJE[op][:2]] for op in o.get("opcje", [])]} for k, o in oc[:60]]}
                 if akcja == "ocena":
                     kto = (self.dane["konta"].get(login) or {}).get("nazwa") or login
