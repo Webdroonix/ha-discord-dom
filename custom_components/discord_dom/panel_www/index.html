@@ -631,7 +631,7 @@ async function logi(T) {
       <p class="mut">Usunięte wiadomości mają treść tylko wtedy, gdy zostały wysłane po starcie bota. Zapisuję ostatnie 1000 zdarzeń.</p></div>
     <div class="k"><h2>📤 Gdzie wysyłać logi na Discordzie</h2>
       <p class="mut">Dla każdego rodzaju wybierz kanał. „— domyślny —” = kanał-dziennik z góry (jeśli zaznaczone kopiowanie), inaczej tylko w panelu. Najlepiej prywatne kanały widoczne tylko dla administracji.</p>
-      <div class="staty" id="lKk" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">${[...Object.entries(LOGI_R), ["linki", "🔗 Linki"], ["warny", "⚠️ Ostrzeżenia"]].map(([k, n]) =>
+      <div class="staty" id="lKk" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">${[...Object.entries(LOGI_R), ["linki", "🔗 Linki"], ["warny", "⚠️ Ostrzeżenia"], ["tickety", "🎫 Zgłoszenia (tickety)"]].map(([k, n]) =>
         `<label class="os" style="margin:0;display:flex;align-items:center;gap:8px"><span style="flex:0 0 120px">${n}</span><select data-r="${k}" style="flex:1;min-width:0"><option value="">— domyślny —</option>${kanaly("tekst")}</select></label>`).join("")}</div>
       <div class="rz" style="margin-top:10px"><button type="button" class="b" id="lKkWsz">Ustaw jeden kanał dla wszystkich</button><button type="button" class="g" id="lKkZap">💾 Zapisz kanały logów</button></div></div>
     <div class="k"><h2>📨 Zaproszenia</h2>
@@ -913,6 +913,46 @@ function swieta(T) {
     $("#srW").onclick = e => { const role = [...$("#srL").querySelectorAll(".srw")].map(w => ({emoji: w.querySelector(".se").value.trim(), id: w.querySelector(".sr").value, opis: w.querySelector(".so").value.trim()})).filter(r => r.id);
       zrob(e.target, () => api("self_role_wyslij", {kanal: $("#srK").value, tytul: $("#srT").value, opis: $("#srO").value, role}), "Wiadomość z rangami wysłana 🎭"); };
   }).catch(e => $("#kSug").innerHTML = `<p class="err">${esc(e.message)}</p>`);
+  T.insertAdjacentHTML("beforeend", `<div class="k" id="kTk"><h2>🎫 Zgłoszenia (tickety)</h2><p class="mut">Wczytuję…</p></div><div class="k" id="kGw"><h2>🎉 Konkursy</h2><p class="mut">Wczytuję…</p></div>`);
+  const tkLaduj = () => api("tickety").then(tk => {
+    $("#kTk").innerHTML = `<h2>🎫 Zgłoszenia (tickety)</h2>
+      <p class="mut">Bot wyśle wiadomość z przyciskiem <b>🎫 Otwórz zgłoszenie</b>. Klik → okienko z tematem → prywatny kanał tylko dla tej osoby, wybranej rangi i administracji (przyciski 🙋 Przejmij / 🔒 Zamknij). Po zamknięciu zapis rozmowy idzie do logów (typ „Zgłoszenia”) i na PV autora. Działa też <code>/ticket</code>.</p>
+      <div class="rz"><div><label>Kanał z przyciskiem</label><select id="tkK">${kanaly("tekst")}</select></div>
+        <div><label>Kategoria na zgłoszenia</label><select id="tkKat"><option value="">— ta sama co kanał z przyciskiem —</option>${tk.kategorie.map(k => `<option value="${esc(k.id)}">📁 ${esc(k.nazwa)}</option>`).join("")}</select></div>
+        <div><label>Ranga wsparcia (widzi zgłoszenia)</label><select id="tkR">${rangiOpt(false, "— tylko administracja —")}</select></div></div>
+      <div class="rz"><div><label>Tytuł</label><input id="tkT" value="${esc(tk.tytul || "")}" placeholder="🎫 Potrzebujesz pomocy?"></div></div>
+      <label>Opis (puste = domyślny)</label><textarea id="tkO" style="min-height:50px" placeholder="Masz problem, pytanie albo chcesz coś zgłosić administracji? Kliknij przycisk poniżej…">${esc(tk.opis || "")}</textarea>
+      <div class="rz" style="margin-top:8px"><button type="button" class="g" id="tkW">📤 Wyślij / zaktualizuj</button></div>
+      <h3 style="margin:1em 0 .4em">Otwarte (${tk.otwarte.length})</h3>
+      ${tk.otwarte.length ? `<table class="resp">${tk.otwarte.map(t => `<tr><td>#${String(t.nr).padStart(4, "0")}</td><td><b>${esc(t.autor_nazwa)}</b></td><td>${esc((t.temat || "").slice(0, 100))}</td><td class="mut">${esc((t.t || "").slice(0, 16).replace("T", " "))}</td><td><button class="r" data-tkz="${esc(t.kanal)}">🔒 Zamknij</button></td></tr>`).join("")}</table>` : '<p class="mut">Brak otwartych zgłoszeń 🎉</p>'}
+      ${tk.historia.length ? `<details style="margin-top:8px"><summary class="mut" style="cursor:pointer">Zamknięte (${tk.historia.length})</summary><table class="resp">${tk.historia.map(t => `<tr><td>#${String(t.nr).padStart(4, "0")}</td><td>${esc(t.autor_nazwa)}</td><td>${esc((t.temat || "").slice(0, 100))}</td><td class="mut">zamknął/a ${esc(t.zamknal || "?")} · ${esc((t.koniec || "").slice(0, 16).replace("T", " "))}</td></tr>`).join("")}</table></details>` : ""}`;
+    $("#tkK").value = tk.kanal || ([...$("#tkK").options].find(o => /ticket|zg[lł]osz|pomoc|support/i.test(o.text))?.value || "");
+    $("#tkKat").value = tk.kategoria; $("#tkR").value = tk.rola;
+    $("#tkW").onclick = e => zrob(e.target, () => api("tickety_ust", {kanal: $("#tkK").value, kategoria: $("#tkKat").value, rola: $("#tkR").value, tytul: $("#tkT").value, opis: $("#tkO").value}), "Panel zgłoszeń wysłany 🎫");
+    $("#kTk").querySelectorAll("[data-tkz]").forEach(bt => bt.onclick = e => { if (confirm("Zamknąć to zgłoszenie? Kanał zostanie usunięty, zapis trafi do logów.")) zrob(e.target, () => api("ticket_zamknij", {kanal: bt.dataset.tkz}), "Zgłoszenie zamknięte 🔒").then(() => setTimeout(tkLaduj, 6000)); });
+  }).catch(e => $("#kTk").innerHTML = `<p class="err">${esc(e.message)}</p>`);
+  tkLaduj();
+  const gwLaduj = () => api("konkursy").then(gw => {
+    const kiedy = t => new Date(t).toLocaleString("pl-PL", {dateStyle: "short", timeStyle: "short"});
+    $("#kGw").innerHTML = `<h2>🎉 Konkursy (giveaway)</h2>
+      <p class="mut">Wiadomość z nagrodą i przyciskiem <b>🎉 Dołącz</b>. Po czasie bot sam losuje zwycięzców, ogłasza ich i wysyła im PV. Na Discordzie: <code>/konkurs</code>.</p>
+      <form id="fGw"><div class="rz"><div><label>Nagroda</label><input name="n" maxlength="200" required placeholder="np. Nitro Basic 🎁"></div>
+        <div style="flex:0 0 130px"><label>Czas</label><input name="c" required placeholder="1d, 2h, 30m" value="1d"></div>
+        <div style="flex:0 0 110px"><label>Zwycięzców</label><input name="i" type="number" min="1" max="20" value="1"></div>
+        <div><label>Kanał</label><select name="k">${kanaly("tekst")}</select></div></div>
+      <label>Opis / zasady (opcjonalnie)</label><textarea name="o" maxlength="1500" style="min-height:50px" placeholder="np. Trzeba być na serwerze w chwili losowania 🍀"></textarea>
+      <div class="rz" style="margin-top:8px"><button class="g">🎉 Start konkursu</button></div></form>
+      ${gw.length ? `<table class="resp" style="margin-top:10px">${gw.map(x => `<tr><td><b>${esc(x.nagroda)}</b></td><td>👥 ${x.ludzie} · 🏆 ${x.ile}</td>
+        <td class="mut">${x.zakonczony ? "zakończony " + kiedy(x.koniec) + (x.wygrani.length ? " · " + esc(x.wygrani.join(", ")) : "") : "koniec " + kiedy(x.koniec)}</td>
+        <td>${x.zakonczony ? `<button data-gwp="${esc(x.id)}">🔁 Losuj ponownie</button>` : `<button class="r" data-gwk="${esc(x.id)}">⏹️ Zakończ teraz</button>`}</td></tr>`).join("")}</table>` : ""}`;
+    const f = $("#fGw");
+    f.k.value = [...f.k.options].find(o => /konkurs|giveaway|og[lł]osz/i.test(o.text))?.value || f.k.value;
+    f.onsubmit = e => { e.preventDefault(); zrob(e.submitter, () => api("konkurs", {nagroda: f.n.value, czas: f.c.value, ile: f.i.value, kanal: f.k.value, opis: f.o.value}), "Konkurs wystartował 🎉").then(gwLaduj); };
+    $("#kGw").querySelectorAll("[data-gwk],[data-gwp]").forEach(bt => bt.onclick = e => {
+      const pon = !!bt.dataset.gwp; if (!confirm(pon ? "Wylosować nowych zwycięzców (bez poprzednich)?" : "Zakończyć konkurs teraz i wylosować zwycięzców?")) return;
+      zrob(e.target, () => api(pon ? "konkurs_ponownie" : "konkurs_koniec", {id: bt.dataset.gwp || bt.dataset.gwk}), "Wylosowane 🏆").then(gwLaduj); });
+  }).catch(e => $("#kGw").innerHTML = `<p class="err">${esc(e.message)}</p>`);
+  gwLaduj();
   T.insertAdjacentHTML("beforeend", `<div class="k" id="kBoost"><h2>💎 Boosty</h2><p class="mut">Wczytuję…</p></div>`);
   api("boost").then(bo => {
     $("#kBoost").innerHTML = `<h2>💎 Boosty <span class="mut">(${bo.ile} · poziom ${bo.poziom})</span></h2>

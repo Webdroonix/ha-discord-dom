@@ -458,6 +458,7 @@ class Panel:
                            if isinstance(ch, (nextcord.TextChannel, nextcord.VoiceChannel))],
                 "rangi": [{"id": str(r.id), "nazwa": r.name, "kolor": f"#{r.colour.value:06x}", "moge": r < g.me.top_role and not r.managed}
                           for r in sorted(g.roles, key=lambda r: -r.position) if not r.is_default()],
+                "kategorie": [{"id": str(k.id), "nazwa": k.name} for k in g.categories],
                 "przebrany": bool(b.serwer(g.id).get("przebranie")),
                 "ikona_swieta": bool(b.serwer(g.id).get("ikona_swieta")),
                 "status_wlasny": b.dane.get("status_wlasny") or "", "powitanie": b.serwer(g.id).get("powitanie") or "", "powitanie_kanal": str(b.serwer(g.id).get("powitanie_kanal") or ""),
@@ -899,6 +900,62 @@ class Panel:
                     raise Blad(str(err)) from err
                 self.loguj(login, f"🎭 self-role ({g.name}): {len(role)} rang")
                 return True
+            if akcja in ("tickety", "tickety_ust", "ticket_zamknij"):
+                tk = mod("tickety")
+                u = tk.ust(b, g.id)
+                if akcja == "tickety":
+                    return {"kanal": str(u.get("kanal") or ""), "kategoria": str(u.get("kategoria") or ""), "rola": str(u.get("rola") or ""),
+                            "tytul": u.get("tytul", ""), "opis": u.get("opis", ""),
+                            "kategorie": [{"id": str(k.id), "nazwa": k.name} for k in g.categories],
+                            "otwarte": [{"kanal": cid, "nazwa": getattr(g.get_channel(int(cid)), "name", "?"), **{k: v for k, v in t.items() if k != "autor"},
+                                         "autor": str(t["autor"])} for cid, t in (u.get("otwarte") or {}).items()],
+                            "historia": [{**h, "autor": str(h.get("autor"))} for h in (u.get("historia") or [])[:30]]}
+                if akcja == "ticket_zamknij":
+                    ch = g.get_channel(int(d.get("kanal") or 0))
+                    if not isinstance(ch, nextcord.TextChannel):
+                        u.get("otwarte", {}).pop(str(d.get("kanal")), None)
+                        await b.zapisz()
+                        return True
+                    kto = g.get_member(int((self.dane["konta"].get(login) or {}).get("discord_id") or 0))
+                    b.hass.async_create_task(tk.zamknij(b, g, ch, kto or g.me))
+                    self.loguj(login, f"🎫 zamknięte zgłoszenie {ch.name} ({g.name})")
+                    return True
+                for pole, typ in (("kategoria", nextcord.CategoryChannel), ("rola", None)):
+                    v = str(d.get(pole) or "")
+                    if v and typ and not isinstance(g.get_channel(int(v)), typ):
+                        raise Blad("Wybierz kategorię")
+                    if v and pole == "rola" and not g.get_role(int(v)):
+                        raise Blad("Nie ma takiej rangi")
+                    u[pole] = int(v) if v else None
+                try:
+                    await tk.wyslij_panel(b, g, int(d.get("kanal") or 0), str(d.get("tytul") or "")[:200], str(d.get("opis") or "")[:1500])
+                except ValueError as err:
+                    raise Blad(str(err)) from err
+                self.loguj(login, f"🎫 panel zgłoszeń ({g.name})")
+                return True
+            if akcja in ("konkursy", "konkurs", "konkurs_koniec", "konkurs_ponownie"):
+                kk = mod("konkursy")
+                lista = kk._lista(b, g.id)
+                if akcja == "konkursy":
+                    return sorted([{"id": mid, **{k: v for k, v in x.items() if k not in ("uczestnicy", "wygrani", "od")},
+                                    "ludzie": len(x["uczestnicy"]),
+                                    "wygrani": [getattr(g.get_member(int(w)), "display_name", str(w)) for w in x.get("wygrani", [])]}
+                                   for mid, x in lista.items()], key=lambda x: (x["zakonczony"], x["koniec"]))[:40]
+                try:
+                    if akcja == "konkurs":
+                        dl = kk.czas(str(d.get("czas") or ""))
+                        if not dl:
+                            raise Blad("Czas wpisz np. 30m, 2h, 1d, 1d12h")
+                        if not str(d.get("nagroda") or "").strip():
+                            raise Blad("Wpisz nagrodę")
+                        await kk.utworz(b, g, int(d.get("kanal") or 0), str(d["nagroda"]).strip(), dl, int(d.get("ile") or 1), str(d.get("opis") or ""))
+                        self.loguj(login, f"🎉 konkurs „{d['nagroda']}” ({g.name})")
+                        return True
+                    w = await kk.zakoncz(b, g, str(d.get("id")), ponownie=akcja == "konkurs_ponownie")
+                except ValueError as err:
+                    raise Blad(str(err)) from err
+                self.loguj(login, f"🎉 {akcja} ({g.name})")
+                return {"wygrani": [getattr(g.get_member(int(x)), "display_name", str(x)) for x in w]}
             if akcja in ("boost", "boost_ust", "boost_test"):
                 bs = mod("boost")
                 u = bs.ust(b, g.id)
