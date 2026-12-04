@@ -311,18 +311,18 @@ async def _pilnuj_czuwania(bot, k: Kanal) -> None:
         return  # kopia pracuje albo czuwanie żyje
     if teraz - getattr(bot, "_zapas_wznowiono", 0) < 20 * 60:
         return  # niedawno wznawiane – daj mu czas na start
-    from homeassistant.components import persistent_notification
     from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
     token = await _gh_token(bot)
     z = await konfig(bot)
     repo = z.get("repo", "Webdroonix/grazyna-zapas")
+    link = f"https://github.com/{repo}/actions/workflows/zapas.yml"
     if not token:
-        persistent_notification.async_create(
-            bot.hass, "Czuwanie zapasowej Grażyny na GitHubie nie działa, a nie mam tokena, żeby je wznowić. "
-            "Dodaj `grazyna_zapas_github: <token>` do secrets.yaml albo uruchom ręcznie: "
-            f"https://github.com/{repo}/actions → Zapasowa Grażyna → Run workflow.",
-            title="Zapasowa Grażyna", notification_id="discord_dom_zapas_czuwanie")
+        bot._zapas_wznowiono = teraz  # przypomnienie na PV najwyżej co 20 min
+        await _pv_wlasciciel(bot, "⚠️ Zapas Grażyny nie czuwa",
+            "Kopia zapasowa na GitHubie nie czuwa, więc przy awarii prądu/serwera nikt nie przejmie bota.\n\n"
+            f"Uruchom ręcznie: {link} → **Run workflow**.\n"
+            "Żebym robiła to sama, dodaj `grazyna_zapas_github: <token>` w secrets.yaml.")
         return
     bot._zapas_wznowiono = teraz
     async with async_get_clientsession(bot.hass).post(
@@ -332,6 +332,18 @@ async def _pilnuj_czuwania(bot, k: Kanal) -> None:
     ) as r:
         if r.status == 204:
             _LOGGER.warning("Zapas: czuwanie na GitHubie zniknęło – wznowiono")
-            persistent_notification.async_dismiss(bot.hass, "discord_dom_zapas_czuwanie")
         else:
-            _LOGGER.error("Zapas: nie udało się wznowić czuwania (HTTP %s): %s", r.status, (await r.text())[:200])
+            blad = (await r.text())[:200]
+            _LOGGER.error("Zapas: nie udało się wznowić czuwania (HTTP %s): %s", r.status, blad)
+            await _pv_wlasciciel(bot, "⚠️ Nie mogę wznowić zapasu Grażyny",
+                f"GitHub odpowiedział HTTP {r.status} (może token wygasł?).\nUruchom ręcznie: {link} → **Run workflow**.")
+
+
+async def _pv_wlasciciel(bot, tytul: str, tresc: str) -> None:
+    """Wiadomość na PV do właściciela aplikacji bota."""
+    try:
+        info = await bot.client.application_info()
+        wl = info.team.owner if info.team else info.owner
+        await bot.wyslij(tresc, uzytkownik_id=wl.id, tytul=tytul)
+    except Exception:  # noqa: BLE001
+        _LOGGER.warning("Zapas: nie wysłano PV do właściciela", exc_info=True)
