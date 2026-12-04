@@ -1,6 +1,6 @@
 """Zapasowa Grażyna – przekazywanie pracy między domowym HA a kopią na GitHub Actions.
 
-Komunikacja wyłącznie przez Discord (prywatny kanał zapasu, REST API z tokenem bota):
+Komunikacja wyłącznie przez Discord (PV bota z właścicielem, przypięte wiadomości, REST API z tokenem bota):
   „🏠 dom <ts> [oddaj]”  – puls domowego HA (edytowana jedna wiadomość)
   „☁️ gh <ts|0>”          – puls kopii na GitHubie (0 = nie działa)
   „💾 stan <ts> <skąd>”   – zaszyfrowane dane bota (Fernet) jako załącznik stan.enc
@@ -34,10 +34,17 @@ TRYB_ZAPAS = os.environ.get("DISCORD_DOM_TRYB") == "zapas"
 
 
 class Kanal:
-    """Prosty klient REST dla kanału zapasu."""
+    """Klient REST dla kanału zapasu – domyślnie PV bota z właścicielem aplikacji.
 
-    def __init__(self, sesja: aiohttp.ClientSession, token: str, kanal_id: int) -> None:
-        self.s, self.kid = sesja, int(kanal_id)
+    Wiadomości techniczne są przypięte i tylko edytowane (bez powiadomień), więc rozmowa
+    z botem na PV ich nie „przewija”.
+    """
+
+    CICHO = 1 << 12  # SUPPRESS_NOTIFICATIONS
+
+    def __init__(self, sesja: aiohttp.ClientSession, token: str, kanal_id: Any = "pv") -> None:
+        self.s = sesja
+        self.kid = int(kanal_id) if str(kanal_id or "").isdigit() else None
         self.h = {"Authorization": f"Bot {token}", "User-Agent": "DiscordBot (discord_dom, 1)"}
         self.ja: str | None = None
 
@@ -52,11 +59,28 @@ class Kanal:
                 return None if r.status == 204 else await r.json()
         raise RuntimeError("Discord: za dużo 429")
 
+    async def kanal(self) -> int:
+        if self.kid is None:
+            app = await self._req("GET", "/oauth2/applications/@me")
+            wl = (app.get("team") or {}).get("owner_user_id") or app["owner"]["id"]
+            self.kid = int((await self._req("POST", "/users/@me/channels", json={"recipient_id": str(wl)}))["id"])
+        return self.kid
+
     async def wiadomosci(self) -> list[dict]:
+        """Przypięte wiadomości bota w kanale zapasu."""
         if self.ja is None:
             self.ja = (await self._req("GET", "/users/@me"))["id"]
-        lista = await self._req("GET", f"/channels/{self.kid}/messages?limit=50")
+        kid = await self.kanal()
+        try:
+            lista = [x["message"] for x in (await self._req("GET", f"/channels/{kid}/messages/pins?limit=50"))["items"]]
+        except RuntimeError:
+            lista = await self._req("GET", f"/channels/{kid}/pins")
         return [m for m in lista if m["author"]["id"] == self.ja]
+
+    async def _nowa(self, **kw) -> None:
+        kid = await self.kanal()
+        m = await self._req("POST", f"/channels/{kid}/messages", **kw)
+        await self._req("PUT", f"/channels/{kid}/pins/{m['id']}")
 
     async def puls(self, prefiks: str, wartosc: str) -> None:
         tresc = f"{prefiks} {wartosc}"
@@ -65,10 +89,10 @@ class Kanal:
                 if m["content"] != tresc:
                     await self._req("PATCH", f"/channels/{self.kid}/messages/{m['id']}", json={"content": tresc})
                 return
-        await self._req("POST", f"/channels/{self.kid}/messages", json={"content": tresc})
+        await self._nowa(json={"content": tresc, "flags": self.CICHO})
 
     async def odczyt(self) -> dict:
-        """{'dom': (ts, oddaj), 'restart': bool, 'gh': ts, 'stan': (ts, skąd, url)}"""
+        """{'dom': (ts, oddaj), 'restart': bool, 'gh': ts, 'czuwam': ts, 'stan': (ts, skąd, url)}"""
         out: dict[str, Any] = {"dom": (0.0, False), "restart": False, "gh": 0.0, "czuwam": 0.0, "stan": None}
         for m in await self.wiadomosci():
             cz = m["content"].split()
@@ -81,9 +105,7 @@ class Kanal:
                 elif m["content"].startswith(PULS_GH):
                     out["gh"] = float(cz[2])
                 elif m["content"].startswith(STAN) and m.get("attachments"):
-                    ts = float(cz[2])
-                    if not out["stan"] or ts > out["stan"][0]:
-                        out["stan"] = (ts, cz[3] if len(cz) > 3 else "?", m["attachments"][0]["url"])
+                    out["stan"] = (float(cz[2]), cz[3] if len(cz) > 3 else "?", m["attachments"][0]["url"])
             except (IndexError, ValueError):
                 continue
         return out
@@ -92,14 +114,20 @@ class Kanal:
         from cryptography.fernet import Fernet
 
         blob = Fernet(klucz.encode()).encrypt(json.dumps(dane, ensure_ascii=False).encode())
-        ts = time.time()
-        fd = aiohttp.FormData()
-        fd.add_field("payload_json", json.dumps({"content": f"{STAN} {ts:.0f} {skad}"}), content_type="application/json")
-        fd.add_field("files[0]", blob, filename="stan.enc", content_type="application/octet-stream")
-        await self._req("POST", f"/channels/{self.kid}/messages", data=fd)
-        stare = sorted((m for m in await self.wiadomosci() if m["content"].startswith(STAN)), key=lambda m: m["id"])[:-3]
-        for m in stare:  # trzymaj 3 ostatnie kopie
-            await self._req("DELETE", f"/channels/{self.kid}/messages/{m['id']}")
+        tresc = f"{STAN} {time.time():.0f} {skad}"
+
+        def formularz(payload: dict) -> aiohttp.FormData:
+            fd = aiohttp.FormData()
+            fd.add_field("payload_json", json.dumps(payload), content_type="application/json")
+            fd.add_field("files[0]", blob, filename="stan.enc", content_type="application/octet-stream")
+            return fd
+
+        for m in await self.wiadomosci():
+            if m["content"].startswith(STAN):
+                await self._req("PATCH", f"/channels/{self.kid}/messages/{m['id']}",
+                                data=formularz({"content": tresc, "attachments": [{"id": 0, "filename": "stan.enc"}]}))
+                return
+        await self._nowa(data=formularz({"content": tresc, "flags": self.CICHO}))
 
     async def pobierz_stan(self, url: str, klucz: str) -> dict:
         from cryptography.fernet import Fernet
