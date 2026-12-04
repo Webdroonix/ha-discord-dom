@@ -1377,7 +1377,7 @@ if (S.token && S.adres) start();
     const f = document.createElement("iframe"); f.id = "papYT"; f.allow = "autoplay; encrypted-media";
     f.referrerPolicy = "strict-origin-when-cross-origin";  // bez referera YouTube nie gra (błąd 153)
     f.src = `https://www.youtube.com/embed/${ytId()}?autoplay=1&playsinline=1&rel=0&origin=${encodeURIComponent(location.origin)}`;
-    f.style.cssText = "position:fixed;right:16px;bottom:16px;width:240px;height:135px;border:0;border-radius:12px;z-index:71;box-shadow:0 8px 30px #ffd40066";
+    f.style.cssText = "position:fixed;right:16px;bottom:16px;width:320px;height:180px;max-width:80vw;border:0;border-radius:12px;z-index:71;box-shadow:0 8px 30px #ffd40066";
     document.body.append(f);
     clearTimeout(papTimer); papTimer = setTimeout(papStop, 330000);  // ~5,5 min – cała piosenka
   };
