@@ -18,6 +18,8 @@ TYTUL = "🕯️ Godzina 21:37"
 
 
 KATALOG_MP3 = "/config/www/discord_dom"  # serwowane jako /local/discord_dom/…
+# ukryte motywy panelu: „gigachad” i „lastchristmas” (sezon świąt) – też jako MP3
+EKSTRA = ("https://www.youtube.com/watch?v=EZEfN5z8Mlg", "https://www.youtube.com/watch?v=E8gmARGvPlI")
 
 
 def yt_id(link: str) -> str | None:
@@ -26,21 +28,24 @@ def yt_id(link: str) -> str | None:
 
 
 def _pobierz_mp3(link: str) -> str | None:
-    """yt-dlp + ffmpeg → /config/www/discord_dom/2137_<id>.mp3 (jeśli jeszcze nie ma)."""
+    """yt-dlp + ffmpeg → /config/www/discord_dom/<id>.mp3 (jeśli jeszcze nie ma)."""
     vid = yt_id(link)
     if not vid:
         return None
-    cel = os.path.join(KATALOG_MP3, f"2137_{vid}.mp3")
+    cel = os.path.join(KATALOG_MP3, f"{vid}.mp3")
     if os.path.exists(cel):
         return cel
-    import yt_dlp
+    import subprocess
+
+    from .muzyka import _yt_info  # te same opcje co muzyka (+ SoundCloud, gdy YouTube blokuje)
 
     os.makedirs(KATALOG_MP3, exist_ok=True)
-    opcje = {"format": "bestaudio/best", "outtmpl": os.path.join(KATALOG_MP3, f"2137_{vid}.%(ext)s"), "noplaylist": True,
-             "quiet": True, "no_warnings": True,
-             "postprocessors": [{"key": "FFmpegExtractAudio", "preferredcodec": "mp3", "preferredquality": "192"}]}
-    with yt_dlp.YoutubeDL(opcje) as y:
-        y.download([f"https://www.youtube.com/watch?v={vid}"])
+    info = _yt_info(f"https://www.youtube.com/watch?v={vid}", False)
+    nagl = "".join(f"{k}: {v}\r\n" for k, v in (info.get("http_headers") or {}).items())
+    tmp = cel + ".tmp.mp3"
+    subprocess.run(["ffmpeg", "-y", "-nostdin", "-loglevel", "error", *(["-headers", nagl] if nagl else []), "-i", info["url"],
+                    "-vn", "-codec:a", "libmp3lame", "-b:a", "192k", tmp], check=True, timeout=600, capture_output=True)
+    os.replace(tmp, cel)
     return cel if os.path.exists(cel) else None
 
 
@@ -53,15 +58,15 @@ async def pobierz_mp3(hass, link: str) -> str | None:
 
 
 async def pobierz_wszystkie(bot) -> None:
-    linki = {LINK} | {(u.get("g2137") or {}).get("link") or LINK for u in bot.dane.get("serwery", {}).values()}
+    linki = {LINK, *EKSTRA} | {(u.get("g2137") or {}).get("link") or LINK for u in bot.dane.get("serwery", {}).values()}
     for link in linki:
         await pobierz_mp3(bot.hass, link)
 
 
 def mp3_url(link: str) -> str:
     vid = yt_id(link)
-    if vid and os.path.exists(os.path.join(KATALOG_MP3, f"2137_{vid}.mp3")):
-        return f"/local/discord_dom/2137_{vid}.mp3"
+    if vid and os.path.exists(os.path.join(KATALOG_MP3, f"{vid}.mp3")):
+        return f"/local/discord_dom/{vid}.mp3"
     return ""
 
 
