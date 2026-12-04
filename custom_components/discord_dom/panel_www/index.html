@@ -1375,8 +1375,9 @@ if (S.token && S.adres) start();
     if (document.body.classList.contains("papiez")) return;
     document.body.classList.add("papiez"); deszcz(); papD = setInterval(deszcz, 6000);
     const f = document.createElement("iframe"); f.id = "papYT"; f.allow = "autoplay; encrypted-media";
-    f.src = `https://www.youtube-nocookie.com/embed/${ytId()}?autoplay=1&controls=0&playsinline=1`;
-    f.style.cssText = "position:fixed;width:1px;height:1px;left:-9999px;bottom:0;border:0;opacity:0";
+    f.referrerPolicy = "strict-origin-when-cross-origin";  // bez referera YouTube nie gra (błąd 153)
+    f.src = `https://www.youtube.com/embed/${ytId()}?autoplay=1&playsinline=1&rel=0&origin=${encodeURIComponent(location.origin)}`;
+    f.style.cssText = "position:fixed;right:16px;bottom:16px;width:240px;height:135px;border:0;border-radius:12px;z-index:71;box-shadow:0 8px 30px #ffd40066";
     document.body.append(f);
     clearTimeout(papTimer); papTimer = setTimeout(papStop, 330000);  // ~5,5 min – cała piosenka
   };
