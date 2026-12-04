@@ -99,7 +99,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     from . import donaty as DN
 
     zad_don = hass.async_create_background_task(DN.petla(bot), f"{DOMAIN}_donaty")
-    entry.async_on_unload(zad_don.cancel)
+    entry.async_on_unload(lambda: zad_don.cancel() and None)  # cancel() zwraca bool – HA chce None
 
     if _opcja(entry, CONF_SWIETA, True):
         godz = str(_opcja(entry, CONF_GODZINA, DOMYSLNA_GODZINA) or DOMYSLNA_GODZINA)
