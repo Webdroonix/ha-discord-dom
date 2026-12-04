@@ -164,6 +164,7 @@ async def przed_startem(bot) -> None:
                 _LOGGER.error("Zapas: kopia na GitHubie nie oddała pracy w 6 min – startuję mimo to")
         if st["stan"] and st["stan"][1] == "gh" and st["stan"][0] > float(z.get("ts", 0)):
             bot.dane = await k.pobierz_stan(st["stan"][2], z["klucz"])
+            bot.dane.pop("__panel__", None)
             bot.dane.setdefault("serwery", {})
             await bot.zapisz()
             z["ts"] = st["stan"][0]
@@ -184,10 +185,13 @@ async def petla(bot) -> None:
     k = Kanal(async_get_clientsession(bot.hass), bot.token, z["kanal"])
     start, ostatni, n = time.time(), None, 0
     limit = float(os.environ.get("ZAPAS_LIMIT_MIN", "320")) * 60
+    link_wyslany = not os.environ.get("ZAPAS_URL")
     while True:
         try:
             if TRYB_ZAPAS:
                 await k.puls(PULS_GH, f"{time.time():.0f}")
+                if not link_wyslany and bot.client.is_ready():
+                    link_wyslany = await _wyslij_link(bot)
                 dom_ts, oddaj = (await k.odczyt())["dom"]
                 koniec = (oddaj and dom_ts > start) or (time.time() - start > limit)
                 if koniec or n % 30 == 0:
@@ -206,9 +210,11 @@ async def petla(bot) -> None:
             else:
                 await k.puls(PULS_DOM, f"{time.time():.0f}")
                 if n % 20 == 0 and time.time() - (await k.odczyt())["gh"] > MARTWY_PO:
-                    h = skrot(bot.dane)
+                    panel = await bot.hass.async_add_executor_job(_czytaj_panel, bot.hass.config.path(".storage", "discord_dom.panel"))
+                    paczka = {**bot.dane, "__panel__": panel} if panel else bot.dane
+                    h = skrot(paczka)
                     if h != ostatni:
-                        await k.wyslij_stan(bot.dane, z["klucz"], "dom")
+                        await k.wyslij_stan(paczka, z["klucz"], "dom")
                         ostatni = h
         except asyncio.CancelledError:
             raise
@@ -242,3 +248,29 @@ async def zapowiedz_restart(bot) -> None:
         await asyncio.wait_for(Kanal(async_get_clientsession(bot.hass), bot.token, z["kanal"]).puls(PULS_DOM, f"{time.time():.0f} restart"), 8)
     except Exception:  # noqa: BLE001
         _LOGGER.debug("Zapas: nie zapisano zapowiedzi restartu", exc_info=True)
+
+
+def _czytaj_panel(sciezka: str) -> dict | None:
+    try:
+        with open(sciezka, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
+async def _wyslij_link(bot) -> bool:
+    """Kopia: wyślij właścicielowi aplikacji bota link do panelu (tunel Cloudflare)."""
+    try:
+        info = await bot.client.application_info()
+        wlasciciel = info.team.owner if info.team else info.owner
+        url = os.environ["ZAPAS_URL"].rstrip("/") + "/discord_dom_panel/index.html"
+        await bot.wyslij(
+            "Domowy serwer nie odpowiada, więc działam z zapasowego serwera na GitHubie.\n\n"
+            f"🔧 Panel (tymczasowy adres): {url}\nLogowanie hasłem – przez Discorda tu nie działa.\n"
+            "Gdy dom wróci, przeniosę się z powrotem sama.",
+            uzytkownik_id=wlasciciel.id, tytul="☁️ Grażyna na zapasie")
+        _LOGGER.warning("Zapas: wysłano link do panelu właścicielowi")
+        return True
+    except Exception:  # noqa: BLE001
+        _LOGGER.warning("Zapas: nie wysłano linku do panelu", exc_info=True)
+        return False
