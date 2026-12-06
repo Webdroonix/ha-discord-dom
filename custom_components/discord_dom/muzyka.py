@@ -201,7 +201,7 @@ class Odtwarzacz:
     async def graj_nastepny(self) -> None:
         if not self.vc or not self.vc.is_connected():
             return
-        if self.petla and self.teraz and not self.pomin:
+        if self.petla and self.teraz and not self.pomin and not getattr(self.teraz, "mowa", False):
             self.kolejka.insert(0, self.teraz)
         self.pomin = False
         if not self.kolejka:
@@ -239,7 +239,7 @@ class Odtwarzacz:
 
         self._anuluj_wyjscie()
         self.vc.play(zrodlo, after=po)
-        if self.kanal_tekst:
+        if self.kanal_tekst and not getattr(u, "mowa", False):
             try:
                 await self.kanal_tekst.send(embed=self.embed_teraz(), view=Przyciski())
             except nextcord.HTTPException:

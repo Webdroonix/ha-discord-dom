@@ -33,3 +33,15 @@ post_fb:
       default: false
       selector:
         boolean:
+powiedz:
+  fields:
+    tekst:
+      required: true
+      example: "Pranie skończone!"
+      selector:
+        text:
+          multiline: true
+    serwer_id:
+      example: "123456789012345678"
+      selector:
+        text:

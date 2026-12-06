@@ -69,6 +69,20 @@
           "description": "Send privately to this user."
         }
       }
+    },
+    "powiedz": {
+      "name": "Powiedz na kanale głosowym",
+      "description": "Grażyna mówi głosem Zofii na kanale głosowym Discorda.",
+      "fields": {
+        "tekst": {
+          "name": "Tekst",
+          "description": "Co ma powiedzieć."
+        },
+        "serwer_id": {
+          "name": "ID serwera",
+          "description": "Opcjonalnie – tylko ten serwer."
+        }
+      }
     }
   }
 }

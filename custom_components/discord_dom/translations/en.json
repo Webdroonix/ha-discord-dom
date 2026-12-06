@@ -69,6 +69,20 @@
           "description": "Send privately to this user."
         }
       }
+    },
+    "powiedz": {
+      "name": "Speak in voice channel",
+      "description": "The bot speaks with the Zofia voice in a Discord voice channel.",
+      "fields": {
+        "tekst": {
+          "name": "Text",
+          "description": "What to say."
+        },
+        "serwer_id": {
+          "name": "Server ID",
+          "description": "Optional – only this server."
+        }
+      }
     }
   }
 }

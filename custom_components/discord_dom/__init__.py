@@ -117,6 +117,28 @@ async def async_setup(hass: HomeAssistant, config) -> bool:
             raise HomeAssistantError(f"Post na Facebooka nie wyszedł: {err}") from err
 
     hass.services.async_register(DOMAIN, "post_fb", post_fb, schema=SCHEMAT_SZKIC)
+
+    async def powiedz(call: ServiceCall):
+        """Grażyna mówi głosem Zofii na kanale głosowym (tam, gdzie jest, albo gdzie najwięcej osób)."""
+        from . import glos as GL
+
+        boty = [e.runtime_data for e in hass.config_entries.async_loaded_entries(DOMAIN)]
+        if not boty:
+            raise HomeAssistantError("Bot Discord nie jest skonfigurowany")
+        b = boty[0]
+        gid = call.data.get("serwer_id")
+        serwery = [g for g in b.client.guilds if not gid or g.id == int(gid)]
+        wynik = {}
+        for g in serwery:
+            try:
+                wynik[g.name] = await GL.mow(b, g, call.data["tekst"])
+            except Exception as err:  # noqa: BLE001
+                raise HomeAssistantError(f"Nie udało się powiedzieć: {err}") from err
+        return {"kanaly": wynik}
+
+    hass.services.async_register(DOMAIN, "powiedz", powiedz, schema=vol.Schema({
+        vol.Required("tekst"): cv.string, vol.Optional("serwer_id"): vol.Coerce(int)}),
+        supports_response=SupportsResponse.OPTIONAL)
     from .panel import async_setup_panel
 
     await async_setup_panel(hass)
