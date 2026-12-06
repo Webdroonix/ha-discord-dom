@@ -10,6 +10,7 @@ from dataclasses import dataclass
 import json
 import logging
 import random
+import os
 import re
 
 import aiohttp
@@ -56,9 +57,13 @@ def _yt_info(zapytanie: str, plaska: bool) -> dict:
         "extract_flat": "in_playlist" if plaska else False,
         "playlistend": MAX_PLAYLISTA,
     }
+    if zapytanie.startswith("/") and os.path.exists(zapytanie):  # plik lokalny (np. MP3 na 21:37)
+        return {"url": zapytanie, "lokalny": True}
     try:
         with yt_dlp.YoutubeDL(opcje) as y:
             info = y.extract_info(zapytanie, download=False)
+        if not plaska:
+            _sprawdz_strumien(info.get("entries", [info])[0] if info.get("entries") else info)
     except Exception as err:  # noqa: BLE001 – YouTube blokuje serwery w chmurze („Sign in to confirm you're not a bot”)
         if plaska or zapytanie.startswith(("scsearch", "https://soundcloud.com")):
             raise
@@ -73,6 +78,21 @@ def _yt_info(zapytanie: str, plaska: bool) -> dict:
             raise ValueError("Nic nie znaleziono")
         info = info["entries"][0]
     return info
+
+
+def _sprawdz_strumien(info: dict) -> None:
+    """YouTube potrafi dać link, który przy pobieraniu zwraca 403 – sprawdź pierwszy bajt, zanim odda się go FFmpeg."""
+    import urllib.error
+    import urllib.request
+
+    if "youtube" not in (info.get("extractor") or "") or not info.get("url"):
+        return
+    req = urllib.request.Request(info["url"], headers={**(info.get("http_headers") or {}), "Range": "bytes=0-1"})
+    try:
+        with urllib.request.urlopen(req, timeout=10):
+            pass
+    except urllib.error.HTTPError as err:
+        raise ValueError(f"strumień YouTube {err.code}") from err
 
 
 def _fraza_zastepcza(zapytanie: str) -> str | None:
@@ -172,7 +192,12 @@ class Odtwarzacz:
             u.tytul = info.get("title") or u.tytul
             u.czas = info.get("duration") or u.czas
             u.link = info.get("webpage_url") or u.link
-            zrodlo = nextcord.FFmpegOpusAudio(info["url"], before_options=FFMPEG_PRZED, options="-vn -b:a 128k")
+            if info.get("lokalny"):
+                zrodlo = nextcord.FFmpegOpusAudio(info["url"], options="-vn -b:a 128k")
+            else:
+                naglowki = "".join(f"{k}: {v}\r\n" for k, v in (info.get("http_headers") or {}).items())
+                przed = FFMPEG_PRZED + (f' -headers "{naglowki}"' if naglowki and '"' not in naglowki else "")
+                zrodlo = nextcord.FFmpegOpusAudio(info["url"], before_options=przed, options="-vn -b:a 128k")
         except Exception as err:  # noqa: BLE001
             _LOGGER.warning("Nie udało się odtworzyć %s: %s", u.tytul, err)
             if self.kanal_tekst:

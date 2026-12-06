@@ -135,7 +135,10 @@ async def _zagraj(bot, g: nextcord.Guild, link: str, tekst, gdzie=None) -> str |
     await o.polacz(o.vc.channel if o.vc and o.vc.is_connected() else ch)
     if tekst and not o.kanal_tekst:
         o.kanal_tekst = tekst
-    o.kolejka.insert(0, MZ.Utwor(link, "Godzina 21:37", "Grażyna", None, link))
+    vid = yt_id(link)
+    plik = os.path.join(KATALOG_MP3, f"{vid}.mp3") if vid else ""
+    # pobrane MP3 – YouTube często blokuje strumień serwerom (403)
+    o.kolejka.insert(0, MZ.Utwor(plik if plik and os.path.exists(plik) else link, "Godzina 21:37", "Grażyna", None, link))
     if o.vc.is_playing() or o.vc.is_paused():
         if o.teraz:
             o.kolejka.insert(1, o.teraz)  # przerwany utwór wraca zaraz po 21:37
