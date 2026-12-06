@@ -147,12 +147,16 @@ async def stan(hass, w: dict) -> dict:
                        link=f"https://www.youtube.com/watch?v={kan.group(1)}", obraz=f"https://i.ytimg.com/vi/{kan.group(1)}/hqdefault_live.jpg")
         return out
     if p == "twitch":
-        h = await _get(hass, f"https://www.twitch.tv/{w['nazwa']}")
-        live = '"isLiveBroadcast":true' in h
-        t = re.search(r'<meta property="og:description" content="([^"]*)"', h)
-        import html as H
-
-        return {"live": live, "live_id": "live" if live else None, "tytul": H.unescape(t.group(1)) if t else "",
+        # publiczne GQL Twitcha (strona kanału nie zawiera już isLiveBroadcast)
+        sess = async_get_clientsession(hass)
+        q = {"query": '{user(login:"%s"){stream{id title}}}' % re.sub(r"[^\w]", "", w["nazwa"]).lower()}
+        async with sess.post("https://gql.twitch.tv/gql", json=q, timeout=20,
+                             headers={"Client-Id": "kimne78kx3ncx6brgo4mv6wki5h1ko", "User-Agent": UA["User-Agent"]}) as r:
+            if r.status != 200:
+                raise ValueError(f"twitch gql → {r.status}")
+            st = (((await r.json(content_type=None)).get("data") or {}).get("user") or {}).get("stream")
+        live = bool(st)
+        return {"live": live, "live_id": "live" if live else None, "tytul": (st or {}).get("title") or "",
                 "link": f"https://www.twitch.tv/{w['nazwa']}",
                 "obraz": f"https://static-cdn.jtvnw.net/previews-ttv/live_user_{w['nazwa']}-640x360.jpg", "film": None}
     d = await _get(hass, f"https://kick.com/api/v2/channels/{w['nazwa']}", True)
