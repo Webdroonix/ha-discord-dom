@@ -74,6 +74,14 @@ class DomBot:
 
     # ------------------------------------------------------------------ cykl życia
     async def start(self) -> None:
+        try:  # diagnostyka głosu: Discord wymaga szyfrowania DAVE (kod 4017 bez niego)
+            import nextcord as _nc
+            from nextcord import voice_client as _vc
+
+            _dave = getattr(_vc, "has_dave", False)
+            _LOGGER.warning("Głos: nextcord %s, DAVE %s, PyNaCl %s", _nc.__version__, _dave, getattr(_vc, "has_nacl", "?"))
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.warning("Głos: diagnostyka nieudana: %s", err)
         self.dane = await self.store.async_load() or {"serwery": {}}
         self.dane.setdefault("serwery", {})
         self._task = self.hass.async_create_background_task(self._start_z_zapasem(), f"{DOMAIN}_bot")

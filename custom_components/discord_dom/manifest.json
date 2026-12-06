@@ -19,9 +19,9 @@
     "yt_dlp"
   ],
   "requirements": [
-    "nextcord>=3.1.0",
-    "dave-py>=0.1.2",
+    "nextcord>=3.2.0",
+    "dave-py>=0.1.2,<2",
     "yt-dlp>=2026.07.04"
   ],
-  "version": "0.48.0"
+  "version": "0.48.1"
 }
