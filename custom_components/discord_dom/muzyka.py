@@ -60,10 +60,20 @@ def _yt_info(zapytanie: str, plaska: bool) -> dict:
     if zapytanie.startswith("/") and os.path.exists(zapytanie):  # plik lokalny (np. MP3 na 21:37)
         return {"url": zapytanie, "lokalny": True}
     try:
-        with yt_dlp.YoutubeDL(opcje) as y:
-            info = y.extract_info(zapytanie, download=False)
-        if not plaska:
-            _sprawdz_strumien(info.get("entries", [info])[0] if info.get("entries") else info)
+        if plaska or zapytanie.startswith(("scsearch", "https://soundcloud.com")):
+            with yt_dlp.YoutubeDL(opcje) as y:
+                info = y.extract_info(zapytanie, download=False)
+        else:
+            # YouTube nie wpuszcza FFmpeg na strumień (403) – yt-dlp pobiera plik (kilka s), gramy z dysku
+            _sprzataj_pamiec()
+            with yt_dlp.YoutubeDL({**opcje, "outtmpl": os.path.join(PAMIEC, "%(id)s.%(ext)s"), "overwrites": False}) as y:
+                info = y.extract_info(zapytanie, download=True)
+            if info.get("entries"):
+                info = info["entries"][0]
+            plik = (info.get("requested_downloads") or [{}])[0].get("filepath")
+            if not plik or not os.path.exists(plik):
+                raise ValueError("pobieranie z YouTube nie dało pliku")
+            info = {**info, "url": plik, "lokalny": True}
     except Exception as err:  # noqa: BLE001 – YouTube blokuje serwery w chmurze („Sign in to confirm you're not a bot”)
         if plaska or zapytanie.startswith(("scsearch", "https://soundcloud.com")):
             raise
@@ -78,6 +88,19 @@ def _yt_info(zapytanie: str, plaska: bool) -> dict:
             raise ValueError("Nic nie znaleziono")
         info = info["entries"][0]
     return info
+
+
+PAMIEC = "/tmp/discord_dom_muzyka"
+
+
+def _sprzataj_pamiec(zostaw: int = 5) -> None:
+    os.makedirs(PAMIEC, exist_ok=True)
+    pliki = sorted((os.path.join(PAMIEC, f) for f in os.listdir(PAMIEC)), key=os.path.getmtime, reverse=True)
+    for f in pliki[zostaw:]:
+        try:
+            os.remove(f)
+        except OSError:
+            pass
 
 
 def _sprawdz_strumien(info: dict) -> None:
