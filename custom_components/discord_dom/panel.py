@@ -500,6 +500,35 @@ class Panel:
             await b.zapisz()
             self.loguj(login, f"📬 odpowiedź DM do {u.display_name}")
             return True
+        if akcja in ("stream_stan", "stream_cmd"):
+            if not wl:
+                raise Blad("Streamem steruje tylko właściciel", 403)
+            ds_ = self._modul("donaty_stream")
+            if akcja == "stream_cmd":
+                cmd = str(d.get("cmd") or "")
+                if cmd not in ("pause", "resume", "skip", "clear", "papiezowa", "tts-cmd", "say"):
+                    raise Blad("Nieznane polecenie")
+                dane = {}
+                if cmd == "tts-cmd":
+                    dane = {"enabled": bool(d.get("wl"))}
+                if cmd == "say":
+                    t = str(d.get("tekst") or "").strip()[:400]
+                    if not t:
+                        raise Blad("Wpisz tekst")
+                    dane = {"text": t, "voice": str(d.get("glos") or "zofia")[:20]}
+                try:
+                    await ds_._polecenie(b, cmd, dane)
+                except Exception as err:  # noqa: BLE001
+                    raise Blad(f"Serwer donatów nie odpowiada: {err}") from err
+                self.loguj(login, f"💸 stream: {cmd}")
+            st = lambda e, a=None: ds_._st(self.hass, e, a)  # noqa: E731
+            return {"stan": st("sensor.donaty_stan"), "czeka": st("sensor.donaty_czekajace"), "tipply": st("sensor.donaty_tipply"),
+                    "twitch": st("sensor.donaty_czat_twitch"), "lumia": st("sensor.donaty_lumia"),
+                    "tts": bool(st("sensor.donaty_stan", "ttsCmd")), "papiezowa": bool(st("sensor.donaty_stan", "papiezowa")),
+                    "barka": bool(st("sensor.donaty_stan", "barka")), "swieta": bool(st("sensor.donaty_stan", "swieta")),
+                    "cel": st("sensor.donaty_cel"), "cel_tytul": st("sensor.donaty_cel", "title"), "cel_kwota": st("sensor.donaty_cel", "target"),
+                    "cel_proc": st("sensor.donaty_cel", "percent"), "ostatni": st("sensor.donaty_ostatni"),
+                    "ostatni_msg": st("sensor.donaty_ostatni", "message")}
         if akcja.startswith("donaty"):
             if not wl:
                 raise Blad("Donatami zarządza tylko właściciel", 403)

@@ -432,8 +432,10 @@ class DomBot:
         PB.rejestruj(c, bot)
         MZ.rejestruj(c, bot)
         from . import glos as GL
+        from . import donaty_stream as DS
 
         GL.rejestruj(c, bot)
+        DS.rejestruj(c, bot)
         WF.rejestruj(c, bot)
         SZ.rejestruj(c, bot)
         ST.rejestruj(c, bot)
@@ -551,7 +553,7 @@ class DomBot:
         async def pomoc(inter: nextcord.Interaction):
             e = nextcord.Embed(title="🏠 Bot domowy", color=KOLOR, description=(
                 "**Dla wszystkich**\n`/rangi` – świąteczne rangi\n`/odliczanie` – licznik do Wigilii i wydarzeń na żywo\n`/kartka` – wyślij komuś świąteczną kartkę (też prywatnie)\n`/regulamin` – zasady serwera\n`/dm` – prywatna wiadomość do kogoś z serwera\n`/swieta` – odliczanie do Wigilii i najbliższe święta\n`/adwent` – dzisiejsze okienko kalendarza\n"
-                "`/sylwester` – ile do Nowego Roku\n`/zart` – suchar (w grudniu świąteczny)\n\n**Muzyka** 🎶\n`/muzyka graj` – wklej link YouTube/Spotify albo nazwę piosenki (bot wejdzie na Twój kanał głosowy)\n`/muzyka swieta` – świąteczne radio\n`/film` – wspólne oglądanie YouTube na kanale głosowym (Watch Together)\n`/donate` – wesprzyj serwer 💖 · `/wspierajacy` – ranking wspierających\n`/ticket` – prywatne zgłoszenie do administracji 🎫 · `/zamknij` – zamknij zgłoszenie\n`/konkurs` – konkurs z losowaniem 🎉 (administracja)\n`/muzyka kolejka` · `pomin` · `pauza` · `powtarzaj` · `wymieszaj` · `stop`\n`/glos powiedz` – Grażyna przeczyta tekst na głosowym 🗣️ · `/glos zapytaj` – odpowie na głos\n\n"
+                "`/sylwester` – ile do Nowego Roku\n`/zart` – suchar (w grudniu świąteczny)\n\n**Muzyka** 🎶\n`/muzyka graj` – wklej link YouTube/Spotify albo nazwę piosenki (bot wejdzie na Twój kanał głosowy)\n`/muzyka swieta` – świąteczne radio\n`/film` – wspólne oglądanie YouTube na kanale głosowym (Watch Together)\n`/donate` – wesprzyj serwer 💖 · `/wspierajacy` – ranking wspierających\n`/ticket` – prywatne zgłoszenie do administracji 🎫 · `/zamknij` – zamknij zgłoszenie\n`/konkurs` – konkurs z losowaniem 🎉 (administracja)\n`/muzyka kolejka` · `pomin` · `pauza` · `powtarzaj` · `wymieszaj` · `stop`\n`/glos powiedz` – Grażyna przeczyta tekst na głosowym 🗣️ · `/glos zapytaj` – odpowie na głos\n`/donaty` – sterowanie donatami na streamie 💸 (streamer)\n\n"
                 "**Zabawy** 🎮\n`/quiz` – świąteczny quiz z punktami\n`/sniezka` – rzuć śnieżką w kogoś\n`/bombka`, `/choinka` – wspólna choinka serwera\n"
                 "`/mikolajki start` · `losuj` · `moj` · `zyczenia` – losowanie prezentów\n`/ranking` – kto prowadzi\n\n"
                 "**🙋 Helpop**\n`/zapytaj` – zapytaj Grażynę o serwer, zasady, komendy\nNapisz do mnie na **PV** albo oznacz `@Grażyna` – pomogę, "

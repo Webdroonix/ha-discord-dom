@@ -1202,12 +1202,39 @@ async function fb(T) {
 }
 
 // ---------------------------------------------------------------- donaty
+
+// ---------------------------------------------------------------- sterowanie donatami na streamie (przez HA)
+async function sterowanieStreamu() {
+  const box = $("#strBox"); if (!box) return;
+  const rysuj = s => {
+    const ok = s.stan === "aktywne", brak = !s.stan || s.stan === "unavailable" || s.stan === "unknown";
+    box.innerHTML = `<h2>🎛️ Sterowanie donatami na streamie</h2>
+      ${brak ? '<p class="err">⚠️ Serwer donatów nie odpowiada.</p>' : `
+      <div class="staty"><div class="stat"><b>${ok ? "🟢 działają" : "⏸️ PAUZA"}</b><span>alerty na streamie</span></div>
+        <div class="stat"><b>${esc(s.czeka ?? 0)}</b><span>⏳ czeka w kolejce</span></div>
+        <div class="stat"><b>${esc(s.tipply)}</b><span>🔗 Tipply</span></div>
+        <div class="stat"><b>${s.swieta ? "🎄 świąteczny" : "zwykły"}</b><span>motyw alertów</span></div>
+        <div class="stat"><b>${esc(Number(s.cel || 0).toFixed(2))} / ${esc(s.cel_kwota ?? "–")} zł</b><span>🏁 ${esc(s.cel_tytul || "cel")} (${esc(s.cel_proc ?? 0)}%)</span></div></div>
+      <p class="mut">Ostatni: <b>${esc(s.ostatni || "—")}</b>${s.ostatni_msg ? " – " + esc(String(s.ostatni_msg).slice(0, 120)) : ""}<br>
+        Twitch czat: ${esc(s.twitch)} · Lumia: ${esc(s.lumia)}${s.barka ? "" : " · ⚠️ brak Barki"}</p>
+      <div class="rz"><button class="${ok ? "r" : "g"}" data-c="${ok ? "pause" : "resume"}">${ok ? "⏸️ Wstrzymaj donaty" : "▶️ Wznów donaty"}</button>
+        <button data-c="skip">⏭️ Pomiń</button><button data-c="clear">🗑️ Wyczyść kolejkę</button>
+        <button data-c="papiezowa">🕯️ 21:37 teraz</button>
+        <button data-c="tts-cmd" data-wl="${s.tts ? "" : "1"}">🗣️ !tts z czatu: ${s.tts ? "WŁ" : "WYŁ"}</button></div>
+      <div class="rz" style="margin-top:8px"><div><label>Powiedz na streamie (lektor)</label><input id="strTxt" maxlength="400" placeholder="np. Dzięki za wsparcie, wracam za 5 minut!"></div>
+        <div style="flex:0 0 170px"><label>Głos</label><select id="strGlos">${[["zofia","Zofia"],["marek","Marek"],["papiez","Papież"],["demon","Demon"],["robot","Robot"],["dziadek","Dziadek"],["stadion","Spiker stadionowy"],["zwiastun","Lektor zwiastuna"]].map(([v,n]) => `<option value="${v}">${n}</option>`).join("")}</select></div>
+        <button class="g" id="strMow">📢 Powiedz</button></div>`}`;
+    box.querySelectorAll("button[data-c]").forEach(b => b.onclick = e => zrob(e.target, () => api("stream_cmd", {cmd: b.dataset.c, wl: !!b.dataset.wl}), "Zrobione ✅").then(r => r && rysuj(r)));
+    const m = $("#strMow"); if (m) m.onclick = e => zrob(e.target, () => api("stream_cmd", {cmd: "say", tekst: $("#strTxt").value, glos: $("#strGlos").value}), "Leci na streamie 📢").then(r => { if (r) { $("#strTxt").value = ""; rysuj(r); } });
+  };
+  try { rysuj(await api("stream_stan")); } catch (e) { box.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+}
 async function donaty(T) {
   T.innerHTML = `<div class="k"><p class="mut">Wczytuję…</p></div>`;
   let d; try { d = await api("donaty"); } catch (e) { T.innerHTML = `<div class="k err">${esc(e.message)}</div>`; return; }
   const sel = (id, typ) => `<select id="${id}"><option value="">— wybierz —</option>${typ === "ranga" ? rangiOpt(true) : kanaly("tekst")}</select>`;
   const chk = (id, v, txt) => `<label class="mut" style="flex:none"><input type="checkbox" id="${id}" style="width:auto" ${v ? "checked" : ""}> ${txt}</label>`;
-  T.innerHTML = `<div class="k"><h2>🔌 Połączenie z API donatów ${d.ma_klucz && d.tryb ? "✅" : ""}</h2>
+  T.innerHTML = `<div class="k" id="strBox"><p class="mut">Wczytuję sterowanie streamem…</p></div><div class="k"><h2>🔌 Połączenie z API donatów ${d.ma_klucz && d.tryb ? "✅" : ""}</h2>
       <p class="mut">Status: <b>${esc(d.stan || "—")}</b>. Bot słucha wpłat na żywo z <code>/events</code> i pobiera cel z <code>/api/goal</code>.</p>
       <div class="rz"><div><label>Adres API</label><input id="dUrl" value="${esc(d.url)}"></div>
         <div><label>Klucz API ${d.ma_klucz ? "(zapisany – wpisz nowy, żeby zmienić)" : ""}</label><input id="dKey" type="password" autocomplete="off" placeholder="klucz z .env Twojego API"></div>
@@ -1229,6 +1256,7 @@ async function donaty(T) {
     <div class="k"><h2>🕘 Ostatnie wpłaty</h2><table class="resp">${d.historia.map(w => `<tr><td class="mut" style="white-space:nowrap">${esc(w.t.replace("T", " ").slice(5, 16))}</td><td><b>${esc(w.nick)}</b>${w.test ? ' <span class="tag">test</span>' : ""}</td><td>${w.kwota.toFixed(2).replace(".", ",")} ${esc(w.waluta)}</td><td class="mut">${esc(w.wiadomosc)}</td></tr>`).join("") || '<tr><td class="mut">Brak wpłat.</td></tr>'}</table>
       ${d.surowe.length ? `<details style="margin-top:10px"><summary class="mut" style="cursor:pointer">🔧 Surowe zdarzenia z API (do diagnostyki)</summary>${d.surowe.map(x => `<pre style="white-space:pre-wrap;font-size:.8em;background:#0006;padding:8px;border-radius:8px">${esc(x.t)}\n${esc(x.dane)}</pre>`).join("")}</details>` : ""}</div>`;
   $("#oK").value = d.oglos.kanal || ""; $("#rR").value = d.ranga.rola || ""; $("#kK").value = d.ranking_ust.kanal || "";
+  sterowanieStreamu();
   $("#dPol").onclick = e => zrob(e.target, () => api("donaty_klucz", {url: $("#dUrl").value, klucz: $("#dKey").value}), w => `Połączono ✅ (autoryzacja: ${w.tryb})`).then(r => r && pokaz("donaty"));
   $("#dZap").onclick = e => zrob(e.target, () => api("donaty_ust", {gid: S.g, link_wplat: $("#dLink").value,
     oglos: {wl: $("#oW").checked, kanal: $("#oK").value, tekst: $("#oT").value}, ranga: {wl: $("#rW").checked, rola: $("#rR").value, dni: $("#rD").value},
