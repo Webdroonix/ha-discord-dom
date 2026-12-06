@@ -506,7 +506,7 @@ class Panel:
             ds_ = self._modul("donaty_stream")
             if akcja == "stream_cmd":
                 cmd = str(d.get("cmd") or "")
-                if cmd not in ("pause", "resume", "skip", "clear", "papiezowa", "tts-cmd", "say"):
+                if cmd not in ("pause", "resume", "skip", "clear", "papiezowa", "lastchristmas", "tts-cmd", "say"):
                     raise Blad("Nieznane polecenie")
                 dane = {}
                 if cmd == "tts-cmd":

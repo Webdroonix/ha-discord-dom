@@ -1219,7 +1219,7 @@ async function sterowanieStreamu() {
         Twitch czat: ${esc(s.twitch)} · Lumia: ${esc(s.lumia)}${s.barka ? "" : " · ⚠️ brak Barki"}</p>
       <div class="rz"><button class="${ok ? "r" : "g"}" data-c="${ok ? "pause" : "resume"}">${ok ? "⏸️ Wstrzymaj donaty" : "▶️ Wznów donaty"}</button>
         <button data-c="skip">⏭️ Pomiń</button><button data-c="clear">🗑️ Wyczyść kolejkę</button>
-        <button data-c="papiezowa">🕯️ 21:37 teraz</button>
+        <button data-c="papiezowa">🕯️ 21:37 teraz</button><button data-c="lastchristmas">🎄 Last Christmas</button>
         <button data-c="tts-cmd" data-wl="${s.tts ? "" : "1"}">🗣️ !tts z czatu: ${s.tts ? "WŁ" : "WYŁ"}</button></div>
       <div class="rz" style="margin-top:8px"><div><label>Powiedz na streamie (lektor)</label><input id="strTxt" maxlength="400" placeholder="np. Dzięki za wsparcie, wracam za 5 minut!"></div>
         <div style="flex:0 0 170px"><label>Głos</label><select id="strGlos">${[["zofia","Zofia"],["marek","Marek"],["papiez","Papież"],["demon","Demon"],["robot","Robot"],["dziadek","Dziadek"],["stadion","Spiker stadionowy"],["zwiastun","Lektor zwiastuna"]].map(([v,n]) => `<option value="${v}">${n}</option>`).join("")}</select></div>

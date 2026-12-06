@@ -98,6 +98,10 @@ def rejestruj(c: nextcord.Client, bot) -> None:
     async def papiezowa(inter: nextcord.Interaction):
         await wykonaj(inter, "papiezowa", "🕯️ Wybiła godzina!")
 
+    @donaty.subcommand(name="lastchristmas", description="Odpal Last Christmas na streamie 🎄")
+    async def lastchristmas(inter: nextcord.Interaction):
+        await wykonaj(inter, "lastchristmas", "🎄 Last Christmas leci!")
+
     @donaty.subcommand(name="tts", description="Włącz/wyłącz !tts z czatu")
     async def tts(inter: nextcord.Interaction,
                   wlaczone: bool = nextcord.SlashOption(name="wlaczone", description="Czy !tts ma działać?")):
