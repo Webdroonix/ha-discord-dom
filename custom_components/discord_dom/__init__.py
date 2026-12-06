@@ -49,7 +49,45 @@ def _opcja(entry: ConfigEntry, klucz, domyslna=None):
     return entry.options.get(klucz, entry.data.get(klucz, domyslna))
 
 
+# HA ma przypięte starsze wersje (nextcord 3.1.0 bez szyfrowania głosu DAVE → Discord odrzuca kodem 4017,
+# yt-dlp z lipca – YouTube go blokuje). W manifeście nie wolno wymagać nowszych (hassfest), więc dociągamy je tutaj.
+NOWSZE = {"nextcord": ("3.2.0", "nextcord>=3.2.0"), "yt-dlp": ("2026.11.23", "yt-dlp>=2026.11.23")}
+
+
+def _doinstaluj() -> list[str]:
+    from importlib.metadata import PackageNotFoundError, version
+
+    from homeassistant.util.package import install_package
+
+    def krotka(v: str) -> tuple:
+        return tuple(int(x) for x in v.split(".")[:3] if x.isdigit())
+
+    zrobione = []
+    for pakiet, (minimum, wymog) in NOWSZE.items():
+        try:
+            if krotka(version(pakiet)) >= krotka(minimum):
+                continue
+        except PackageNotFoundError:
+            pass
+        if install_package(wymog, upgrade=True):
+            zrobione.append(wymog)
+    return zrobione
+
+
 async def async_setup(hass: HomeAssistant, config) -> bool:
+    try:
+        nowe = await hass.async_add_executor_job(_doinstaluj)
+    except Exception:  # noqa: BLE001
+        _LOGGER.warning("Nie udało się doinstalować nowszych bibliotek bota", exc_info=True)
+        nowe = []
+    if nowe:
+        _LOGGER.warning("Doinstalowano %s – zadziałają po restarcie Home Assistanta", ", ".join(nowe))
+        from homeassistant.components import persistent_notification
+
+        persistent_notification.async_create(
+            hass, f"Bot Discord doinstalował nowsze biblioteki ({', '.join(nowe)}) – potrzebne do głosu i muzyki. "
+                  "**Zrestartuj Home Assistanta**, żeby zaczęły działać.",
+            title="Discord – bot domowy", notification_id=f"{DOMAIN}_biblioteki")
     async def wyslij(call: ServiceCall) -> None:
         boty = [e.runtime_data for e in hass.config_entries.async_loaded_entries(DOMAIN)]
         if not boty:
