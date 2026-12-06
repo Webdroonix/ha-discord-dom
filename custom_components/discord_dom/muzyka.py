@@ -216,7 +216,10 @@ class Odtwarzacz:
             u.czas = info.get("duration") or u.czas
             u.link = info.get("webpage_url") or u.link
             if info.get("lokalny"):
-                zrodlo = nextcord.FFmpegOpusAudio(info["url"], options="-vn -b:a 128k")
+                # dźwięk z YouTube jest już w Opus (tym, co wysyła Discord) – kopiujemy bez przekodowania, prawie zero CPU
+                kopia = info.get("acodec") == "opus"
+                zrodlo = nextcord.FFmpegOpusAudio(info["url"], codec="opus" if kopia else None,
+                                                  options="-vn" if kopia else "-vn -b:a 128k")
             else:
                 naglowki = "".join(f"{k}: {v}\r\n" for k, v in (info.get("http_headers") or {}).items())
                 przed = FFMPEG_PRZED + (f' -headers "{naglowki}"' if naglowki and '"' not in naglowki else "")
