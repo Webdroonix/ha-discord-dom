@@ -83,6 +83,10 @@
           "description": "Optional – only this server."
         }
       }
+    },
+    "przekaz_zapasowi": {
+      "name": "Hand over to backup copy",
+      "description": "Before a planned power cut: the GitHub copy takes over right away and the home bot stops until HA restarts."
     }
   }
 }

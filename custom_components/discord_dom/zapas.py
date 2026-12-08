@@ -1,7 +1,8 @@
 """Zapasowa Grażyna – przekazywanie pracy między domowym HA a kopią na GitHub Actions.
 
 Komunikacja wyłącznie przez Discord (PV bota z właścicielem, przypięte wiadomości, REST API z tokenem bota):
-  „🏠 dom <ts> [oddaj]”  – puls domowego HA (edytowana jedna wiadomość)
+  „🏠 dom <ts> [oddaj|restart|przekaz]” – puls domowego HA (edytowana jedna wiadomość);
+                           przekaz = dom sam oddaje pracę (np. zaplanowane wyłączenie prądu) – kopia startuje od razu
   „☁️ gh <ts|0>”          – puls kopii na GitHubie (0 = nie działa)
   „💾 stan <ts> <skąd>”   – zaszyfrowane dane bota (Fernet) jako załącznik stan.enc
 
@@ -28,7 +29,7 @@ STAN = "💾 stan"
 CZUWAM = "👀 czuwam"  # puls czuwania na GitHubie (gotowa kopia czeka)
 CZUWANIE_ZGUBIONE = 15 * 60  # brak pulsu czuwania tyle s -> dom wznawia czuwanie przez API GitHuba
 MARTWY_PO = 6 * 60  # puls kopii starszy niż 6 min = kopia nie działa
-DOM_CISZA = 90  # dom milczy tyle s (bez zapowiedzianego restartu) -> kopia przejmuje
+DOM_CISZA = 45  # dom milczy tyle s (bez zapowiedzianego restartu) -> kopia przejmuje
 DOM_CISZA_RESTART = 6 * 60  # dom zapowiedział restart HA -> poczekaj dłużej
 TRYB_ZAPAS = os.environ.get("DISCORD_DOM_TRYB") == "zapas"
 
@@ -93,13 +94,14 @@ class Kanal:
 
     async def odczyt(self) -> dict:
         """{'dom': (ts, oddaj), 'restart': bool, 'gh': ts, 'czuwam': ts, 'stan': (ts, skąd, url)}"""
-        out: dict[str, Any] = {"dom": (0.0, False), "restart": False, "gh": 0.0, "czuwam": 0.0, "stan": None}
+        out: dict[str, Any] = {"dom": (0.0, False), "restart": False, "przekaz": False, "gh": 0.0, "czuwam": 0.0, "stan": None}
         for m in await self.wiadomosci():
             cz = m["content"].split()
             try:
                 if m["content"].startswith(PULS_DOM):
                     out["dom"] = (float(cz[2]), "oddaj" in cz)
                     out["restart"] = "restart" in cz
+                    out["przekaz"] = "przekaz" in cz
                 elif m["content"].startswith(CZUWAM):
                     out["czuwam"] = float(cz[2])
                 elif m["content"].startswith(PULS_GH):
@@ -140,6 +142,9 @@ class Kanal:
 def dom_milczy(st: dict) -> bool:
     """Czy kopia powinna przejąć pracę (dom milczy, a kopia nie działa)."""
     teraz = time.time()
+    kopia_stoi = st["gh"] == 0 or teraz - st["gh"] > MARTWY_PO
+    if st.get("przekaz"):
+        return kopia_stoi  # dom sam oddał pracę – nie czekaj na ciszę
     cisza = DOM_CISZA_RESTART if st.get("restart") else DOM_CISZA
     return teraz - st["dom"][0] > cisza and (st["gh"] == 0 or teraz - st["gh"] > MARTWY_PO)
 
@@ -257,7 +262,7 @@ async def petla(bot) -> None:
         except Exception:  # noqa: BLE001
             _LOGGER.warning("Zapas: błąd pulsu", exc_info=True)
         n += 1
-        await asyncio.sleep(20 if TRYB_ZAPAS else 30)
+        await asyncio.sleep(20 if TRYB_ZAPAS else 15)
 
 
 async def _nastepna_zmiana() -> None:
@@ -271,6 +276,46 @@ async def _nastepna_zmiana() -> None:
         json={"ref": os.environ.get("GITHUB_REF_NAME", "main")},
     ) as r:
         _LOGGER.warning("Zapas: następna zmiana na GitHubie – HTTP %s", r.status)
+
+
+async def przekaz(bot) -> str:
+    """Dom: oddaj pracę kopii na GitHubie od razu (np. za chwilę wyłączą prąd).
+
+    Wysyła świeże dane, ustawia puls „przekaz”, czeka aż kopia ruszy (maks. 5 min) i wyłącza bota w domu.
+    Po powrocie prądu HA startuje od nowa i sam odbiera pracę (przed_startem → „oddaj”).
+    """
+    z = await konfig(bot)
+    if TRYB_ZAPAS or not z.get("kanal") or not z.get("klucz"):
+        return "zapas nie jest skonfigurowany"
+    from homeassistant.helpers.aiohttp_client import async_get_clientsession
+
+    k = Kanal(async_get_clientsession(bot.hass), bot.token, z["kanal"])
+    st = await k.odczyt()
+    if time.time() - st["gh"] < MARTWY_PO:
+        return "kopia już pracuje"
+    if time.time() - st["czuwam"] > CZUWANIE_ZGUBIONE:
+        await _pilnuj_czuwania(bot, k)
+        return "kopia nie czuwa – nie oddaję pracy (bot zostaje w domu)"
+    zt = getattr(bot, "_zapas_task", None)
+    if zt:
+        zt.cancel()  # bez tego dom dalej wysyłałby zwykły puls
+    panel = await bot.hass.async_add_executor_job(_czytaj_panel, bot.hass.config.path(".storage", "discord_dom.panel"))
+    await k.wyslij_stan({**bot.dane, "__panel__": panel} if panel else bot.dane, z["klucz"], "dom")
+    z["ts"] = time.time()
+    await _zapisz_konfig(bot)
+    await k.puls(PULS_DOM, f"{time.time():.0f} przekaz")
+    _LOGGER.warning("Zapas: oddaję pracę kopii na GitHubie")
+    for _ in range(60):  # do 5 min
+        await asyncio.sleep(5)
+        if time.time() - (await k.odczyt())["gh"] < 60:
+            await bot.stop()
+            bot._zapas_przekazany = True
+            _LOGGER.warning("Zapas: kopia pracuje – bot w domu wyłączony do restartu/przeładowania")
+            return "przekazano"
+    _LOGGER.error("Zapas: kopia nie ruszyła w 5 min – bot zostaje w domu")
+    await k.puls(PULS_DOM, f"{time.time():.0f}")
+    bot._zapas_task = bot.hass.async_create_background_task(petla(bot), "discord_dom_zapas")
+    return "kopia nie ruszyła – bot zostaje w domu"
 
 
 async def zapowiedz_restart(bot) -> None:

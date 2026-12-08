@@ -139,6 +139,15 @@ async def async_setup(hass: HomeAssistant, config) -> bool:
     hass.services.async_register(DOMAIN, "powiedz", powiedz, schema=vol.Schema({
         vol.Required("tekst"): cv.string, vol.Optional("serwer_id"): vol.Coerce(int)}),
         supports_response=SupportsResponse.OPTIONAL)
+    async def przekaz_zapasowi(call: ServiceCall) -> dict:
+        boty = [e.runtime_data for e in hass.config_entries.async_loaded_entries(DOMAIN)]
+        if not boty:
+            raise HomeAssistantError("Bot Discord nie jest skonfigurowany")
+        from . import zapas as ZP
+
+        return {"wynik": await ZP.przekaz(boty[0])}
+
+    hass.services.async_register(DOMAIN, "przekaz_zapasowi", przekaz_zapasowi, supports_response=SupportsResponse.OPTIONAL)
     from .panel import async_setup_panel
 
     await async_setup_panel(hass)

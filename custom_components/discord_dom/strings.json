@@ -83,6 +83,10 @@
           "description": "Opcjonalnie – tylko ten serwer."
         }
       }
+    },
+    "przekaz_zapasowi": {
+      "name": "Oddaj pracę zapasowej kopii",
+      "description": "Przed zaplanowanym wyłączeniem prądu: kopia na GitHubie przejmuje bota od razu, a bot w domu się wyłącza do restartu HA."
     }
   }
 }
