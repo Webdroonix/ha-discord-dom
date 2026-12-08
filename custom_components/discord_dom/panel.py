@@ -1346,7 +1346,7 @@ class Panel:
             nowe = {p["repo"].lower() for p in lista}
             usuniete = {p.get("repo", "").lower() for p in (stare or [])} - nowe
             cfg, sha_c = await self._gh("GET", PLIK_CFG)
-            cfg = {**DOMYSLNE_CFG, **(cfg or {})}
+            cfg = {**DOMYSLNA_CFG, **(cfg or {})}
             ukr = {x.lower() for x in cfg.get("ukryte_projekty") or []}
             ukr = (ukr | usuniete) - nowe  # przywrócony projekt znowu widoczny
             if ukr != {x.lower() for x in cfg.get("ukryte_projekty") or []}:
