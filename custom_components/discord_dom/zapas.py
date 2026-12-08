@@ -247,6 +247,9 @@ async def petla(bot) -> None:
                     bot.hass.async_create_task(bot.hass.async_stop(0))
                     return
             else:
+                if n % 2 == 1 and time.time() - (await k.odczyt())["gh"] < 90:
+                    # kopia pracuje, choć dom żyje (np. wrócił internet po awarii) – odbierz pracę, żeby nie było dwóch botów
+                    await _odbierz(bot)
                 await k.puls(PULS_DOM, f"{time.time():.0f}")
                 if n % 10 == 5:
                     await _pilnuj_czuwania(bot, k)
@@ -263,6 +266,20 @@ async def petla(bot) -> None:
             _LOGGER.warning("Zapas: błąd pulsu", exc_info=True)
         n += 1
         await asyncio.sleep(20 if TRYB_ZAPAS else 15)
+
+
+async def _odbierz(bot) -> None:
+    """Dom: rozłącz bota, poproś kopię o oddanie pracy (z danymi) i połącz się ponownie."""
+    _LOGGER.warning("Zapas: kopia na GitHubie pracuje, a dom działa – odbieram pracę")
+    try:
+        await bot.client.close()
+    except Exception:  # noqa: BLE001
+        pass
+    if bot._task:
+        bot._task.cancel()
+    await przed_startem(bot)
+    bot._nowy_klient()
+    bot._task = bot.hass.async_create_background_task(bot._petla(), "discord_dom_bot")
 
 
 async def _nastepna_zmiana() -> None:
