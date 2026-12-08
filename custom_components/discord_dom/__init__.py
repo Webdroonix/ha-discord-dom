@@ -74,12 +74,26 @@ def _doinstaluj() -> list[str]:
     return zrobione
 
 
+def _stary_nextcord_w_pamieci() -> bool:
+    import sys
+
+    mod = sys.modules.get("nextcord")
+    wersja = str(getattr(mod, "__version__", "0")) if mod else "9"
+    try:
+        return tuple(int(x) for x in wersja.split(".")[:3]) < (3, 2, 0)
+    except ValueError:
+        return False
+
+
 async def async_setup(hass: HomeAssistant, config) -> bool:
     try:
         nowe = await hass.async_add_executor_job(_doinstaluj)
     except Exception:  # noqa: BLE001
         _LOGGER.warning("Nie udało się doinstalować nowszych bibliotek bota", exc_info=True)
         nowe = []
+    # HA przy każdym starcie cofa yt-dlp do swojej wersji, a my go podnosimy – to normalne i działa od razu
+    # (yt-dlp ładuje się dopiero przy odtwarzaniu). Restart jest potrzebny tylko, gdy w pamięci siedzi stary nextcord.
+    nowe = [w for w in nowe if w.startswith("nextcord") and _stary_nextcord_w_pamieci()]
     if nowe:
         _LOGGER.warning("Doinstalowano %s – zadziałają po restarcie Home Assistanta", ", ".join(nowe))
         from homeassistant.components import persistent_notification
