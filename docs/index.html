@@ -652,7 +652,7 @@ async function logi(T) {
   const rysuj = () => { const o = $("#lOs").value, q = $("#lSz").value.toLowerCase();
     const l = d.lista.filter(w => (!wyb.size || wyb.has(w.r)) && (!o || w.kto_id === o) && (!q || (w.kto + w.opis + (w.przed || "") + (w.po || "") + w.kanal).toLowerCase().includes(q))).slice(0, 300);
     $("#lTab").innerHTML = l.map(w => `<tr><td class="mut" style="white-space:nowrap">${esc(w.t.replace("T", " ").slice(5, 16))}</td>
-      <td style="white-space:nowrap">${(LOGI_R[w.r] || w.r).split(" ")[0]} <b>${esc(w.kto)}</b></td>
+      <td style="white-space:nowrap">${esc((LOGI_R[w.r] || w.r).split(" ")[0])} <b>${esc(w.kto)}</b></td>
       <td>${esc(w.opis)}${w.kanal ? ` <span class="mut">· #${esc(w.kanal)}</span>` : ""}${w.zapr_kod ? `<div class="mut" style="font-size:.85em">🔗 link <code>discord.gg/${esc(w.zapr_kod)}</code> · zaprosił(a) <b style="color:var(--txt)">${esc(w.zapr_od)}</b></div>` : ""}
         ${w.przed ? `<div style="margin-top:4px;padding:6px 8px;border-left:3px solid ${w.po ? "#e67e22" : "#c0392b"};background:var(--pan2);border-radius:6px;white-space:pre-wrap">${w.po ? "<span class='mut'>przed:</span> " : ""}${esc(w.przed)}</div>` : ""}
         ${w.po ? `<div style="margin-top:4px;padding:6px 8px;border-left:3px solid #27ae60;background:var(--pan2);border-radius:6px;white-space:pre-wrap"><span class='mut'>po:</span> ${esc(w.po)}</div>` : ""}</td></tr>`).join("")
@@ -730,7 +730,7 @@ async function streamy(T) {
 
     $("#lSt").innerHTML = l.map(w => { const [ik, nz, kol] = PLAT[w.platforma] || ["📺", w.platforma, "#888"];
       return `<div class="os"><span style="font-size:1.5em">${ik}</span><div class="n"><b>${esc(w.pokaz)}</b> ${w.live ? '<span class="tag" style="border-color:var(--red);color:#ff8a80">🔴 LIVE</span>' : ""}
-        <small><span style="color:${kol}">${nz}</span>${w.osoba_nazwa ? ` · 👤 ${esc(w.osoba_nazwa)}` : ""} · ogłoszenia na #${esc(kn[w.kanal] || w.kanal)}${w.ping ? " · ping: " + esc(w.ping === "everyone" ? "@everyone" : w.ping === "here" ? "@here" : (S.serwer?.rangi.find(r => r.id === w.ping)?.nazwa || "ranga")) : ""}</small></div>
+        <small><span style="color:${esc(kol)}">${esc(nz)}</span>${w.osoba_nazwa ? ` · 👤 ${esc(w.osoba_nazwa)}` : ""} · ogłoszenia na #${esc(kn[w.kanal] || w.kanal)}${w.ping ? " · ping: " + esc(w.ping === "everyone" ? "@everyone" : w.ping === "here" ? "@here" : (S.serwer?.rangi.find(r => r.id === w.ping)?.nazwa || "ranga")) : ""}</small></div>
         <div class="a"><button class="r" data-us="${esc(w.id)}">🗑️ Usuń</button></div></div>`; }).join("") || '<p class="mut">Nikogo jeszcze nie obserwujesz.</p>'; };
   await rysuj();
   $("#fSt").onsubmit = e => { e.preventDefault(); const f = e.target;
