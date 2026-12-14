@@ -263,8 +263,17 @@ class DomBot:
         return "😕 Żaden asystent teraz nie odpowiada" + (f" ({ostatni_blad[:150]})" if ostatni_blad else "") + ". Spróbuj za chwilę."
 
     async def wyslij(self, tresc: str, kanal_id: int | None = None, uzytkownik_id: int | None = None, tytul: str | None = None,
-                     obraz: str | None = None, link: str | None = None, przycisk: str | None = None) -> None:
-        """Wiadomość albo karta (z tytułem). Opcjonalnie duży obrazek (https://… albo plik z /config) i przycisk z linkiem."""
+                     obraz: str | None = None, link: str | None = None, przycisk: str | None = None,
+                     zalacznik: str | None = None, do_wlasciciela: bool = False) -> None:
+        """Wiadomość albo karta (z tytułem). Opcjonalnie duży obrazek (https://… albo plik z /config), przycisk z linkiem
+        i załącznik (np. filmik MP4 do 10 MB). do_wlasciciela – prywatnie do właściciela bota (z Developer Portalu)."""
+        if do_wlasciciela:
+            ids = sorted(getattr(self, "wlasciciele", set()))
+            if not ids:
+                raise ValueError("Bot jeszcze nie wie, kto jest właścicielem – poczekaj, aż się połączy")
+            for uid in ids:
+                await self.wyslij(tresc, None, uid, tytul, obraz, link, przycisk, zalacznik)
+            return
         if uzytkownik_id:
             cel = await self.client.fetch_user(uzytkownik_id)
         else:
@@ -287,20 +296,31 @@ class DomBot:
 
             bajty = await self.hass.async_add_executor_job(sciezka.read_bytes)  # bez blokowania pętli HA
             plik = nextcord.File(io.BytesIO(bajty), filename="obraz" + (sciezka.suffix.lower() or ".png"))
+        pliki = [plik] if plik else []
+        if zalacznik:
+            import io
+
+            sciezka = Path(zalacznik)
+            if not sciezka.is_absolute() or not self.hass.config.is_allowed_path(str(sciezka)) or not sciezka.is_file():
+                raise ValueError("Plik: podaj istniejący plik z dozwolonego folderu (np. /config/www/…)")
+            bajty = await self.hass.async_add_executor_job(sciezka.read_bytes)
+            if len(bajty) > 10 * 1024 * 1024:
+                raise ValueError(f"Plik ma {len(bajty) / 1048576:.1f} MB – Discord przyjmie od bota najwyżej 10 MB")
+            pliki.append(nextcord.File(io.BytesIO(bajty), filename=sciezka.name))
+        kw = {}
+        if pliki:
+            kw["files"] = pliki
+        if widok:
+            kw["view"] = widok
         if tytul or obraz:
             e = nextcord.Embed(title=(tytul or "")[:256] or None, description=tresc[:4000], color=KOLOR, url=link or None)
             if plik:
                 e.set_image(url=f"attachment://{plik.filename}")
             elif obraz:
                 e.set_image(url=obraz)
-            kw = {"embed": e}
-            if plik:
-                kw["file"] = plik
-            if widok:
-                kw["view"] = widok
-            await cel.send(**kw)
+            await cel.send(embed=e, **kw)
         else:
-            await cel.send(tresc[:2000], **({"view": widok} if widok else {}))
+            await cel.send(tresc[:2000], **kw)
 
     # Podbij, gdy zmieniają się pliki w awatary/ – bot jednorazowo wgra nowy awatar i baner (2: logo Webdroonix C2, 12.2026).
     AWATAR_WERSJA = 2

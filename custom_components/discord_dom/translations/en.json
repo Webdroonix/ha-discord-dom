@@ -79,6 +79,14 @@
         "przycisk": {
           "name": "Button label",
           "description": "Label of the link button (default: Otwórz)."
+        },
+        "plik": {
+          "name": "Attachment",
+          "description": "A file from HA attached to the message, e.g. a video /config/www/tiktok/clip.mp4 (up to 10 MB)."
+        },
+        "do_wlasciciela": {
+          "name": "To the bot owner",
+          "description": "Send privately to the bot owner (no ID needed)."
         }
       }
     },

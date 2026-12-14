@@ -79,6 +79,14 @@
         "przycisk": {
           "name": "Napis na przycisku",
           "description": "Tekst przycisku z linkiem (domyślnie: Otwórz)."
+        },
+        "plik": {
+          "name": "Załącznik",
+          "description": "Plik z HA dołączony do wiadomości, np. filmik /config/www/tiktok/film.mp4 (do 10 MB)."
+        },
+        "do_wlasciciela": {
+          "name": "Do właściciela bota",
+          "description": "Wyślij prywatnie do właściciela bota (bez podawania ID)."
         }
       }
     },

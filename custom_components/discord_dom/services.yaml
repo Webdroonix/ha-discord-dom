@@ -30,6 +30,14 @@ wyslij:
       example: "Otwórz stronę"
       selector:
         text:
+    plik:
+      example: "/config/www/tiktok/2026-12-15.mp4"
+      selector:
+        text:
+    do_wlasciciela:
+      default: false
+      selector:
+        boolean:
 post_fb:
   fields:
     profil:
