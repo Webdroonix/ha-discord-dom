@@ -45,6 +45,12 @@ Bot działa **wewnątrz Home Assistanta** – bez dodatkowego serwera, bez Docke
 | `/stan` | domownicy | stan encji (z podpowiedziami) |
 | `/wlacz`, `/wylacz` | domownicy | światła, gniazdka, sceny, skrypty, odkurzacz… |
 | `@bot …` / wiadomość prywatna | domownicy | zwykła rozmowa z asystentem, pamięta kontekst |
+| `/poziom`, `/top` | wszyscy | 📈 poziomy i XP: 15–25 XP za wiadomość (raz na minutę), 8 XP za minutę rozmowy na głosowym, rangi za poziom, ogłoszenie awansu; ustawienia i ranking w panelu → 📈 Poziomy |
+| `/urodziny ustaw` · `usun` · `lista` | wszyscy | 🎂 bot składa życzenia o wybranej godzinie i daje rangę solenizanta na cały dzień (rok opcjonalny) |
+| `/przypomnij`, `/przypomnienia` | wszyscy | ⏰ przypomnienie na PV albo na kanale: `10m`, `2h`, `18:30`, `jutro 9:00`, `24.12 17:00` |
+| `/kanal nazwa` · `limit` · `zamknij` · `otworz` · `oddaj` | właściciel kanału | 🔊 kanały głosowe na żądanie: wejście na „➕ Stwórz kanał” tworzy Twój kanał, pusty znika sam |
+| panel → ⏰ Harmonogram | domownicy/admin | zaplanowane wiadomości (jednorazowo, codziennie, co tydzień, co miesiąc; ramka z tytułem, obrazek, ping) |
+| panel → 🔊 Kanały głosowe | domownicy/admin | kanał-wejście „➕ Stwórz kanał” i kanał-licznik „👥 Osoby: N” jednym kliknięciem |
 
 **Bezpieczeństwo:** bot steruje tylko encjami **udostępnionymi asystentowi** (Ustawienia → Asystenci głosowi → Udostępnij).
 Domownikiem jest automatycznie twórca aplikacji Discord + osoby, których ID wpiszesz. Reszta serwera ma tylko święta i żarty.

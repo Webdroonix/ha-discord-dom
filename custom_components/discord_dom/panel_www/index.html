@@ -289,6 +289,71 @@ body.giga #giga,body.xmas #xmasP{transform:translateX(-50%) translateY(0)}
 .kremowka{position:fixed;top:-60px;z-index:65;font-size:34px;pointer-events:none;animation:spad linear forwards}
 @keyframes spad{to{transform:translateY(115vh) rotate(540deg)}}
 </style>
+<style id="v3-swieta">
+/* ================= v3: wygląd jak nowy Niezbędnik (świąteczny) ================= */
+@import url("https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&display=swap");
+:root{--bg:#0b0a1c;--pan:rgba(23,20,47,.74);--pan2:rgba(255,255,255,.05);--txt:#f1f0ff;--mut:#a8a5c9;--r:22px;
+  --a1:#8b5cf6;--a2:#22d3ee;--a3:#e879f9;--g1:#22c55e;--g2:#16a34a;--red:#ef4444;--gold:#fbbf24;--blu:#5865f2}
+body{background:radial-gradient(1100px 700px at 110% -10%,#4c1d9566,transparent),radial-gradient(900px 600px at -15% 105%,#0e749055,transparent),
+  radial-gradient(700px 500px at 50% 120%,#7f1d1d44,transparent),var(--bg)}
+h1,h2,h3,.t{font-family:Sora,"Space Grotesk",Inter,sans-serif;letter-spacing:-.02em}
+header{gap:10px}
+header .lg{width:36px;height:36px;border-radius:11px;flex:none;box-shadow:0 0 0 1px rgba(255,255,255,.1),0 6px 18px #8b5cf655}
+header .t{font-weight:800;background:linear-gradient(90deg,#fff,#c4b5fd,#67e8f9)!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent}
+header .t small{font:700 .55em Inter;letter-spacing:.12em;text-transform:uppercase;margin-left:6px;padding:.25em .55em;border-radius:6px;color:#fff;
+  -webkit-text-fill-color:#fff;background:linear-gradient(135deg,#18bcf2,#8b5cf6);vertical-align:3px}
+header::after{content:"";position:absolute;left:0;right:0;bottom:-9px;height:12px;pointer-events:none;
+  background:radial-gradient(circle at 10px 6px,#ef4444 3.5px,transparent 4.5px) 0 0/96px 12px,radial-gradient(circle at 34px 6px,#fbbf24 3.5px,transparent 4.5px) 0 0/96px 12px,
+  radial-gradient(circle at 58px 6px,#22d3ee 3.5px,transparent 4.5px) 0 0/96px 12px,radial-gradient(circle at 82px 6px,#a78bfa 3.5px,transparent 4.5px) 0 0/96px 12px;
+  filter:drop-shadow(0 0 5px rgba(251,191,36,.7));animation:lampki 1.6s ease-in-out infinite alternate}
+@keyframes lampki{to{opacity:.55;filter:drop-shadow(0 0 2px rgba(251,191,36,.3))}}
+body:not(.zima) header::after{display:none}
+.k{border-radius:var(--r);border:1px solid rgba(255,255,255,.08)}
+.k:hover{border-color:rgba(167,139,250,.4)}
+.k h2{font-weight:700}
+body.zima .k{position:relative}
+body.zima .k::before{content:"";position:absolute;left:18px;right:18px;top:-6px;height:12px;border-radius:12px 12px 8px 8px;background:#fff;opacity:.9;pointer-events:none;
+  -webkit-mask:radial-gradient(circle at 12px 10px,#000 5px,transparent 5.5px) 0 2px/38px 12px repeat-x,linear-gradient(#000 0 0) 0 0/100% 7px no-repeat;
+  mask:radial-gradient(circle at 12px 10px,#000 5px,transparent 5.5px) 0 2px/38px 12px repeat-x,linear-gradient(#000 0 0) 0 0/100% 7px no-repeat}
+button.g{background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;box-shadow:0 8px 22px -6px #22c55e88}
+button.b{background:linear-gradient(135deg,#8b5cf6,#22d3ee)}
+nav button.on{background:linear-gradient(135deg,#8b5cf6,#22d3ee)!important;box-shadow:0 8px 24px -6px #8b5cf6aa}
+input:focus,select:focus,textarea:focus{border-color:#a78bfa;box-shadow:0 0 0 3px #8b5cf633}
+.stat{background:linear-gradient(160deg,rgba(139,92,246,.16),rgba(34,211,238,.06));border-radius:16px}
+.stat b{font-size:clamp(1.3em,2.4vw,1.75em);font-family:Sora;background-image:linear-gradient(90deg,#fff,#c4b5fd);-webkit-background-clip:text;background-clip:text;color:transparent}
+/* logowanie */
+.login{background:rgba(23,20,47,.82)}
+.login .czapka{width:auto;height:auto;background:none!important;box-shadow:none!important;animation:none;display:block;margin:0 0 6px}
+.login .czapka img{width:96px;height:96px;border-radius:28px;display:block;box-shadow:0 0 0 6px #8b5cf61f,0 18px 50px #8b5cf666;animation:puls 3s ease-in-out infinite}
+.login h1{font-weight:800;background:linear-gradient(90deg,#fff,#c4b5fd,#67e8f9);-webkit-background-clip:text;background-clip:text}
+@media (min-width:1100px){#app>nav{background:rgba(14,12,34,.82);top:84px}#app>nav button{display:flex;align-items:center;gap:10px}#app>nav button.wiecej{display:none}#app>main{margin:0 auto;align-self:start}}
+@media (max-width:700px){header .t small{display:none}header .lg{width:30px;height:30px}#sekBtn{bottom:calc(84px + env(safe-area-inset-bottom))}#sekBox{bottom:calc(126px + env(safe-area-inset-bottom))}}
+/* zakładka Strona: dodatki i projekty */
+.przel{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.przel label{display:flex;align-items:center;gap:10px;margin:0;padding:10px 12px;border-radius:14px;background:var(--pan2);border:1px solid rgba(255,255,255,.07);color:var(--txt);font-size:.92em;cursor:pointer}
+.przel label:has(input:checked){border-color:rgba(167,139,250,.5);background:rgba(139,92,246,.12)}
+.przel input{width:auto;accent-color:#8b5cf6}
+.proj-ed{display:grid;gap:6px}.proj-ed .rz>*{min-width:130px}
+/* wykres aktywności: słupki dzienne (jedna seria → bez legendy), dymek po najechaniu */
+.akt{position:relative;display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:2px;align-items:end;padding-top:46px}
+.akt-k{display:grid;gap:6px;justify-items:center;outline:0;cursor:default}
+.akt-s{height:150px;width:100%;display:flex;align-items:flex-end;justify-content:center;border-bottom:1px solid rgba(255,255,255,.12)}
+.akt-s i{display:block;width:min(70%,34px);border-radius:4px 4px 0 0;background:#9b7bf7;transition:background .15s}
+.akt-k:hover .akt-s i,.akt-k:focus .akt-s i{background:#c4b5fd}
+.akt-k.dzis .akt-s i{box-shadow:0 0 0 2px #17142f,0 0 0 3px #c4b5fd}
+.akt-s{position:relative}.akt-s em{position:absolute;left:0;right:0;text-align:center;font:600 .72em Inter;font-style:normal;color:var(--txt);transform:translateY(-130%)}
+.akt-k small{font-size:.72em;line-height:1.2;color:var(--mut);text-align:center}
+.akt-tip{position:absolute;top:0;width:220px;padding:6px 10px;border-radius:10px;background:#0c0a22;border:1px solid rgba(255,255,255,.14);box-shadow:0 10px 30px #0009;pointer-events:none;font-size:.85em;display:grid}
+.akt-tip[hidden]{display:none}.akt-tip span{color:var(--mut)}
+.pz-pasek{height:6px;border-radius:9px;background:rgba(255,255,255,.08);margin-top:6px;overflow:hidden;max-width:320px}
+.pz-pasek i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#8b5cf6,#22d3ee)}
+@media (max-width:700px){.akt{gap:1px}.akt-s{height:110px}.akt-k small{font-size:.6em}}
+</style>
+<script>
+/* motyw zimowy: lampki i czapki śniegu 1.12–6.01 */
+(() => { const d = new Date(), m = d.getMonth() + 1, dz = d.getDate();
+  if (m === 12 || (m === 1 && dz <= 6)) document.addEventListener("DOMContentLoaded", () => document.body.classList.add("zima")); })();
+</script>
 <script id="straznik-adresu">
 /* © 2026 Webdroonix · odcisk: wdx-076338d2d605 · strona zaprojektowana przez Webdroonix */
 (() => { const ok = /(^|\.)webdroonix\.github\.io$|^localhost$|^127\.|^192\.168\.|^10\.|^100\.|\.ts\.net$|\.local$|^homeassistant$|^witgarden\.pl$/i;
@@ -309,7 +374,7 @@ body.giga #giga,body.xmas #xmasP{transform:translateX(-50%) translateY(0)}
 <div id="paleta"><div class="box"><input id="palIn" placeholder="Przejdź do… (wpisz nazwę zakładki)" autocomplete="off"><ul id="palLi"></ul></div></div>
 
 <section class="login" id="ekranLogin">
-  <div class="czapka">🤖</div>
+  <div class="czapka"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IldlYmRyb29uaXgiPgogIDwhLS0gV2ViZHJvb25peCDigJMgbG9nbyDFm3dpxIV0ZWN6bmUg4oCeY3phcGthIE1pa2/FgmFqYeKAnTogcGxhbmV0YS1kb20gdyBjemFwY2UsIGd3aWF6ZGtpLiDCqSBXZWJkcm9vbml4IC0tPgogIDxkZWZzPgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJjMmJnIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMTcwZjNkIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMDcwYjFmIi8+PC9saW5lYXJHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYzJwbCIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjEiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzIyZDNlZSIvPjxzdG9wIG9mZnNldD0iLjU1IiBzdG9wLWNvbG9yPSIjOGI1Y2Y2Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjZTg3OWY5Ii8+PC9saW5lYXJHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYzJyIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMCI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZmZmZmZmIiBzdG9wLW9wYWNpdHk9Ii45Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjYzRiNWZkIiBzdG9wLW9wYWNpdHk9Ii45Ii8+PC9saW5lYXJHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYzJhdSIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjEiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI2ZkZTY4YSIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2I0NTMwOSIvPjwvbGluZWFyR3JhZGllbnQ+CiAgICA8Y2xpcFBhdGggaWQ9ImMyY2wiPjxjaXJjbGUgY3g9IjEyOCIgY3k9IjEyNCIgcj0iNzAiLz48L2NsaXBQYXRoPgogIDwvZGVmcz4KICA8cmVjdCB3aWR0aD0iMjU2IiBoZWlnaHQ9IjI1NiIgcng9IjU4IiBmaWxsPSJ1cmwoI2MyYmcpIi8+CiAgPHBhdGggZD0iTTMyLjkgMTUxLjkgQTEwMCAzMCAtMTggMCAxIDIyMy4xIDkwLjEiIGZpbGw9Im5vbmUiIHN0cm9rZT0idXJsKCNjMnIpIiBzdHJva2Utd2lkdGg9IjgiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgb3BhY2l0eT0iLjUiLz4KICA8Y2lyY2xlIGN4PSIxMjgiIGN5PSIxMjQiIHI9IjcwIiBmaWxsPSJ1cmwoI2MycGwpIi8+CiAgPHBhdGggZD0iTTg2IDEyMCBMMTI4IDg0IEwxNzAgMTIwIiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMTIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgogIDxwYXRoIGQ9Ik05OCAxMjggTDExMiAxNjYgTDEyOCAxMzggTDE0NCAxNjYgTDE1OCAxMjgiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIxMSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+CiAgPHBhdGggZD0iTTcwIDg0IEM4NiAzNCAxNTAgMTggMTkyIDQwIEMyMDQgNDYgMjA4IDYwIDIwMCA3MCBDMTc2IDU4IDE1MCA1NiAxMjggNjAgQzEwOCA2NCA4OCA3MiA3MCA4NCBaIiBmaWxsPSIjZWY0NDQ0Ii8+CiAgPHBhdGggZD0iTTY2IDg2IEM5MiA2NiAxNTAgNTIgMjA0IDcwIiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMTUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDxjaXJjbGUgY3g9IjIwNCIgY3k9IjQ2IiByPSIxMiIgZmlsbD0iI2ZmZiIvPgogIDxwYXRoIGQ9Ik0yMjMuMSA5MC4xIEExMDAgMzAgLTE4IDAgMSAzMi45IDE1MS45IiBmaWxsPSJub25lIiBzdHJva2U9InVybCgjYzJyKSIgc3Ryb2tlLXdpZHRoPSI4IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICA8cGF0aCBkPSJNNDAgMTg4bDMgNyA3IDMtNyAzLTMgNy0zLTctNy0zIDctM3ogTTIxNCAxOTZsMi41IDYgNiAyLjUtNiAyLjUtMi41IDYtMi41LTYtNi0yLjUgNi0yLjV6IE00NCA0NmwyIDUgNSAyLTUgMi0yIDUtMi01LTUtMiA1LTJ6IiBmaWxsPSIjZmZmIiBvcGFjaXR5PSIuODUiLz4KPC9zdmc+Cg==" alt="Webdroonix" width="96" height="96"></div>
   <h1>Panel bota</h1>
   <p>Grażyna_Bot · Webdroonix<br><span class="kbd">Ctrl</span> <span class="kbd">K</span> – szybkie przejście po zalogowaniu</p>
   <form id="fLogin">
@@ -331,7 +396,7 @@ body.giga #giga,body.xmas #xmasP{transform:translateX(-50%) translateY(0)}
 
 <div id="app" class="ukryj">
   <header>
-    <span class="t">🎄 Panel bota</span>
+    <img class="lg" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IldlYmRyb29uaXgiPgogIDwhLS0gV2ViZHJvb25peCDigJMgbG9nbyDFm3dpxIV0ZWN6bmUg4oCeY3phcGthIE1pa2/FgmFqYeKAnTogcGxhbmV0YS1kb20gdyBjemFwY2UsIGd3aWF6ZGtpLiDCqSBXZWJkcm9vbml4IC0tPgogIDxkZWZzPgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJjMmJnIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMTcwZjNkIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMDcwYjFmIi8+PC9saW5lYXJHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYzJwbCIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjEiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzIyZDNlZSIvPjxzdG9wIG9mZnNldD0iLjU1IiBzdG9wLWNvbG9yPSIjOGI1Y2Y2Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjZTg3OWY5Ii8+PC9saW5lYXJHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYzJyIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMCI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZmZmZmZmIiBzdG9wLW9wYWNpdHk9Ii45Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjYzRiNWZkIiBzdG9wLW9wYWNpdHk9Ii45Ii8+PC9saW5lYXJHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYzJhdSIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjEiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI2ZkZTY4YSIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2I0NTMwOSIvPjwvbGluZWFyR3JhZGllbnQ+CiAgICA8Y2xpcFBhdGggaWQ9ImMyY2wiPjxjaXJjbGUgY3g9IjEyOCIgY3k9IjEyNCIgcj0iNzAiLz48L2NsaXBQYXRoPgogIDwvZGVmcz4KICA8cmVjdCB3aWR0aD0iMjU2IiBoZWlnaHQ9IjI1NiIgcng9IjU4IiBmaWxsPSJ1cmwoI2MyYmcpIi8+CiAgPHBhdGggZD0iTTMyLjkgMTUxLjkgQTEwMCAzMCAtMTggMCAxIDIyMy4xIDkwLjEiIGZpbGw9Im5vbmUiIHN0cm9rZT0idXJsKCNjMnIpIiBzdHJva2Utd2lkdGg9IjgiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgb3BhY2l0eT0iLjUiLz4KICA8Y2lyY2xlIGN4PSIxMjgiIGN5PSIxMjQiIHI9IjcwIiBmaWxsPSJ1cmwoI2MycGwpIi8+CiAgPHBhdGggZD0iTTg2IDEyMCBMMTI4IDg0IEwxNzAgMTIwIiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMTIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgogIDxwYXRoIGQ9Ik05OCAxMjggTDExMiAxNjYgTDEyOCAxMzggTDE0NCAxNjYgTDE1OCAxMjgiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIxMSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+CiAgPHBhdGggZD0iTTcwIDg0IEM4NiAzNCAxNTAgMTggMTkyIDQwIEMyMDQgNDYgMjA4IDYwIDIwMCA3MCBDMTc2IDU4IDE1MCA1NiAxMjggNjAgQzEwOCA2NCA4OCA3MiA3MCA4NCBaIiBmaWxsPSIjZWY0NDQ0Ii8+CiAgPHBhdGggZD0iTTY2IDg2IEM5MiA2NiAxNTAgNTIgMjA0IDcwIiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMTUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDxjaXJjbGUgY3g9IjIwNCIgY3k9IjQ2IiByPSIxMiIgZmlsbD0iI2ZmZiIvPgogIDxwYXRoIGQ9Ik0yMjMuMSA5MC4xIEExMDAgMzAgLTE4IDAgMSAzMi45IDE1MS45IiBmaWxsPSJub25lIiBzdHJva2U9InVybCgjYzJyKSIgc3Ryb2tlLXdpZHRoPSI4IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICA8cGF0aCBkPSJNNDAgMTg4bDMgNyA3IDMtNyAzLTMgNy0zLTctNy0zIDctM3ogTTIxNCAxOTZsMi41IDYgNiAyLjUtNiAyLjUtMi41IDYtMi41LTYtNi0yLjUgNi0yLjV6IE00NCA0NmwyIDUgNSAyLTUgMi0yIDUtMi01LTUtMiA1LTJ6IiBmaWxsPSIjZmZmIiBvcGFjaXR5PSIuODUiLz4KPC9zdmc+Cg==" alt="" width="36" height="36"><span class="t">Panel bota <small>Webdroonix</small></span>
     <select id="serwer" aria-label="Serwer"></select>
     <span class="mut" id="kto"></span>
     <button id="tloBtn" title="Zmień tapetę">🎨</button>
@@ -427,7 +492,7 @@ function wyloguj(cicho) {
 $("#wyloguj").onclick = () => wyloguj();
 
 const ZAKLADKI = [
-  ["pulpit", "📊 Pulpit"], ["ludzie", "👥 Ludzie"], ["bany", "🔨 Bany"], ["logi", "📜 Logi"], ["linki", "🔗 Linki"], ["upr", "🔐 Uprawnienia"], ["wiadomosci", "💬 Wiadomości"], ["ankiety", "📊 Ankiety"], ["skrzynka", "📬 Skrzynka", true], ["streamy", "📺 Streamy"], ["muzyka", "🎶 Muzyka"],
+  ["pulpit", "📊 Pulpit"], ["ludzie", "👥 Ludzie"], ["bany", "🔨 Bany"], ["logi", "📜 Logi"], ["linki", "🔗 Linki"], ["upr", "🔐 Uprawnienia"], ["wiadomosci", "💬 Wiadomości"], ["ankiety", "📊 Ankiety"], ["poziomy", "📈 Poziomy"], ["urodziny", "🎂 Urodziny"], ["plan", "⏰ Harmonogram"], ["glosowe", "🔊 Kanały głosowe"], ["skrzynka", "📬 Skrzynka", true], ["streamy", "📺 Streamy"], ["muzyka", "🎶 Muzyka"],
   ["claude", "✨ Claude"], ["swieta", "🛠️ Serwer"], ["strona", "🌐 Strona", true], ["fb", "📘 Facebook", true], ["donaty", "💸 Donaty", true], ["konta", "🔑 Dostęp", true], ["dziennik", "📒 Dziennik", true], ["ja", "⚙️ Moje konto"]
 ];
 async function start() {
@@ -460,7 +525,7 @@ function pokaz(z) {
   const wb = $("#wiecejBtn"); if (wb) wb.classList.toggle("on", !["pulpit", "ludzie", "logi", "skrzynka"].includes(z));
   /* każda zakładka dostaje świeży kontener – spóźnione ładowanie poprzedniej nie nadpisze nowej */
   const T = document.createElement("div"); $("#tresc").replaceChildren(T);
-  ({pulpit, ludzie, bany, logi, linki, ankiety, skrzynka, donaty, upr, streamy, fb, wiadomosci, muzyka, claude, swieta, strona, konta, dziennik, ja})[z]?.(T);
+  ({pulpit, ludzie, bany, logi, linki, ankiety, poziomy, urodziny, plan, glosowe, skrzynka, donaty, upr, streamy, fb, wiadomosci, muzyka, claude, swieta, strona, konta, dziennik, ja})[z]?.(T);
 }
 
 // ---------------------------------------------------------------- pulpit
@@ -474,6 +539,9 @@ async function pulpit(T) {
     <div class="staty">${st(p.ludzie, "👥 osób")}${st(p.nowi_ile, "🆕 nowych w 7 dni")}${st(p.na_glosowych, "🔊 na głosowych teraz")}${st(p.kanaly + " / " + p.glosowe, "💬 kanałów / 🔊 głosowych")}
     ${st(p.rangi, "🏷️ rang")}${st(p.boost, "🚀 boostów (poziom " + esc(p.poziom) + ")")}${st(p.boty, "🤖 botów")}${st(new Date(p.zalozony).toLocaleDateString("pl-PL"), "📅 serwer założony")}</div>
     ${p.gra ? `<p style="margin-top:12px">🎶 Teraz gra: <b>${esc(p.gra)}</b></p>` : ""}</div>
+    ${p.aktywnosc ? wykresAktywnosci(p.aktywnosc) : ""}
+    ${p.top || p.urodziny ? `<div class="rz" style="align-items:stretch"><div class="k" style="margin:0"><h2>🏆 Top poziomów</h2><div class="lista">${(p.top || []).map((x, i) => `<div class="os"><b style="min-width:30px;text-align:center">${["🥇", "🥈", "🥉"][i] || "#" + (i + 1)}</b><img src="${esc(x.awatar)}" alt=""><div class="n"><b>${esc(x.nazwa)}</b><small>poziom ${x.poziom} · ${x.xp} XP</small></div></div>`).join("") || '<p class="mut">Jeszcze nikt nie ma XP.</p>'}</div></div>
+      <div class="k" style="margin:0"><h2>🎂 Najbliższe urodziny</h2><div class="lista">${(p.urodziny || []).map(x => `<div class="os">${x.awatar ? `<img src="${esc(x.awatar)}" alt="">` : ""}<div class="n"><b>${esc(x.nazwa)}</b><small>${esc(x.data)}</small></div><span class="tag">${x.za === 0 ? "🎉 dziś" : x.za === 1 ? "jutro" : "za " + x.za + " dni"}</span></div>`).join("") || '<p class="mut">Nikt nie wpisał urodzin – <code>/urodziny ustaw</code>.</p>'}</div></div></div>` : ""}
     <div class="k"><h2>⚡ Szybkie akcje</h2><div class="rz"><select id="qK">${kanaly("tekst")}</select>
       <button id="qO">⏳ Wyślij odliczanie</button><button id="qL">🎲 Losuj rangi teraz</button><button id="qM">🎄 Świąteczne radio</button></div></div>
     <div class="k"><h2>🆕 Nowe osoby</h2><div class="lista">${p.nowi.map(o => `<div class="os"><img src="${esc(o.awatar)}" alt=""><div class="n"><b>${esc(o.nazwa)}</b><small>dołączył(a) ${esc(new Date(o.kiedy).toLocaleString("pl-PL"))}</small></div></div>`).join("") || '<p class="mut">W tym tygodniu nikt nowy.</p>'}</div></div>
@@ -481,6 +549,7 @@ async function pulpit(T) {
   $("#qO").onclick = e => zrob(e.target, () => api("odliczanie_post", {kanal: $("#qK").value}), "Odliczanie wysłane ⏳");
   $("#qL").onclick = e => confirm("Wylosować świąteczne rangi na 7 dni?") && zrob(e.target, () => api("losuj_rangi"), w => "Wylosowane: " + (w.wynik.join(", ") || "brak osób"));
   $("#qM").onclick = () => pokaz("muzyka");
+  podepnijWykres(T);
 }
 
 // ---------------------------------------------------------------- ludzie
@@ -780,6 +849,182 @@ async function ankiety(T) {
   $("#lAn").onclick = e => { const z = e.target.closest("button[data-z]"), u = e.target.closest("button[data-u]");
     if (z) zrob(z, () => api("ankieta_zamknij", {id: z.dataset.z}), "Zakończona ✅").then(rysuj);
     if (u && confirm("Usunąć ankietę razem z wiadomością na Discordzie?")) zrob(u, () => api("ankieta_usun", {id: u.dataset.u}), "Usunięta 🗑️").then(rysuj); };
+}
+
+// ---------------------------------------------------------------- aktywność na pulpicie (słupki: wiadomości dziennie)
+function wykresAktywnosci(dni) {
+  const maks = Math.max(1, ...dni.map(d => d.w)), dz = ["nd", "pn", "wt", "śr", "cz", "pt", "sb"], iMaks = dni.findIndex(d => d.w === maks);
+  const suma = k => dni.reduce((a, d) => a + (d[k] || 0), 0);
+  const tile = (w, o) => `<div class="stat"><b>${w}</b><span>${o}</span></div>`;
+  return `<div class="k"><h2>📊 Aktywność – ostatnie 14 dni</h2>
+    <div class="staty" style="margin-bottom:14px">${tile(suma("w"), "💬 wiadomości")}${tile(Math.round(suma("g") / 60), "🔊 godzin na głosowych")}${tile("+" + suma("j"), "👋 dołączyło")}${tile("−" + suma("o"), "🚪 wyszło")}</div>
+    <div class="akt" role="img" aria-label="Wiadomości dziennie przez ostatnie 14 dni">${dni.map((d, i) => { const dt = new Date(d.d + "T12:00"), h = Math.max(d.w ? 3 : 0, Math.round(100 * d.w / maks)), etk = (i === iMaks && d.w) || i === dni.length - 1;
+      return `<div class="akt-k${i === dni.length - 1 ? " dzis" : ""}" tabindex="0" data-t="${esc(dt.toLocaleDateString("pl-PL", {day: "numeric", month: "long"}))}" data-w="${d.w}" data-g="${d.g}" data-j="${d.j}" data-o="${d.o}">
+        <div class="akt-s">${etk ? `<em style="bottom:${h}%">${d.w}</em>` : ""}<i style="height:${h}%"></i></div><small>${i === dni.length - 1 ? "dziś" : dz[dt.getDay()]}<br>${dt.getDate()}</small></div>`; }).join("")}
+      <div class="akt-tip" hidden></div></div>
+    <details style="margin-top:8px"><summary class="mut">Tabela</summary><table class="resp" style="margin-top:6px"><tr class="nagl"><td>Dzień</td><td>💬 wiadomości</td><td>🔊 min na głosowych</td><td>👋 dołączyli</td><td>🚪 wyszli</td></tr>
+      ${dni.slice().reverse().map(d => `<tr><td>${esc(d.d)}</td><td data-l="💬">${d.w}</td><td data-l="🔊">${d.g}</td><td data-l="👋">${d.j}</td><td data-l="🚪">${d.o}</td></tr>`).join("")}</table></details></div>`;
+}
+function podepnijWykres(T) {
+  const box = T.querySelector(".akt"); if (!box) return; const tip = box.querySelector(".akt-tip");
+  const pokazTip = k => { tip.hidden = false; tip.replaceChildren();
+    const b = document.createElement("b"); b.textContent = k.dataset.w + " wiadomości"; const s = document.createElement("span");
+    s.textContent = `${k.dataset.t} · 🔊 ${k.dataset.g} min · 👋 +${k.dataset.j} · 🚪 −${k.dataset.o}`; tip.append(b, s);
+    const r = k.getBoundingClientRect(), rb = box.getBoundingClientRect();
+    tip.style.left = Math.min(Math.max(0, r.left - rb.left + r.width / 2 - 110), rb.width - 220) + "px"; };
+  box.querySelectorAll(".akt-k").forEach(k => { k.onpointerenter = () => pokazTip(k); k.onfocus = () => pokazTip(k); });
+  box.onpointerleave = () => { tip.hidden = true; };
+}
+
+// ---------------------------------------------------------------- 📈 poziomy
+async function poziomy(T) {
+  T.innerHTML = `<div class="k"><p class="mut">Wczytuję…</p></div>`;
+  let p; try { p = await api("poziomy"); } catch (e) { T.innerHTML = `<div class="k err">${esc(e.message)}</div>`; return; }
+  const nagRow = () => `<div class="rz nag"><div style="flex:0 0 130px"><label>Od poziomu</label><input type="number" min="1" max="500" data-k="poziom"></div>
+    <div><label>Ranga</label><select data-k="rola">${rangiOpt(true, "— wybierz —")}</select></div><button type="button" class="r" data-x>🗑️</button></div>`;
+  T.innerHTML = `<div class="k"><h2>📈 Poziomy i XP</h2>
+    <p class="mut">Za wiadomość 15–25 XP (raz na minutę), za rozmowę na głosowym 8 XP na minutę (gdy na kanale są min. 2 osoby). Komendy dla wszystkich: <code>/poziom</code>, <code>/top</code>.</p>
+    <form id="fPz"><div class="przel"><label><input type="checkbox" name="wl" ${p.wl ? "checked" : ""}> 📈 Poziomy włączone</label>
+      <label><input type="checkbox" name="glos" ${p.glos ? "checked" : ""}> 🔊 XP za rozmowy</label><label><input type="checkbox" name="boost" ${p.boost ? "checked" : ""}> 💎 Boosterzy ×1,5</label></div>
+      <div class="rz"><div><label>Gdzie ogłaszać awans</label><select name="kanal"><option value="">na kanale, na którym ktoś pisał</option>${kanaly("tekst")}</select></div></div>
+      <label>Tekst awansu – {osoba}, {nick}, {poziom}, {serwer}</label><textarea name="tekst" maxlength="500" style="min-height:60px" placeholder="${esc(p.domyslny)}">${esc(p.tekst)}</textarea>
+      <label>Kanały bez XP (przytrzymaj Ctrl/⌘, żeby wybrać kilka)</label><select name="bez" multiple size="5">${kanaly("tekst")}</select>
+      <h2 style="margin-top:16px">🏷️ Rangi za poziom</h2><div id="nag"></div>
+      <div class="rz" style="margin-top:10px"><button type="button" id="nagDodaj">➕ Ranga za poziom</button><button type="button" id="pzRangi">🔁 Nadaj zaległe rangi</button><button class="g">💾 Zapisz</button></div></form></div>
+    <div class="k"><h2>🏆 Ranking <span class="mut">${p.osob} os. z XP</span></h2><input id="pzSzukaj" placeholder="🔍 Szukaj osoby…">
+      <div class="lista" id="pzLista" style="margin-top:10px"></div><div class="rz" style="margin-top:10px"><button class="r" id="pzReset">🧹 Wyzeruj wszystkim</button></div></div>
+    <div class="k"><h2>📐 Ile XP na poziom</h2><p class="mut">${[1, 5, 10, 20, 30].map(n => `poziom ${n}: <b>${p.progi.slice(0, n).reduce((a, b) => a + b, 0)}</b> XP`).join(" · ")}</p></div>`;
+  const f = $("#fPz"); f.kanal.value = p.kanal;
+  [...f.bez.options].forEach(o => { o.selected = p.bez.includes(o.value); });
+  p.nagrody.forEach(n => { $("#nag").insertAdjacentHTML("beforeend", nagRow()); const r = $("#nag").lastElementChild;
+    r.querySelector("[data-k=poziom]").value = n.poziom; r.querySelector("[data-k=rola]").value = n.rola; });
+  $("#nagDodaj").onclick = () => $("#nag").insertAdjacentHTML("beforeend", nagRow());
+  $("#nag").onclick = e => { const x = e.target.closest("[data-x]"); if (x) x.closest(".nag").remove(); };
+  f.onsubmit = e => { e.preventDefault();
+    const nagrody = [...$("#nag").querySelectorAll(".nag")].map(r => ({poziom: +r.querySelector("[data-k=poziom]").value, rola: r.querySelector("[data-k=rola]").value})).filter(n => n.poziom && n.rola);
+    zrob(e.submitter, () => api("poziomy_ust", {wl: f.wl.checked, glos: f.glos.checked, boost: f.boost.checked, kanal: f.kanal.value, tekst: f.tekst.value,
+      bez: [...f.bez.selectedOptions].map(o => o.value), nagrody}), "Zapisane 📈"); };
+  $("#pzRangi").onclick = e => zrob(e.target, () => api("poziomy_rangi"), w => `Nadane rangi: ${w.nadane}`);
+  const medal = i => ["🥇", "🥈", "🥉"][i] || "#" + (i + 1);
+  const rys = q => { $("#pzLista").innerHTML = p.ranking.map((x, i) => [x, i]).filter(([x]) => !q || x.nazwa.toLowerCase().includes(q)).map(([x, i]) =>
+    `<div class="os" data-u="${esc(x.id)}"><b style="min-width:36px;text-align:center">${medal(i)}</b><img src="${esc(x.awatar)}" alt="" loading="lazy">
+      <div class="n"><b>${esc(x.nazwa)}</b> <span class="tag">poziom ${x.poziom}</span><small>${x.xp} XP · 💬 ${x.wiad} · 🔊 ${Math.floor(x.glos / 60)} h ${x.glos % 60} min</small>
+      <div class="pz-pasek" title="${x.teraz} / ${x.nast} XP do poziomu ${x.poziom + 1}"><i style="width:${Math.round(100 * x.teraz / x.nast)}%"></i></div></div>
+      <div class="a"><button data-a="plus">➕ XP</button><button data-a="ustaw">✏️ Ustaw</button><button data-a="zero" class="r">🧹</button></div></div>`).join("")
+    || '<p class="mut">Nikt jeszcze nie ma XP – wystarczy, że ludzie zaczną pisać.</p>'; };
+  rys("");
+  $("#pzSzukaj").oninput = e => rys(e.target.value.toLowerCase());
+  $("#pzLista").onclick = async e => { const b = e.target.closest("button[data-a]"); if (!b) return;
+    const u = b.closest(".os").dataset.u, x = p.ranking.find(r => r.id === u);
+    if (b.dataset.a === "plus") { const ile = prompt(`Ile XP dodać: ${x.nazwa}? (z minusem odejmie)`, "100"); if (!ile || isNaN(+ile)) return;
+      if (await zrob(b, () => api("poziomy_xp", {u, ile: +ile}), "Zrobione ✨")) poziomy(T); }
+    if (b.dataset.a === "ustaw") { const ile = prompt(`Ustaw XP: ${x.nazwa}`, x.xp); if (ile === null || ile === "" || isNaN(+ile)) return;
+      if (await zrob(b, () => api("poziomy_xp", {u, ustaw: +ile}), "Ustawione ✏️")) poziomy(T); }
+    if (b.dataset.a === "zero" && confirm(`Wyzerować XP: ${x.nazwa}?`)) { if (await zrob(b, () => api("poziomy_reset", {u}), "Wyzerowane 🧹")) poziomy(T); } };
+  $("#pzReset").onclick = async e => { if (confirm("Wyzerować XP WSZYSTKIM? Tego nie da się cofnąć.") && await zrob(e.target, () => api("poziomy_reset"), "Wyzerowane 🧹")) poziomy(T); };
+}
+
+// ---------------------------------------------------------------- 🎂 urodziny
+async function urodziny(T) {
+  T.innerHTML = `<div class="k"><p class="mut">Wczytuję…</p></div>`;
+  let u; try { u = await api("urodziny"); } catch (e) { T.innerHTML = `<div class="k err">${esc(e.message)}</div>`; return; }
+  if (!S.ludzie?.length) S.ludzie = await api("czlonkowie").catch(() => []);
+  const osoby = S.ludzie.filter(o => !o.bot), etyk = o => `${o.nazwa} · @${o.login}`;
+  T.innerHTML = `<div class="k"><h2>🎂 Urodziny</h2>
+    <p class="mut">Każdy wpisuje swoje urodziny komendą <code>/urodziny ustaw</code> (rok nie jest wymagany). O wybranej godzinie bot składa życzenia i daje rangę na cały dzień.</p>
+    <form id="fUr"><div class="przel"><label><input type="checkbox" name="wl" ${u.wl ? "checked" : ""}> 🎂 Życzenia włączone</label></div>
+      <div class="rz"><div><label>Kanał z życzeniami</label><select name="kanal"><option value="">kanał systemowy serwera</option>${kanaly("tekst")}</select></div>
+        <div style="flex:0 0 140px"><label>Godzina</label><input type="time" name="godzina" value="${esc(u.godzina)}"></div>
+        <div><label>Ranga na ten dzień</label><select name="rola">${rangiOpt(true, "— bez rangi —")}</select></div></div>
+      <label>Tekst – {osoby}, {serwer}</label><textarea name="tekst" maxlength="800" style="min-height:60px" placeholder="${esc(u.domyslny)}">${esc(u.tekst)}</textarea>
+      <div class="rz" style="margin-top:10px"><button type="button" id="urTest">🧪 Wyślij próbne życzenia</button><button class="g">💾 Zapisz</button></div></form></div>
+    <div class="k"><h2>➕ Dodaj czyjeś urodziny</h2><form id="fUrD" class="rz"><div><label>Osoba</label><input name="u" list="urLud" placeholder="zacznij pisać nick…" required autocomplete="off"></div>
+      <div style="flex:0 0 210px"><label>Data</label><input name="data" placeholder="24.12 albo 24.12.2001" required></div><button class="g">➕ Dodaj</button></form>
+      <datalist id="urLud">${osoby.map(o => `<option value="${esc(etyk(o))}">`).join("")}</datalist></div>
+    <div class="k"><h2>📅 Najbliższe urodziny <span class="mut">${u.lista.length}</span></h2><div class="lista" id="urL">${u.lista.map(x => `<div class="os" data-u="${esc(x.id)}">
+      ${x.awatar ? `<img src="${esc(x.awatar)}" alt="" loading="lazy">` : ""}<div class="n"><b>${esc(x.nazwa)}</b><small>🎂 ${esc(x.data)}${x.wiek ? ` · kończy ${x.wiek} lat` : ""}</small></div>
+      <span class="tag" style="${x.za === 0 ? "border-color:var(--gold);color:var(--gold)" : ""}">${x.za === 0 ? "🎉 dziś" : x.za === 1 ? "jutro" : `za ${x.za} dni`}</span>
+      <div class="a"><button class="r" data-x>🗑️</button></div></div>`).join("") || '<p class="mut">Nikt jeszcze nie wpisał urodzin.</p>'}</div></div>`;
+  const f = $("#fUr"); f.kanal.value = u.kanal; f.rola.value = u.rola;
+  f.onsubmit = e => { e.preventDefault(); zrob(e.submitter, () => api("urodziny_ust", {wl: f.wl.checked, kanal: f.kanal.value, godzina: f.godzina.value, rola: f.rola.value, tekst: f.tekst.value}), "Zapisane 🎂"); };
+  $("#urTest").onclick = e => zrob(e.target, () => api("urodziny_test"), w => w.ile ? "Wysłane na kanał 🎂" : "Nie mogę pisać na wybranym kanale");
+  $("#fUrD").onsubmit = async e => { e.preventDefault(); const fd = e.target, o = osoby.find(x => etyk(x) === fd.u.value) || osoby.find(x => x.nazwa === fd.u.value);
+    if (!o) return toast("Wybierz osobę z listy podpowiedzi", true);
+    if (await zrob(e.submitter, () => api("urodziny_dodaj", {u: o.id, data: fd.data.value}), "Dodane 🎂")) urodziny(T); };
+  $("#urL").onclick = async e => { const b = e.target.closest("[data-x]"); if (!b) return; const r = b.closest(".os");
+    if (confirm("Usunąć te urodziny?") && await zrob(b, () => api("urodziny_usun", {u: r.dataset.u}), "Usunięte")) urodziny(T); };
+}
+
+// ---------------------------------------------------------------- ⏰ harmonogram wiadomości
+async function plan(T) {
+  T.innerHTML = `<div class="k"><p class="mut">Wczytuję…</p></div>`;
+  let p; try { p = await api("plan"); } catch (e) { T.innerHTML = `<div class="k err">${esc(e.message)}</div>`; return; }
+  const kn = Object.fromEntries((S.serwer?.kanaly || []).map(k => [k.id, k.nazwa])), rn = Object.fromEntries((S.serwer?.rangi || []).map(r => [r.id, r.nazwa]));
+  const lok = d => { const z = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`; };
+  const kiedyTxt = s => s ? new Date(s).toLocaleString("pl-PL", {weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"}) : "—";
+  T.innerHTML = `<div class="k"><h2 id="plTyt">⏰ Zaplanuj wiadomość</h2><form id="fPl">
+      <div class="rz"><div><label>Kanał</label><select name="kanal" required>${kanaly("tekst")}</select></div>
+        <div style="flex:0 0 230px"><label>Kiedy</label><input type="datetime-local" name="kiedy" required></div>
+        <div style="flex:0 0 170px"><label>Powtarzaj</label><select name="powtarzaj">${Object.entries(p.powtorz).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select></div>
+        <div style="flex:0 0 200px"><label>Oznacz</label><select name="ping"><option value="">nikogo</option><option value="everyone">@everyone</option>${rangiOpt(false)}</select></div></div>
+      <label>Tytuł (opcjonalnie – wtedy wiadomość jest w ładnej ramce)</label><input name="tytul" maxlength="250" placeholder="np. 🎄 Wigilia serwera dziś o 20:00!">
+      <label>Treść</label><textarea name="tresc" required maxlength="3900" placeholder="Co ma napisać bot?"></textarea>
+      <div class="rz"><div><label>Obrazek w ramce (link https://, opcjonalnie)</label><input name="obraz" placeholder="https://…"></div>
+        <div style="flex:0 0 120px"><label>Kolor ramki</label><input type="color" name="kolor" value="#22d3ee" style="height:42px;padding:4px"></div>
+        <button type="button" id="plAnuluj" class="ukryj">✖️ Anuluj</button><button class="g" id="plZapisz">⏰ Zaplanuj</button></div></form></div>
+    <div class="k"><h2>📋 Zaplanowane <span class="mut">${p.lista.length}</span></h2><div class="lista" id="plL">${p.lista.map(w => `<div class="os" data-i="${esc(w.id)}" style="align-items:start">
+      <div class="n"><b>${w.wl ? "🟢" : w.kiedy ? "⏸️" : "✅"} ${esc(w.tytul || w.tresc.slice(0, 70))}</b>
+        <small>#${esc(kn[w.kanal] || "?")} · ${w.wl ? kiedyTxt(w.kiedy) : w.kiedy ? "wstrzymana" : "wysłana"} · ${esc(p.powtorz[w.powtarzaj] || "")}${w.ping ? " · 🔔 " + esc(w.ping === "everyone" ? "@everyone" : "@" + (rn[w.ping] || "ranga")) : ""}${w.ostatnio ? " · ostatnio " + kiedyTxt(w.ostatnio) : ""}</small>
+        ${w.blad ? `<small class="err">⚠️ ${esc(w.blad)}</small>` : ""}</div>
+      <div class="a"><button data-a="teraz">▶️ Wyślij teraz</button><button data-a="edytuj">✏️</button>${w.kiedy ? `<button data-a="wl">${w.wl ? "⏸️" : "▶️"}</button>` : ""}<button data-a="usun" class="r">🗑️</button></div></div>`).join("")
+      || '<p class="mut">Nic nie jest zaplanowane.</p>'}</div></div>
+    <div class="k"><h2>🔔 Przypomnienia ludzi <span class="mut">(/przypomnij)</span></h2>${p.przypomnienia.length ? `<table class="resp">${p.przypomnienia.map(x =>
+      `<tr><td class="mut" style="white-space:nowrap">${kiedyTxt(x.kiedy)}</td><td>${esc(x.kto)}</td><td>${x.pv ? "📩 PV" : "💬 kanał"}</td><td>${esc(x.tresc)}</td></tr>`).join("")}</table>`
+      : '<p class="mut">Nikt nie ma ustawionych przypomnień.</p>'}</div>`;
+  const f = $("#fPl"), d0 = new Date(Date.now() + 3600e3); d0.setMinutes(0, 0, 0); f.kiedy.value = lok(d0);
+  let edyt = "";
+  const tryb = id => { edyt = id; $("#plZapisz").textContent = id ? "💾 Zapisz zmiany" : "⏰ Zaplanuj"; $("#plTyt").textContent = id ? "✏️ Edytuj wiadomość" : "⏰ Zaplanuj wiadomość";
+    $("#plAnuluj").classList.toggle("ukryj", !id); };
+  $("#plAnuluj").onclick = () => { f.reset(); f.kiedy.value = lok(d0); tryb(""); };
+  f.onsubmit = async e => { e.preventDefault();
+    const dane = {id: edyt, kanal: f.kanal.value, kiedy: f.kiedy.value, powtarzaj: f.powtarzaj.value, ping: f.ping.value, tytul: f.tytul.value, tresc: f.tresc.value, obraz: f.obraz.value, kolor: f.kolor.value};
+    if (await zrob(e.submitter, () => api(edyt ? "plan_zmien" : "plan_dodaj", dane), edyt ? "Zapisane ✏️" : "Zaplanowane ⏰")) plan(T); };
+  $("#plL").onclick = async e => { const b = e.target.closest("button[data-a]"); if (!b) return; const id = b.closest(".os").dataset.i, w = p.lista.find(x => x.id === id), a = b.dataset.a;
+    if (a === "teraz" && confirm("Wysłać tę wiadomość teraz?")) { if (await zrob(b, () => api("plan_teraz", {id}), "Wysłane ▶️")) plan(T); }
+    if (a === "wl") { if (await zrob(b, () => api("plan_wl", {id, wl: !w.wl}), w.wl ? "Wstrzymane ⏸️" : "Wznowione ▶️")) plan(T); }
+    if (a === "usun" && confirm("Usunąć zaplanowaną wiadomość?")) { if (await zrob(b, () => api("plan_usun", {id}), "Usunięte 🗑️")) plan(T); }
+    if (a === "edytuj") { f.kanal.value = w.kanal; f.kiedy.value = w.kiedy ? lok(new Date(w.kiedy)) : lok(d0); f.powtarzaj.value = w.powtarzaj; f.ping.value = w.ping;
+      f.tytul.value = w.tytul || ""; f.tresc.value = w.tresc; f.obraz.value = w.obraz || ""; f.kolor.value = w.kolor || "#22d3ee"; tryb(id); f.scrollIntoView({behavior: "smooth"}); } };
+}
+
+// ---------------------------------------------------------------- 🔊 kanały na żądanie + licznik osób
+async function glosowe(T) {
+  T.innerHTML = `<div class="k"><p class="mut">Wczytuję…</p></div>`;
+  let k; try { k = await api("kanaly"); } catch (e) { T.innerHTML = `<div class="k err">${esc(e.message)}</div>`; return; }
+  const brak = [!k.uprawnienia.kanaly && "Zarządzanie kanałami", !k.uprawnienia.przenoszenie && "Przenoszenie członków"].filter(Boolean);
+  T.innerHTML = `<div class="k"><h2>🔊 Kanały na żądanie</h2>
+    <p class="mut">Ktoś wchodzi na kanał-wejście → bot robi mu własny kanał głosowy i od razu go tam przenosi. Pusty kanał sam znika. Właściciel ustawia go komendą <code>/kanal</code> (nazwa, limit, zamknij, oddaj).</p>
+    ${brak.length ? `<p class="err">⚠️ Randze bota brakuje uprawnień: ${brak.join(", ")}.</p>` : ""}
+    <form id="fKn"><div class="przel"><label><input type="checkbox" name="wl" ${k.wl ? "checked" : ""}> 🔊 Włączone</label></div>
+      <div class="rz"><div><label>Kanał-wejście</label><select name="kanal"><option value="">— wybierz —</option>${kanaly("glos")}</select></div>
+        <div><label>Nazwa nowego kanału – {nick}</label><input name="nazwa" value="${esc(k.nazwa)}" maxlength="90"></div>
+        <div style="flex:0 0 150px"><label>Limit osób (0 = bez)</label><input type="number" name="limit" min="0" max="99" value="${k.limit}"></div></div>
+      <div class="rz"><div><label>Nie masz kanału-wejścia? Kategoria dla niego</label><select name="kat"><option value="">nowa kategoria „🔊 Kanały prywatne”</option>
+        ${(S.serwer?.kategorie || []).map(x => `<option value="${esc(x.id)}">${esc(x.nazwa)}</option>`).join("")}</select></div><button type="button" id="knUtworz">✨ Utwórz „➕ Stwórz kanał”</button></div>
+      <h2 style="margin-top:18px">👥 Licznik osób</h2><p class="mut">Kanał głosowy z nazwą typu „👥 Osoby: ${k.licznik.ile}”, odświeżany co 10 minut (Discord nie pozwala częściej).</p>
+      <div class="rz"><div><label>Kanał-licznik</label><select name="licznik_kanal"><option value="">— brak —</option>${kanaly("glos")}</select></div>
+        <div><label>Wzór – {ile}</label><input name="licznik_wzor" value="${esc(k.licznik.wzor)}" maxlength="90"></div><button type="button" id="lzUtworz">✨ Utwórz licznik</button></div>
+      <div class="rz" style="margin-top:14px"><span></span><button class="g">💾 Zapisz</button></div></form></div>
+    <div class="k"><h2>🎧 Teraz otwarte <span class="mut">${k.aktywne.length}</span></h2><div class="lista">${k.aktywne.map(a => `<div class="os"><div class="n"><b>🔊 ${esc(a.nazwa)}</b>
+      <small>👑 ${esc(a.wlasciciel)} · ${a.ludzie} os.</small></div></div>`).join("") || '<p class="mut">Nikt teraz nie ma własnego kanału.</p>'}</div>
+      ${k.aktywne.length ? '<div class="rz" style="margin-top:10px"><button id="knSprz">🧹 Usuń puste</button></div>' : ""}</div>`;
+  const f = $("#fKn"); f.kanal.value = k.kanal; f.licznik_kanal.value = k.licznik.kanal;
+  const daneF = () => ({wl: f.wl.checked, kanal: f.kanal.value, nazwa: f.nazwa.value, limit: +f.limit.value, licznik_kanal: f.licznik_kanal.value, licznik_wzor: f.licznik_wzor.value});
+  f.onsubmit = e => { e.preventDefault(); zrob(e.submitter, () => api("kanaly_ust", daneF()), "Zapisane 🔊"); };
+  const poUtworzeniu = async () => { await wczytajSerwer(); glosowe(T); };
+  $("#knUtworz").onclick = async e => { if (await zrob(e.target, () => api("kanaly_utworz", {kategoria: f.kat.value}), "Gotowe – kanał „➕ Stwórz kanał” działa ✨")) poUtworzeniu(); };
+  $("#lzUtworz").onclick = async e => { if (await zrob(e.target, () => api("kanaly_ust", daneF()).then(() => api("licznik_utworz")), "Licznik utworzony 👥")) poUtworzeniu(); };
+  const sp = $("#knSprz"); if (sp) sp.onclick = async e => { if (await zrob(e.target, () => api("kanaly_sprzataj"), "Posprzątane 🧹")) glosowe(T); };
 }
 
 // ---------------------------------------------------------------- skrzynka DM bota
@@ -1088,7 +1333,8 @@ function swieta(T) {
 }
 
 // ---------------------------------------------------------------- strona (Niezbędnik)
-const NAZWY_SEKCJI = {projekty: "Moje projekty", start: "Start", lista: "Lista kontrolna", dodatki: "Dodatki", wyglad: "Wygląd",
+const NAZWY_DOD = {kalendarz: "🎄 Kalendarz świąt i adwentowy", snieg: "❄️ Padający śnieg", girlanda: "💡 Girlanda lampek", sekrety: "🔍 Sekrety", grazyna: "🤖 Robot Grażyna"};
+const NAZWY_SEKCJI = {projekty: "Moje projekty", start: "Start", instalacja: "Instalacja krok po kroku", lista: "Lista kontrolna", dodatki: "Dodatki", wyglad: "Wygląd",
   polskie: "Polskie integracje", przepisy: "Przepisy", bezpieczenstwo: "Bezpieczeństwo", problemy: "Problemy", slowniczek: "Słowniczek"};
 async function strona(T) {
   T.innerHTML = `<div class="k"><p class="mut">Wczytuję ustawienia strony…</p></div>`;
@@ -1108,7 +1354,8 @@ async function strona(T) {
       <div><label>Pokazuj do (puste = zawsze)</label><input type="date" name="do" value="${esc(o.do)}"></div></div>
       <h2 style="margin-top:18px">🎉 Motyw świąt</h2>
       <select name="swieto">${s.swieta.map(k => `<option value="${k}" ${c.swieto === k ? "selected" : ""}>${k === "" ? "automatycznie (wg daty)" : k === "brak" ? "wyłączony" : k}</option>`).join("")}</select>
-      <h2 style="margin-top:18px">👁️ Sekcje strony</h2><div class="rz">${s.sekcje.map(x => `<label class="mut" style="flex:none"><input type="checkbox" name="sek" value="${x}" style="width:auto" ${(c.ukryte || []).includes(x) ? "" : "checked"}> ${NAZWY_SEKCJI[x] || x}</label>`).join("")}</div>
+      <h2 style="margin-top:18px">👁️ Sekcje strony <small class="mut">odznacz, żeby schować</small></h2><div class="przel">${s.sekcje.map(x => `<label><input type="checkbox" name="sek" value="${x}" ${(c.ukryte || []).includes(x) ? "" : "checked"}> ${NAZWY_SEKCJI[x] || x}</label>`).join("")}</div>
+      ${(s.dodatki || []).length ? `<h2 style="margin-top:18px">✨ Dodatki na stronie</h2><div class="przel">${s.dodatki.map(x => `<label><input type="checkbox" name="dod" value="${x}" ${(c.wylaczone || []).includes(x) ? "" : "checked"}> ${NAZWY_DOD[x] || x}</label>`).join("")}</div>` : ""}
       <div class="rz" style="margin-top:14px"><span class="mut">${c.zmiana ? "Ostatnia zmiana: " + esc(c.zmiana.replace("T", " ").slice(0, 16)) : ""}</span><button class="g">💾 Zapisz na stronie</button></div></form></div>
     <div class="k"><h2>🧩 Moje projekty</h2><div class="lista" id="lp"></div>
       <div class="rz" style="margin-top:10px"><button id="dodajP">➕ Dodaj projekt</button><button class="g" id="zapP">💾 Zapisz projekty</button></div></div>
@@ -1119,14 +1366,16 @@ async function strona(T) {
   $("#usunT").onclick = e => confirm("Odłączyć GitHuba?") && zrob(e.target, () => api("github_token", {token_gh: ""}), "Odłączone").then(() => strona(T));
   $("#fS").onsubmit = e => { e.preventDefault(); const f = e.target, wl = [...f.querySelectorAll("[name=sek]")];
     zrob(e.submitter, () => api("strona_zapisz", {cfg: {ogloszenie: {wl: f.wl.checked, tekst: f.tekst.value, link: f.link.value, kolor: f.kolor.value, do: f.do.value},
-      swieto: f.swieto.value, ukryte: wl.filter(x => !x.checked).map(x => x.value)}}), "Zapisane – strona odświeży się za chwilę 🌐"); };
+      swieto: f.swieto.value, ukryte: wl.filter(x => !x.checked).map(x => x.value),
+      ...(f.querySelector("[name=dod]") ? {wylaczone: [...f.querySelectorAll("[name=dod]")].filter(x => !x.checked).map(x => x.value)} : {})}}), "Zapisane – strona odświeży się za chwilę 🌐"); };
   let P = s.projekty.map(p => ({...p}));
   const TYPY = ["integration", "plugin", "theme", "app", "other"];
   const rysujP = () => { $("#lp").innerHTML = P.map((p, i) => `<div class="os" data-i="${i}" style="align-items:start">
       <div class="n" style="display:grid;gap:6px"><div class="rz"><input data-k="repo" value="${esc(p.repo)}" placeholder="nazwa repo"><input data-k="title" value="${esc(p.title)}" placeholder="tytuł">
       <select data-k="type">${TYPY.map(t => `<option ${p.type === t ? "selected" : ""}>${t}</option>`).join("")}</select>
       <label class="mut" style="flex:none"><input type="checkbox" data-k="beta" style="width:auto" ${p.beta ? "checked" : ""}> beta</label></div>
-      <textarea data-k="desc" style="min-height:54px" placeholder="opis">${esc(p.desc)}</textarea></div>
+      <textarea data-k="desc" style="min-height:54px" placeholder="opis">${esc(p.desc)}</textarea>
+      <div class="rz"><input data-k="download" value="${esc(p.download)}" placeholder="⬇️ link do pobrania – https://… (opcjonalnie)"><input data-k="icon" value="${esc(p.icon)}" placeholder="🖼️ ikonka: https://… albo icons/nazwa.png (opcjonalnie)"></div></div>
       <div class="a" style="flex-direction:column"><button data-m="-1">⬆️</button><button data-m="1">⬇️</button><button data-m="x" class="r">🗑️</button></div></div>`).join(""); };
   rysujP();
   $("#lp").oninput = e => { const el = e.target, i = +el.closest(".os").dataset.i, k = el.dataset.k; if (k) P[i][k] = el.type === "checkbox" ? el.checked : el.value; };
@@ -1135,7 +1384,9 @@ async function strona(T) {
     if (m === "x") { if (confirm("Usunąć „" + (P[i].title || P[i].repo) + "” ze strony?")) P.splice(i, 1); }
     else { const j = i + +m; if (j >= 0 && j < P.length) [P[i], P[j]] = [P[j], P[i]]; } rysujP(); };
   $("#dodajP").onclick = () => { P.push({repo: "", title: "", type: "integration", desc: ""}); rysujP(); };
-  $("#zapP").onclick = e => zrob(e.target, () => api("strona_projekty", {projekty: P}), "Projekty zapisane 🧩");
+  $("#zapP").onclick = e => { const zle = P.find(p => !/^[A-Za-z0-9._-]{1,100}$/.test((p.repo || "").trim()));
+    if (zle) return toast("Uzupełnij nazwę repo (litery, cyfry, - _ .) w: " + (zle.title || "nowy projekt"), true);
+    zrob(e.target, () => api("strona_projekty", {projekty: P.map(p => ({...p, repo: p.repo.trim()}))}), "Projekty zapisane 🧩"); };
   async function zapiszToken(e) { e.preventDefault(); const t = e.target.t.value.trim(); if (!t) return;
     await zrob(e.submitter, () => api("github_token", {token_gh: t}), "Token zapisany 🔐"); strona(T); }
 }

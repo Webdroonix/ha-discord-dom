@@ -470,6 +470,15 @@ class DomBot:
         from . import zasady as ZS
 
         ZS.rejestruj(c, bot)
+        from . import poziomy as PZ
+        from . import urodziny as UR
+        from . import przypomnienia as PR
+        from . import kanaly as KN
+
+        PZ.rejestruj(c, bot)
+        UR.rejestruj(c, bot)
+        PR.rejestruj(c, bot)
+        KN.rejestruj(c, bot)
 
         @c.event
         async def on_ready():
@@ -560,6 +569,11 @@ class DomBot:
                 "a sprawy dla administracji (zgłoszenia, skargi, rangi, bany) przekażę adminom.\n\n"
                 "**Świąteczny serwer** (domownicy / admin)\n`/zbuduj_swieta` – kanały, rangi i kalendarz adwentowy jednym kliknięciem\n"
                 "`/losuj` – losowanie świątecznych rang na 7 dni (co tydzień też samo)\n`/rangi` – kto ma rangę i do kiedy\n`/wydarzenie` – nowe wydarzenie na serwerze\n`/dm_wszyscy` – prywatna wiadomość do wszystkich (albo jednej rangi)\n`/licznik` – kanał „⏳ Wigilia za X dni”\n`/przebranie` – świąteczne nazwy WSZYSTKICH kanałów i rang (i powrót)\n`/rangi_zabierz` – zabierz wszystkim świąteczne rangi\n`/weryfikacja` – nowi widzą tylko #weryfikacja, dopóki nie klikną przycisku\n`/warn`, `/warny`, `/warn_usun` – ostrzeżenia (3 w 30 dni = wyciszenie 1 h)\n`/ankieta` – ankieta z przyciskami i wynikami na żywo\n`/streamy dodaj` · `kanaly` – ogłaszaj streamy i filmy; osobne kanały ▶️youtube 🟣twitch 🟢kick\n`/promuj dodaj` – promuj kanał osoby z serwera (ogłoszenie ją oznaczy)\n`/usun_swieta` – sprzątanie po świętach"))
+            e.add_field(name="✨ Nowości", inline=False, value=(
+                "`/poziom` · `/top` – poziomy i XP za pisanie i rozmowy na głosowych 📈\n"
+                "`/urodziny ustaw` · `lista` – bot złoży Ci życzenia 🎂\n"
+                "`/przypomnij` – przypomnienie na PV albo na kanale ⏰ · `/przypomnienia` – Twoja lista\n"
+                "`/kanal nazwa` · `limit` · `zamknij` · `otworz` · `oddaj` – Twój kanał z „➕ Stwórz kanał” 🔊"))
             e.add_field(name="💬 Serwer twórcy", value="[discord.gg/45AjPntgNy](https://discord.gg/45AjPntgNy) – pomysły, pomoc, zabawy", inline=False)
             e.add_field(name="👤 Autor", value="[Webdroonix](https://webdroonix.netlify.app/) – strona twórcy", inline=False)
             e.set_footer(text="Home Assistant · " + STRONA)

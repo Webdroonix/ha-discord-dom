@@ -8,6 +8,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import re
+from datetime import timedelta
 
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.util import dt as dt_util
@@ -48,6 +49,66 @@ WEBDROONIX = {
 RODZAJE_WD = ["konkretny trik albo automatyzacja do Home Assistanta, którą każdy może zrobić w 5 minut (z krótkim przykładem)",
               "przedstawienie jednego z projektów Webdroonix i do czego się przydaje", "pytanie do fanów o ich inteligentny dom, zachęcające do komentarzy",
               "ciekawostka o smart home albo oszczędzaniu prądu z HA", "zaproszenie na stronę Niezbędnik HA albo serwer Discord – co tam znajdziesz"]
+
+CO_ILE_PROMO = 3          # co który planowy post Webdroonix promuje jeden projekt
+NOWOSCI_CO_DNI = 5        # post „Co nowego” najwyżej raz na tyle dni (gdy są nowe wydania na GitHubie)
+GH = "https://github.com/Webdroonix/"
+
+
+async def _projekty(bot) -> list[dict]:
+    """Aktualna lista projektów ze strony Niezbędnik (ta sama, co na stronie)."""
+    try:
+        async with async_get_clientsession(bot.hass).get(WEBDROONIX["link"] + "projects.json", timeout=15) as r:
+            d = await r.json(content_type=None)
+        return [p for p in d if isinstance(p, dict) and p.get("repo")] if isinstance(d, list) else []
+    except Exception as err:  # noqa: BLE001
+        _LOGGER.info("FB: brak listy projektów (%s)", err)
+        return []
+
+
+async def _wydania(bot, projekty: list[dict], od: str) -> list[dict]:
+    """Wydania (releases) projektów z GitHuba opublikowane po dacie `od` (ISO)."""
+    sesja = async_get_clientsession(bot.hass)
+    wynik = []
+    for p in projekty:
+        try:
+            async with sesja.get(f"https://api.github.com/repos/Webdroonix/{p['repo']}/releases?per_page=3", timeout=15,
+                                 headers={"Accept": "application/vnd.github+json", "User-Agent": "ha-discord-dom"}) as r:
+                if r.status != 200:
+                    continue
+                for x in await r.json():
+                    if x.get("draft") or not x.get("published_at") or x["published_at"] <= od:
+                        continue
+                    opis = re.sub(r"\s+", " ", (x.get("body") or "").replace("#", "")).strip()[:500]
+                    wynik.append({"projekt": p.get("title") or p["repo"], "repo": p["repo"], "wersja": x.get("tag_name"),
+                                  "data": x["published_at"][:10], "zmiany": opis, "url": x.get("html_url")})
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.debug("FB: wydania %s: %s", p.get("repo"), err)
+    return sorted(wynik, key=lambda w: w["data"], reverse=True)
+
+
+async def _temat_wd(bot, pr: dict, nr: int) -> tuple[str, str, dict]:
+    """Czasem zamiast zwykłego tematu: „Co nowego” (prawdziwe wydania z GitHuba) albo promocja jednego projektu.
+    Zwraca (zadanie, fakty, stan do zapisania po udanej publikacji)."""
+    teraz = dt_util.now()
+    ost = pr.get("nowosci_ost") or (teraz - timedelta(days=14)).isoformat(timespec="seconds")
+    projekty = await _projekty(bot)
+    if projekty and teraz - dt_util.parse_datetime(ost) >= timedelta(days=NOWOSCI_CO_DNI):
+        nowe = await _wydania(bot, projekty, dt_util.as_utc(dt_util.parse_datetime(ost)).strftime("%Y-%m-%dT%H:%M:%SZ"))
+        if nowe:
+            fakty = "\n".join(f"- {w['projekt']} {w['wersja']} ({w['data']}): {w['zmiany'] or 'poprawki i ulepszenia'} – {GH}{w['repo']}" for w in nowe[:6])
+            return ("„Co nowego u Webdroonix” – podsumowanie najnowszych aktualizacji moich projektów: przy każdym nazwa, wersja i "
+                    "1 zdanie, co się zmieniło. Zachęć do aktualizacji (HACS → Aktualizacje)", fakty,
+                    {"nowosci_ost": teraz.isoformat(timespec="seconds"), "plan_nr": pr.get("plan_nr", 0) + 1})
+    plan_nr = pr.get("plan_nr", 0) + 1
+    if projekty and plan_nr % CO_ILE_PROMO == 0:
+        i = pr.get("promo_nr", 0) % len(projekty)
+        p = projekty[i]
+        fakty = (f"Projekt: {p.get('title')}\nOpis: {p.get('desc')}\n{'Status: beta (wczesna wersja). ' if p.get('beta') else ''}"
+                 f"Link do projektu: {GH}{p['repo']}\nInstalacja: {'pobranie z GitHuba' if p.get('type') == 'app' else 'przez HACS (własne repozytorium) albo ręcznie z GitHuba'}")
+        return ("post promujący JEDEN mój projekt (z FAKTÓW): do czego się przydaje, 3–5 konkretnych korzyści, zachęta do wypróbowania "
+                "i podania dalej; dodaj link do projektu z FAKTÓW", fakty, {"plan_nr": plan_nr, "promo_nr": i + 1})
+    return RODZAJE_WD[nr % len(RODZAJE_WD)], "", {"plan_nr": plan_nr}
 
 
 def ust(bot, profil: str | None = None) -> dict:
@@ -253,10 +314,15 @@ async def napisz_szkic(bot, profil: str, temat: str | None = None, swieto: tuple
     teraz = dt_util.now()
     nr = len(pr["historia"]) + len(bot.dane.get("fb_szkice", {}))
     if profil in (None, "webdroonix"):
-        zadanie = temat or RODZAJE_WD[nr % len(RODZAJE_WD)]
+        fakty = ""
+        if temat:
+            zadanie = temat
+        else:
+            zadanie, fakty, pr["_wybor"] = await _temat_wd(bot, pr, nr)
         pyt = (f"Napisz po polsku post na fanpage na Facebooku. Autor: {pr.get('opis')} Dziś {teraz.strftime('%d.%m.%Y')}"
                f"{' (grudzień – możesz nawiązać do świąt i kalendarza adwentowego na stronie)' if teraz.month == 12 else ''}. "
                f"Temat posta: {zadanie}.\n\n"
+               + (f"FAKTY (pisz tylko na ich podstawie, nic nie dodawaj od siebie):\n{fakty}\n\n" if fakty else "") +
                "UKŁAD (trzymaj się go dokładnie, jak w tym wzorze):\n"
                "1) pierwsza linia: emoji + chwytliwy nagłówek,\n"
                "2) pusta linia, potem 1–2 krótkie zdania wstępu,\n"
@@ -374,6 +440,7 @@ async def co_godzine(bot) -> None:
             else:
                 await wyslij(bot, tekst, pr.get("link"), None, "sezon", profil)
             pr["szkic_ost"] = dzis  # dopiero po sukcesie – po błędzie ponowna próba za godzinę
+            pr.update(pr.pop("_wybor", None) or {})  # licznik promocji / data ostatnich nowości
         except Exception as err:  # noqa: BLE001
             _LOGGER.warning("Post sezonowy %s: %s (spróbuję za godzinę)", profil, err)
     await bot.zapisz()

@@ -67,13 +67,14 @@ def prawdziwe_ip(request) -> str:
     return ip
 REPO_STRONY = "Webdroonix/ha-niezbednik"
 PLIK_CFG, PLIK_PROJ = "site-config.json", "projects.json"
-DOMYSLNA_CFG = {"ogloszenie": {"wl": False, "tekst": "", "link": "", "kolor": "czerwony", "do": ""}, "swieto": "", "ukryte": []}
+DOMYSLNA_CFG = {"ogloszenie": {"wl": False, "tekst": "", "link": "", "kolor": "czerwony", "do": ""}, "swieto": "", "ukryte": [], "wylaczone": []}
 UPR = ("view_channel", "send_messages", "read_message_history", "add_reactions", "attach_files", "embed_links", "use_external_emojis",
        "use_application_commands", "connect", "speak", "stream", "change_nickname", "create_instant_invite", "mention_everyone",
        "manage_messages", "moderate_members", "kick_members", "ban_members", "manage_nicknames", "manage_channels", "manage_roles",
        "manage_guild", "view_audit_log", "administrator")
 GROZNE = {"administrator", "manage_guild", "manage_roles", "manage_channels", "ban_members", "kick_members", "mention_everyone", "moderate_members"}
-SEKCJE = ("projekty", "start", "lista", "dodatki", "wyglad", "polskie", "przepisy", "bezpieczenstwo", "problemy", "slowniczek")
+SEKCJE = ("projekty", "start", "instalacja", "lista", "dodatki", "wyglad", "polskie", "przepisy", "bezpieczenstwo", "problemy", "slowniczek")
+DODATKI = ("kalendarz", "snieg", "girlanda", "sekrety", "grazyna")  # dodatki strony, które panel włącza/wyłącza
 SWIETA = ("", "brak", "adwent", "mikolajki", "wigilia", "swieta", "sylwester", "nowyrok", "walentynki", "tlusty", "wielkanoc",
           "majowka", "niepodleglosci", "zaduszki", "andrzejki", "urodziny")
 
@@ -601,6 +602,19 @@ class Panel:
         if g is None:
             raise Blad("Nie znam tego serwera", 404)
         mod = self._modul
+        for nazwa, pref in (("poziomy", "poziomy"), ("urodziny", "urodziny"), ("przypomnienia", "plan"), ("kanaly", "kanaly"), ("kanaly", "licznik")):
+            if akcja == pref or akcja.startswith(pref + "_"):
+                try:
+                    wynik = await mod(nazwa).panel(b, g, akcja, d)
+                except ValueError as err:
+                    raise Blad(str(err)) from err
+                except nextcord.Forbidden as err:
+                    raise Blad("Bot nie ma uprawnień do tego na serwerze (sprawdź jego rangę i uprawnienia)") from err
+                except nextcord.HTTPException as err:
+                    raise Blad(f"Discord odmówił: {err.text or err}") from err
+                if "_" in akcja:
+                    self.loguj(login, f"✨ {akcja} ({g.name})")
+                return wynik
         if akcja == "serwer":
             return {
                 "id": str(g.id), "nazwa": g.name, "ikona": g.icon.url if g.icon else None, "ludzie": g.member_count,
@@ -641,6 +655,9 @@ class Panel:
                 "zalozony": g.created_at.isoformat(), "ping": round((b.client.latency or 0) * 1000),
                 "gra": mz.teraz.tytul if mz and mz.teraz else None,
                 "dziennik": [w for w in self.dane["dziennik"] if "logowanie" not in w["co"]][:8],
+                "aktywnosc": mod("poziomy").aktywnosc(b, g.id, 14),
+                "top": mod("poziomy").ranking(b, g, 5),
+                "urodziny": [x for x in (await mod("urodziny").panel(b, g, "urodziny", {}))["lista"] if x["jest"]][:4],
             }
         if akcja == "linki":
             sz = mod("straznik")
@@ -1298,10 +1315,10 @@ class Panel:
             return True
         if akcja == "strona":
             if not self.dane.get("github_token"):
-                return {"polaczona": False, "sekcje": SEKCJE, "swieta": SWIETA}
+                return {"polaczona": False, "sekcje": SEKCJE, "swieta": SWIETA, "dodatki": DODATKI}
             cfg, _ = await self._gh("GET", PLIK_CFG)
             proj, _ = await self._gh("GET", PLIK_PROJ)
-            return {"polaczona": True, "cfg": {**DOMYSLNA_CFG, **(cfg or {})}, "projekty": proj or [], "sekcje": SEKCJE, "swieta": SWIETA}
+            return {"polaczona": True, "cfg": {**DOMYSLNA_CFG, **(cfg or {})}, "projekty": proj or [], "sekcje": SEKCJE, "swieta": SWIETA, "dodatki": DODATKI}
         if akcja == "strona_zapisz":
             c = d.get("cfg") or {}
             o = c.get("ogloszenie") or {}
@@ -1314,12 +1331,15 @@ class Panel:
                                "do": str(o.get("do", ""))[:10]},
                 "swieto": c.get("swieto") if c.get("swieto") in SWIETA else "",
                 "ukryte": [x for x in (c.get("ukryte") or []) if x in SEKCJE],
+                "wylaczone": [x for x in (c.get("wylaczone") or []) if x in DODATKI],
                 "ukryte_projekty": [str(x)[:100] for x in (c.get("ukryte_projekty") or [])][:60],
                 "zmiana": dt_util.now().isoformat(timespec="seconds"),
             }
             stara, sha = await self._gh("GET", PLIK_CFG)
             if "ukryte_projekty" not in c:
                 nowa["ukryte_projekty"] = (stara or {}).get("ukryte_projekty") or []
+            if "wylaczone" not in c:
+                nowa["wylaczone"] = (stara or {}).get("wylaczone") or []
             await self._gh("PUT", PLIK_CFG, nowa, sha, "Panel: ustawienia strony")
             if nowa["ogloszenie"]["wl"] and nowa["ogloszenie"]["tekst"]:
                 try:
@@ -1339,7 +1359,19 @@ class Panel:
                         "desc": str(p.get("desc", ""))[:400]}
                 if p.get("beta"):
                     wpis["beta"] = True
+                # link do pobrania (np. aplikacja) i własna ikonka – wcześniej ginęły przy zapisie
+                for k in ("download", "icon"):
+                    v = str(p.get(k) or "").strip()[:300]
+                    if not v:
+                        continue
+                    if k == "download" and not v.startswith("https://"):
+                        raise Blad(f"Link do pobrania w „{wpis['title'] or repo}” musi zaczynać się od https://")
+                    if k == "icon" and not (v.startswith("https://") or re.fullmatch(r"icons/[A-Za-z0-9._-]{1,100}", v)):
+                        raise Blad(f"Ikonka w „{wpis['title'] or repo}”: link https://… albo icons/nazwa.png")
+                    wpis[k] = v
                 lista.append(wpis)
+            if len({w["repo"].lower() for w in lista}) != len(lista):
+                raise Blad("To samo repo jest na liście dwa razy")
             stare, sha = await self._gh("GET", PLIK_PROJ)
             await self._gh("PUT", PLIK_PROJ, lista, sha, "Panel: lista projektów")
             # usunięte w panelu → ukryte na stronie (strona sama dociąga repo z tagiem webdroonix-ha)
