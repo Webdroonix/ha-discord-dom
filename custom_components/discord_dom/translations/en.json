@@ -67,6 +67,18 @@
         "uzytkownik_id": {
           "name": "User ID",
           "description": "Send privately to this user."
+        },
+        "obraz": {
+          "name": "Image",
+          "description": "Large image in the card: an https://… link or a file from HA, e.g. /config/www/image.png."
+        },
+        "link": {
+          "name": "Link",
+          "description": "An https://… address – a button appears under the message."
+        },
+        "przycisk": {
+          "name": "Button label",
+          "description": "Label of the link button (default: Otwórz)."
         }
       }
     },

@@ -262,7 +262,9 @@ class DomBot:
             return (mowa or "🤔 Nie mam odpowiedzi.")[:1990]
         return "😕 Żaden asystent teraz nie odpowiada" + (f" ({ostatni_blad[:150]})" if ostatni_blad else "") + ". Spróbuj za chwilę."
 
-    async def wyslij(self, tresc: str, kanal_id: int | None = None, uzytkownik_id: int | None = None, tytul: str | None = None) -> None:
+    async def wyslij(self, tresc: str, kanal_id: int | None = None, uzytkownik_id: int | None = None, tytul: str | None = None,
+                     obraz: str | None = None, link: str | None = None, przycisk: str | None = None) -> None:
+        """Wiadomość albo karta (z tytułem). Opcjonalnie duży obrazek (https://… albo plik z /config) i przycisk z linkiem."""
         if uzytkownik_id:
             cel = await self.client.fetch_user(uzytkownik_id)
         else:
@@ -270,18 +272,46 @@ class DomBot:
             if not kid:
                 raise ValueError("Brak kanału – ustaw kanał powiadomień w opcjach integracji albo podaj kanal_id")
             cel = self.client.get_channel(kid) or await self.client.fetch_channel(kid)
-        if tytul:
-            await cel.send(embed=nextcord.Embed(title=tytul, description=tresc[:4000], color=KOLOR))
+        if link and not link.startswith("https://"):
+            raise ValueError("Link musi zaczynać się od https://")
+        widok = None
+        if link:
+            widok = nextcord.ui.View()
+            widok.add_item(nextcord.ui.Button(label=(przycisk or "Otwórz")[:80], url=link))
+        plik = None
+        if obraz and not obraz.startswith("https://"):
+            sciezka = Path(obraz)
+            if not sciezka.is_absolute() or not self.hass.config.is_allowed_path(str(sciezka)) or not sciezka.is_file():
+                raise ValueError("Obrazek: podaj link https://… albo istniejący plik z dozwolonego folderu (np. /config/www/…)")
+            import io
+
+            bajty = await self.hass.async_add_executor_job(sciezka.read_bytes)  # bez blokowania pętli HA
+            plik = nextcord.File(io.BytesIO(bajty), filename="obraz" + (sciezka.suffix.lower() or ".png"))
+        if tytul or obraz:
+            e = nextcord.Embed(title=(tytul or "")[:256] or None, description=tresc[:4000], color=KOLOR, url=link or None)
+            if plik:
+                e.set_image(url=f"attachment://{plik.filename}")
+            elif obraz:
+                e.set_image(url=obraz)
+            kw = {"embed": e}
+            if plik:
+                kw["file"] = plik
+            if widok:
+                kw["view"] = widok
+            await cel.send(**kw)
         else:
-            await cel.send(tresc[:2000])
+            await cel.send(tresc[:2000], **({"view": widok} if widok else {}))
+
+    # Podbij, gdy zmieniają się pliki w awatary/ – bot jednorazowo wgra nowy awatar i baner (2: logo Webdroonix C2, 12.2026).
+    AWATAR_WERSJA = 2
 
     async def ustaw_awatar(self) -> None:
-        """Świąteczny awatar 1.12–6.01, domowy przez resztę roku. Własnego awatara z portalu nie rusza."""
+        """Świąteczny awatar i baner 1.12–6.01, domowe przez resztę roku. Własnego awatara z portalu nie rusza."""
         u = self.client.user
         if u is None or not self.client.is_ready():
             return
         chce = "swieta" if S.sezon(self._dzis()) else "dom"
-        if self.dane.get("awatar") == chce:
+        if self.dane.get("awatar") == chce and self.dane.get("awatar_wersja") == self.AWATAR_WERSJA:
             return
         if u.avatar is not None and self.dane.get("awatar_hash") != u.avatar.key:
             return
@@ -293,9 +323,27 @@ class DomBot:
             _LOGGER.debug("Nie udało się zmienić awatara: %s", err)
             return
         self.dane["awatar"] = chce
+        self.dane["awatar_wersja"] = self.AWATAR_WERSJA
         self.dane["awatar_hash"] = self.client.user.avatar.key if self.client.user.avatar else None
         await self.zapisz()
         _LOGGER.info("Ustawiono awatar bota: %s", chce)
+        await self._ustaw_baner(chce)
+
+    async def _ustaw_baner(self, chce: str) -> None:
+        """Baner profilu bota (awatary/baner-<swieta|dom>.png). Błąd nie przeszkadza – awatar i tak jest ustawiony."""
+        import base64
+
+        from nextcord.http import Route
+
+        plik = Path(__file__).parent / "awatary" / f"baner-{chce}.png"
+        if not plik.is_file():
+            return
+        try:
+            dane = await self.hass.async_add_executor_job(plik.read_bytes)
+            await self.client.http.request(Route("PATCH", "/users/@me"), json={"banner": "data:image/png;base64," + base64.b64encode(dane).decode()})
+            _LOGGER.info("Ustawiono baner bota: %s", chce)
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.warning("Nie udało się ustawić banera bota: %s", err)
 
     async def aktualizuj_status(self) -> None:
         d = self._dzis()

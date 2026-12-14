@@ -67,6 +67,18 @@
         "uzytkownik_id": {
           "name": "ID użytkownika",
           "description": "Wyślij prywatnie do tej osoby."
+        },
+        "obraz": {
+          "name": "Obrazek",
+          "description": "Duży obrazek w karcie: link https://… albo plik z HA, np. /config/www/obraz.png."
+        },
+        "link": {
+          "name": "Link",
+          "description": "Adres https://… – pod wiadomością pojawi się przycisk."
+        },
+        "przycisk": {
+          "name": "Napis na przycisku",
+          "description": "Tekst przycisku z linkiem (domyślnie: Otwórz)."
         }
       }
     },

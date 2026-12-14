@@ -27,6 +27,9 @@ SCHEMAT_WYSLIJ = vol.Schema({
     vol.Optional("tytul"): cv.string,
     vol.Optional("kanal_id"): vol.Coerce(int),
     vol.Optional("uzytkownik_id"): vol.Coerce(int),
+    vol.Optional("obraz"): cv.string,
+    vol.Optional("link"): cv.string,
+    vol.Optional("przycisk"): cv.string,
 })
 
 
@@ -107,7 +110,8 @@ async def async_setup(hass: HomeAssistant, config) -> bool:
         if not boty:
             raise HomeAssistantError("Bot Discord nie jest skonfigurowany")
         try:
-            await boty[0].wyslij(call.data["wiadomosc"], call.data.get("kanal_id"), call.data.get("uzytkownik_id"), call.data.get("tytul"))
+            await boty[0].wyslij(call.data["wiadomosc"], call.data.get("kanal_id"), call.data.get("uzytkownik_id"), call.data.get("tytul"),
+                                 call.data.get("obraz"), call.data.get("link"), call.data.get("przycisk"))
         except Exception as err:
             raise HomeAssistantError(f"Nie udało się wysłać na Discord: {err}") from err
 

@@ -352,6 +352,65 @@ body.papiez #papiez,body.giga #giga,body.xmas #xmasP{display:block}
   .login-hero{padding:30px 24px}.login-hero ul,.login-hero .stopka{display:none}
   .login-form{padding:28px 24px;border-left:0;border-top:1px solid var(--line)}
 }
+/* ---------- v4.2: efekty i dopracowanie ---------- */
+.glowka h1{background-size:240% 100%;animation:blysk 10s linear infinite}
+@keyframes blysk{to{background-position:-240% 0}}
+#tresc>div{animation:wejscie .45s cubic-bezier(.2,.8,.2,1) both}
+@keyframes wejscie{from{opacity:0;transform:translateY(14px)}}
+#tresc>div>.k,#tresc>div>.rz{animation:karta .55s cubic-bezier(.2,.8,.2,1) both}
+#tresc>div>:nth-child(2){animation-delay:.06s}#tresc>div>:nth-child(3){animation-delay:.12s}#tresc>div>:nth-child(4){animation-delay:.18s}#tresc>div>:nth-child(5){animation-delay:.24s}#tresc>div>:nth-child(n+6){animation-delay:.3s}
+@keyframes karta{from{opacity:0;transform:translateY(18px) scale(.985)}}
+/* poświata za kursorem na kartach */
+.k::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s;
+  background:radial-gradient(380px circle at var(--mx,50%) var(--my,50%),rgba(167,139,250,.13),transparent 60%)}
+.k:hover::before{opacity:1}
+body.jasny .k::before{background:radial-gradient(380px circle at var(--mx,50%) var(--my,50%),rgba(109,40,217,.08),transparent 60%)}
+/* połysk na głównych przyciskach */
+button.g,button.b{position:relative;overflow:hidden}
+button.g::after,button.b::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.35),transparent);transform:skewX(-20deg);transition:left .6s}
+button.g:hover::after,button.b:hover::after{left:130%}
+.status.ok i{animation:puls 2s ease-in-out infinite}
+@keyframes puls{50%{box-shadow:0 0 0 7px rgba(52,211,153,0),0 0 14px #34d399}}
+/* pulpit: karta powitalna */
+.k.hero{padding:0;overflow:hidden;border:0;background:none;isolation:isolate}
+.k.hero::after{display:none}
+.hero-ramka{position:absolute;inset:0;border-radius:inherit;padding:1.5px;background:conic-gradient(from var(--kat,0deg),#8b5cf6,#22d3ee,#e879f9,#fbbf24,#8b5cf6);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:obrot 6s linear infinite;z-index:1;pointer-events:none}
+@property --kat{syntax:"<angle>";inherits:false;initial-value:0deg}
+@keyframes obrot{to{--kat:360deg}}
+.hero-in{position:relative;padding:26px 28px;border-radius:inherit;background:radial-gradient(60% 120% at 0 0,rgba(124,58,237,.35),transparent 60%),radial-gradient(50% 120% at 100% 100%,rgba(34,211,238,.16),transparent 60%),rgba(16,13,40,.82)}
+body.jasny .hero-in{background:radial-gradient(60% 120% at 0 0,rgba(167,139,250,.35),transparent 60%),#fff}
+.hero-top{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.hero-av{position:relative;flex:none;width:84px;height:84px}
+.hero-av img{width:84px;height:84px;border-radius:24px;display:block;filter:drop-shadow(0 10px 28px rgba(124,58,237,.6));animation:unos 4s ease-in-out infinite}
+@keyframes unos{50%{transform:translateY(-5px) rotate(-2deg)}}
+.hero-av i{position:absolute;right:-4px;bottom:-4px;width:20px;height:20px;border-radius:50%;background:#34d399;border:4px solid #120e2e;animation:puls 2s ease-in-out infinite}
+.hero-av i.zle{background:#f43f5e;animation:none}
+.hero-txt{flex:1;min-width:220px}
+.hero-txt .kicker{font-size:.68rem}
+.hero-txt h2{margin:.35rem 0 .25rem!important;font:800 clamp(1.6rem,3vw,2.3rem)/1.1 var(--display)!important;letter-spacing:-.035em;display:block!important;
+  background:linear-gradient(100deg,#fff,#e9e5ff 35%,#c4b5fd 60%,#67e8f9);-webkit-background-clip:text;background-clip:text;color:transparent}
+body.jasny .hero-txt h2{background:linear-gradient(100deg,#2e1065,#6d28d9 60%,#0e7490);-webkit-background-clip:text;background-clip:text}
+.hero-txt p{margin:0;color:var(--muted)}
+.odlicz{display:flex;gap:8px;flex:none}
+.odlicz div{min-width:68px;padding:10px 8px;border-radius:16px;text-align:center;background:rgba(255,255,255,.05);border:1px solid var(--line)}
+.odlicz b{display:block;font:800 1.7rem/1 var(--display);font-variant-numeric:tabular-nums;color:#fde68a;text-shadow:0 0 18px rgba(251,191,36,.45)}
+body.jasny .odlicz b{color:#b45309;text-shadow:none}
+.odlicz span{font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.1em}
+.hero-in .staty{margin-top:20px}
+.stat{transition:transform .2s,border-color .2s,box-shadow .2s}
+.stat:hover{transform:translateY(-3px);border-color:rgba(167,139,250,.45);box-shadow:0 18px 40px -22px rgba(139,92,246,.9)}
+/* powitanie po zalogowaniu */
+#witaj{position:fixed;inset:0;z-index:99;display:grid;place-items:center;background:radial-gradient(50% 50% at 50% 45%,rgba(76,29,149,.75),rgba(6,5,26,.96) 70%);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);transition:opacity .5s;cursor:pointer}
+#witaj.out{opacity:0;pointer-events:none}
+#witaj .in{text-align:center;animation:witajIn .8s cubic-bezier(.2,1.5,.3,1) both}
+@keyframes witajIn{from{transform:scale(.5);opacity:0}}
+#witaj img{width:120px;height:120px;border-radius:32px;filter:drop-shadow(0 0 40px rgba(167,139,250,.9))}
+#witaj h2{margin:18px 0 6px;font:800 clamp(2.2rem,6vw,4rem)/1 var(--display);letter-spacing:-.045em;color:transparent;background:linear-gradient(100deg,#fff,#c4b5fd 50%,#67e8f9);-webkit-background-clip:text;background-clip:text}
+#witaj p{margin:0;color:#d9d6f5}
+#fajerwerki{position:fixed;inset:0;pointer-events:none;z-index:100}
+@media (max-width:760px){.hero-in{padding:18px 16px}.hero-av,.hero-av img{width:64px;height:64px}.odlicz{width:100%}.odlicz div{flex:1;min-width:0}.odlicz b{font-size:1.35rem}}
+@media (prefers-reduced-motion:reduce){.hero-ramka,.hero-av img,.glowka h1{animation:none}}
 </style>
 
 </head>
@@ -577,7 +636,7 @@ async function start() {
   const ost = localStorage.getItem("dd_zakl");
   if (ost && wolno(zakl(ost))) S.zakl = ost;
   if (!wolno(zakl(S.zakl))) S.zakl = "pulpit";
-  await wczytajSerwer(); pokaz(S.zakl); odswiezStatus();
+  await wczytajSerwer(); pokaz(S.zakl); odswiezStatus(); powitanie();
 }
 function pokazSerwer() {
   const s = (S.serwery || []).find(x => x.id === S.g);
@@ -649,7 +708,7 @@ $("#motywBtn").onclick = () => ustawMotyw(document.body.classList.contains("jasn
 ustawMotyw(localStorage.getItem("dd_motyw") === "jasny" ? "jasny" : "ciemny");
 
 // ---------------------------------------------------------------- pulpit
-async function pulpit(T) {
+async function pulpitStary(T) {
   T.innerHTML = `<div class="k"><p class="mut">Wczytuję…</p></div>`;
   let p; try { p = await api("pulpit"); } catch (e) { T.innerHTML = `<div class="k err">${esc(e.message)}</div>`; return; }
   const godz = new Date().getHours(), hej = godz < 12 ? "Dzień dobry" : godz < 18 ? "Cześć" : "Dobry wieczór";
@@ -1844,6 +1903,79 @@ snieg();
     else if (sezonSwiat() && (buf.endsWith("lastchristmas") || buf.endsWith("wham"))) motyw("xmas"); });
   addEventListener("keydown", e => { if (e.key === "Escape") stop(); });
 })();
+
+// ---------------------------------------------------------------- v4.2: fajerwerki, powitanie, nowy pulpit
+const fajerwerki = (() => {
+  let c, x, cz = [], dziala = false;
+  const KOL = ["#f43f5e", "#fbbf24", "#34d399", "#22d3ee", "#a78bfa", "#e879f9", "#ffffff"];
+  const klatka = () => {
+    x.globalCompositeOperation = "destination-out"; x.fillStyle = "rgba(0,0,0,.25)"; x.fillRect(0, 0, c.width, c.height);
+    x.globalCompositeOperation = "lighter";
+    for (let i = cz.length - 1; i >= 0; i--) { const p = cz[i]; p.vx *= .96; p.vy = p.vy * .96 + .09; p.x += p.vx; p.y += p.vy; p.z -= .018;
+      if (p.z <= 0) { cz.splice(i, 1); continue; } x.globalAlpha = p.z; x.fillStyle = p.k; x.beginPath(); x.arc(p.x, p.y, p.r, 0, 7); x.fill(); }
+    x.globalAlpha = 1;
+    if (cz.length) requestAnimationFrame(klatka); else { dziala = false; x.clearRect(0, 0, c.width, c.height); }
+  };
+  return (px, py, ile = 110, sila = 7) => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!c) { c = document.createElement("canvas"); c.id = "fajerwerki"; document.body.append(c); x = c.getContext("2d"); }
+    if (c.width !== innerWidth || c.height !== innerHeight) { c.width = innerWidth; c.height = innerHeight; }
+    const k1 = KOL[Math.random() * KOL.length | 0], k2 = KOL[Math.random() * KOL.length | 0];
+    for (let i = 0; i < ile; i++) { const a = Math.random() * Math.PI * 2, v = (.3 + Math.random() * .7) * sila;
+      cz.push({x: px, y: py, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1.5, z: 1, k: i % 3 ? k1 : k2, r: 1.2 + Math.random() * 1.6}); }
+    if (!dziala) { dziala = true; requestAnimationFrame(klatka); }
+  };
+})();
+/* zapis się udał → fajerwerki z przycisku (zamiast starego konfetti) */
+function konfetti(el) {
+  const r = el ? el.getBoundingClientRect() : {left: innerWidth / 2, top: innerHeight / 2, width: 0, height: 0};
+  const px = r.left + r.width / 2, py = r.top + r.height / 2;
+  fajerwerki(px, py, 120, 7);
+  setTimeout(() => fajerwerki(px + (Math.random() * 160 - 80), py - 60 - Math.random() * 60, 80, 5), 220);
+}
+/* poświata za kursorem na kartach */
+addEventListener("pointermove", e => { const k = e.target.closest?.(".k"); if (!k) return; const r = k.getBoundingClientRect();
+  k.style.setProperty("--mx", (e.clientX - r.left) + "px"); k.style.setProperty("--my", (e.clientY - r.top) + "px"); }, {passive: true});
+/* powitanie raz na sesję, po zalogowaniu */
+function powitanie() {
+  if (sessionStorage.getItem("dd_witaj") || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  sessionStorage.setItem("dd_witaj", "1");
+  const godz = new Date().getHours(), hej = godz < 12 ? "Dzień dobry" : godz < 18 ? "Cześć" : "Dobry wieczór";
+  const w = document.createElement("div"); w.id = "witaj";
+  w.innerHTML = `<div class="in"><img src="${esc($(".tb-logo img").src)}" alt=""><h2>${hej}, ${esc(S.ja?.nazwa || "")}!</h2><p>Grażyna melduje gotowość 🫡</p></div>`;
+  document.body.append(w);
+  setTimeout(() => { fajerwerki(innerWidth / 2, innerHeight * .42, 180, 9); setTimeout(() => { fajerwerki(innerWidth * .25, innerHeight * .3, 110, 7); fajerwerki(innerWidth * .75, innerHeight * .3, 110, 7); }, 260); }, 250);
+  const zamknij = () => { w.classList.add("out"); setTimeout(() => w.remove(), 500); };
+  w.onclick = zamknij; setTimeout(zamknij, 2600);
+}
+/* nowy pulpit: stara treść + karta powitalna z awatarem, statusem i odliczaniem */
+async function pulpit(T) {
+  await pulpitStary(T);
+  const pierwsza = T.querySelector(".k"); if (!pierwsza || !pierwsza.querySelector(".staty")) return;
+  const h = pierwsza.querySelector("h2")?.textContent.replace(/\s*👋\s*$/, "") || "Cześć!";
+  const ping = (pierwsza.querySelector("p.mut")?.textContent.match(/ping bota (\d+)/) || [])[1];
+  const staty = pierwsza.querySelector(".staty").outerHTML, reszta = [...pierwsza.querySelectorAll(":scope > p:not(.mut)")].map(p => p.outerHTML).join("");
+  const ok = $("#statusBota").classList.contains("ok") || !$("#statusBota").classList.contains("zle");
+  const srv = (S.serwery || []).find(s => s.id === S.g);
+  pierwsza.className = "k hero";
+  pierwsza.innerHTML = `<div class="hero-ramka"></div><div class="hero-in">
+    <div class="hero-top">
+      <div class="hero-av"><img src="${esc($(".tb-logo img").src)}" alt=""><i class="${ok ? "" : "zle"}"></i></div>
+      <div class="hero-txt"><div class="kicker">Grażyna · ${ok ? "online" : "offline"}${ping ? ` · ping ${esc(ping)} ms` : ""}${srv ? ` · ${esc(srv.nazwa)}` : ""}</div>
+        <h2>${esc(h)} 👋</h2><p id="odlTekst"></p></div>
+      <div class="odlicz" id="odlicz" aria-live="off"></div>
+    </div>${staty}${reszta}</div>`;
+  const wig = () => { const n = new Date(); let t = new Date(n.getFullYear(), 11, 24, 17); if (n > new Date(n.getFullYear(), 11, 26, 23, 59)) t = new Date(n.getFullYear() + 1, 11, 24, 17); return t; };
+  const tyk = () => {
+    const el = document.getElementById("odlicz"); if (!el) return clearInterval(S.odlTimer);
+    const ms = wig() - new Date();
+    if (ms <= 0) { el.innerHTML = ""; $("#odlTekst").textContent = "🎄 Wesołych Świąt!"; return; }
+    const d = Math.floor(ms / 864e5), g = Math.floor(ms / 36e5) % 24, m = Math.floor(ms / 6e4) % 60, s = Math.floor(ms / 1e3) % 60, z = v => String(v).padStart(2, "0");
+    el.innerHTML = `<div><b>${d}</b><span>dni</span></div><div><b>${z(g)}</b><span>godz</span></div><div><b>${z(m)}</b><span>min</span></div><div><b>${z(s)}</b><span>sek</span></div>`;
+    $("#odlTekst").textContent = "🎄 Tyle zostało do Wigilii (24.12, 17:00)";
+  };
+  clearInterval(S.odlTimer); tyk(); S.odlTimer = setInterval(tyk, 1000);
+}
 
 if (S.token && S.adres) start();
 

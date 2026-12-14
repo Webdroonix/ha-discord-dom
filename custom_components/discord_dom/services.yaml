@@ -18,6 +18,18 @@ wyslij:
       example: "123456789012345678"
       selector:
         text:
+    obraz:
+      example: "/config/www/premiera.png"
+      selector:
+        text:
+    link:
+      example: "https://webdroonix.github.io/ha-niezbednik/"
+      selector:
+        text:
+    przycisk:
+      example: "Otwórz stronę"
+      selector:
+        text:
 post_fb:
   fields:
     profil:
