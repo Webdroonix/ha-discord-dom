@@ -167,6 +167,18 @@ class DomBot:
                     break
         return best
 
+    async def kto_usunal(self, guild) -> dict | None:
+        """Po powrocie na serwer: kto wcześniej wyrzucił/zbanował bota (dziennik zdarzeń, jeśli bot go widzi)."""
+        if not guild.me.guild_permissions.view_audit_log:
+            return None
+        A = nextcord.AuditLogAction
+        nazwy = {A.kick: "wyrzucił(a)", A.ban: "zbanował(a)"}
+        async for w in guild.audit_logs(limit=100):
+            if w.action in nazwy and getattr(w.target, "id", None) == guild.me.id:
+                return {"kto": str(w.user), "kto_id": str(w.user.id), "bot": bool(getattr(w.user, "bot", False)),
+                        "co": nazwy[w.action], "powod": (w.reason or "")[:300], "t": w.created_at.isoformat()}
+        return None
+
     @staticmethod
     def kiedy_usuniety(us: dict) -> str:
         t = dt_util.parse_datetime(us.get("t") or "")
@@ -309,6 +321,38 @@ class DomBot:
             k.add(self.kanal)
         return list(k)
 
+    async def wpis_na_kanal(self, kid: int, d) -> bool:
+        """Okienko adwentowe + święto dnia na jeden kanał; zapamiętuje, gdzie dziś doszło (do nadrabiania)."""
+        try:
+            if d.month == 12 and d.day <= 24:
+                await self.wyslij_embed(SW.okienko(d), kid)
+            sw = S.swieto_dzis(d)
+            if sw and not (d.month == 12 and d.day == 24):
+                await self.wyslij_embed(nextcord.Embed(title=f"{sw[2]} {sw[1]}", description=sw[3], color=KOLOR_SW), kid)
+        except Exception:  # noqa: BLE001
+            _LOGGER.exception("Nie mogę wysłać wpisu na kanał %s", kid)
+            return False
+        self.dane.setdefault("wpis_kanaly", {})[str(kid)] = d.isoformat()
+        await self.zapisz()
+        return True
+
+    async def nadrob_wpis(self, guild) -> None:
+        """Po powrocie na serwer: dzisiejsze okienko/święto, jeśli przez nieobecność nie doszło."""
+        d = self._dzis()
+        if self.dane.get("codzienny_dzien") != d.isoformat():
+            return  # dzisiejszy wpis jeszcze przed nami – wyśle się normalnie
+        kid = self.serwer(guild.id).get("kanal")
+        if kid and self.dane.get("wpis_kanaly", {}).get(str(kid)) != d.isoformat() and guild.get_channel(int(kid)):
+            _LOGGER.warning("Nadrabiam dzisiejszy wpis dnia na serwerze %s", guild.name)
+            await self.wpis_na_kanal(int(kid), d)
+        from . import QUIZ_GODZINA
+
+        teraz = dt_util.now()
+        if (S.sezon(d) and self.dane.get("quiz_dzien") == d.isoformat() and (teraz.hour, teraz.minute) >= QUIZ_GODZINA
+                and self.dane.get("quiz_serwery", {}).get(str(guild.id)) != d.isoformat()):
+            _LOGGER.warning("Nadrabiam dzisiejszy quiz dnia na serwerze %s", guild.name)
+            await ZB.quiz_dnia(self, [guild])
+
     async def codzienny_wpis(self) -> None:
         """Okienko adwentowe 1–24.12, życzenia w polskie święta, cotygodniowe losowanie rang."""
         if not self.client.is_ready():
@@ -319,14 +363,7 @@ class DomBot:
         self.dane["codzienny_dzien"] = d.isoformat()
         await self.zapisz()
         for kid in self._kanaly():
-            try:
-                if d.month == 12 and d.day <= 24:
-                    await self.wyslij_embed(SW.okienko(d), kid)
-                sw = S.swieto_dzis(d)
-                if sw and not (d.month == 12 and d.day == 24):
-                    await self.wyslij_embed(nextcord.Embed(title=f"{sw[2]} {sw[1]}", description=sw[3], color=KOLOR_SW), kid)
-            except Exception:  # noqa: BLE001
-                _LOGGER.exception("Nie mogę wysłać wpisu na kanał %s", kid)
+            await self.wpis_na_kanal(kid, d)
         for gid, dane in list(self.dane["serwery"].items()):
             ost = dane.get("losowanie")
             if dane.get("rangi") and not dane.get("bez_losowania") and (not ost or dt_util.utcnow() - dt_util.parse_datetime(ost) >= timedelta(days=7, hours=-2)):
@@ -533,6 +570,11 @@ class DomBot:
                 await LC.aktualizuj_kanaly(bot)
             except Exception:  # noqa: BLE001
                 _LOGGER.debug("Licznik", exc_info=True)
+            for g in c.guilds:  # wpis/quiz, które przepadły, gdy bota nie było na serwerze
+                try:
+                    await bot.nadrob_wpis(g)
+                except Exception:  # noqa: BLE001
+                    _LOGGER.debug("Nadrabianie wpisu", exc_info=True)
             try:
                 await bot.ustaw_awatar()
             except Exception:  # noqa: BLE001
@@ -560,12 +602,38 @@ class DomBot:
             _LOGGER.warning("Bot Discord dołączył do serwera %s (%s)", guild.name, guild.id)
             for nid in ("usuniety", "zaproszenie"):
                 persistent_notification.async_dismiss(bot.hass, f"{DOMAIN}_{nid}")
-            bot.hass.bus.async_fire(f"{DOMAIN}_dolaczyl", {"serwer": guild.name, "serwer_id": str(guild.id)})
+            kto = None
+            try:
+                kto = await bot.kto_usunal(guild)
+            except Exception:  # noqa: BLE001
+                _LOGGER.debug("Dziennik zdarzeń", exc_info=True)
+            if kto:
+                bot.dane["kto_usunal"] = kto
+                await bot.zapisz()
+                t = dt_util.parse_datetime(kto["t"])
+                opis = (f"🔎 Sprawdziłam dziennik zdarzeń **{guild.name}**: {dt_util.as_local(t):%d.%m o %H:%M} "
+                        f"**{kto['kto']}**{' (bot)' if kto['bot'] else ''} {kto['co']} mnie z serwera"
+                        + (f" – powód: „{kto['powod']}”" if kto["powod"] else " (bez podanego powodu)") + ".")
+                if kto["bot"]:
+                    opis += ("\nTo najpewniej jego ochrona antyraidowa/anti-nuke. Dodaj mnie (i moją rangę) do białej listy "
+                             "w jego ustawieniach ochrony, inaczej może mnie wyrzucić znowu.")
+                _LOGGER.warning("Bota wcześniej usunął: %s (%s), powód: %s", kto["kto"], kto["co"], kto["powod"])
+                for uid in getattr(bot, "wlasciciele", set()):
+                    try:
+                        await (await c.fetch_user(uid)).send(opis)
+                    except Exception:  # noqa: BLE001
+                        _LOGGER.debug("PV do właściciela", exc_info=True)
+            bot.hass.bus.async_fire(f"{DOMAIN}_dolaczyl", {"serwer": guild.name, "serwer_id": str(guild.id),
+                                                          "kto_usunal": kto["kto"] if kto else "", "powod": kto["powod"] if kto else ""})
             bot._ustaw(bot.polaczony)
             try:
                 await LC.aktualizuj_kanaly(bot)
             except Exception:  # noqa: BLE001
                 _LOGGER.debug("Licznik", exc_info=True)
+            try:
+                await bot.nadrob_wpis(guild)
+            except Exception:  # noqa: BLE001
+                _LOGGER.debug("Nadrabianie wpisu", exc_info=True)
 
         c.add_listener(on_guild_remove)
         c.add_listener(on_guild_join)

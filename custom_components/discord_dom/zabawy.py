@@ -226,9 +226,10 @@ async def obsluz_przycisk(bot, inter: nextcord.Interaction) -> None:
         _LOGGER.exception("Błąd obsługi przycisku %s", cid)
 
 
-async def quiz_dnia(bot) -> None:
-    """W sezonie świątecznym – codzienny quiz na kanale ❄️┃zabawy (jeśli istnieje)."""
-    for g in bot.client.guilds:
+async def quiz_dnia(bot, gildie=None) -> None:
+    """W sezonie świątecznym – codzienny quiz na kanale ❄️┃zabawy (jeśli istnieje); zapamiętuje, gdzie doszedł."""
+    dzis = bot._dzis().isoformat()
+    for g in (gildie if gildie is not None else bot.client.guilds):
         ch = nextcord.utils.get(g.text_channels, name=KANAL_ZABAW)
         if ch and ch.permissions_for(g.me).send_messages:
             e, v = nowy_quiz(bot)
@@ -237,6 +238,9 @@ async def quiz_dnia(bot) -> None:
                 await ch.send(embed=e, view=v)
             except nextcord.HTTPException:
                 _LOGGER.debug("Nie mogę wysłać quizu na %s", ch)
+                continue
+            bot.dane.setdefault("quiz_serwery", {})[str(g.id)] = dzis
+    await bot.zapisz()
 
 
 # ---------------------------------------------------------------- komendy
