@@ -35,4 +35,5 @@ class Polaczenie(BinarySensorEntity):
 
     @property
     def extra_state_attributes(self):
-        return {"bot": self._bot.nazwa, "zaproszenie": self._bot.zaproszenie, "domownicy": len(self._bot.uzytkownicy)}
+        return {"bot": self._bot.nazwa, "zaproszenie": self._bot.zaproszenie, "domownicy": len(self._bot.uzytkownicy),
+                "serwery": self._bot.ile_serwerow}

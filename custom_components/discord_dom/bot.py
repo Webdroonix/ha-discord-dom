@@ -154,6 +154,28 @@ class DomBot:
                 zt.cancel()
             self._ustaw(False)
 
+    def usuniecie(self) -> dict | None:
+        """Kiedy i skąd bota ostatnio usunięto (z zapisu albo – dla starszych przypadków – z dziennika serwera)."""
+        if self.dane.get("usuniety"):
+            return self.dane["usuniety"]
+        ja = str(self.client.user.id) if self.client.user else None
+        best = None
+        for gid, s in self.dane.get("serwery", {}).items():
+            for w in s.get("logi") or []:
+                if w.get("r") == "wyjscie" and ja and str(w.get("kto_id")) == ja and (best is None or w.get("t", "") > best["t"]):
+                    best = {"serwer": s.get("nazwa") or "", "id": gid, "t": w.get("t", "")}
+                    break
+        return best
+
+    @staticmethod
+    def kiedy_usuniety(us: dict) -> str:
+        t = dt_util.parse_datetime(us.get("t") or "")
+        return f"{dt_util.as_local(t):%d.%m o %H:%M}" if t else ""
+
+    @property
+    def ile_serwerow(self) -> int:
+        return len(self.client.guilds) if self.polaczony else 0
+
     @callback
     def _ustaw(self, stan: bool) -> None:
         self.polaczony = stan
@@ -492,14 +514,19 @@ class DomBot:
             )
             _LOGGER.info("Bot Discord %s połączony, serwery: %s", c.user, len(c.guilds))
             if not c.guilds:
+                us = bot.usuniecie()
+                kiedy = (f" Usunięto go z serwera{' **' + us['serwer'] + '**' if us.get('serwer') else ''} {bot.kiedy_usuniety(us)}." if us else "")
+                _LOGGER.warning("Bot Discord %s nie jest na żadnym serwerze – trzeba go zaprosić ponownie", c.user)
                 persistent_notification.async_create(
                     bot.hass,
-                    f"Bot **{c.user}** działa, ale nie jest jeszcze na żadnym serwerze.\n\n[Dodaj go do swojego serwera Discord]({bot.zaproszenie})",
+                    f"Bot **{c.user}** działa, ale nie jest na żadnym serwerze.{kiedy}\n\n[Dodaj go do swojego serwera Discord]({bot.zaproszenie})",
                     title="Discord – bot domowy",
                     notification_id=f"{DOMAIN}_zaproszenie",
                 )
             else:
                 persistent_notification.async_dismiss(bot.hass, f"{DOMAIN}_zaproszenie")
+                for g in c.guilds:
+                    bot.serwer(g.id)["nazwa"] = g.name
             bot._ustaw(True)
             await bot.aktualizuj_status()
             try:
@@ -510,6 +537,38 @@ class DomBot:
                 await bot.ustaw_awatar()
             except Exception:  # noqa: BLE001
                 _LOGGER.debug("Awatar", exc_info=True)
+
+        async def on_guild_remove(guild):
+            """Bot wyrzucony / zbanowany / serwer usunięty – bez tego wyglądał na „połączony”, a nic nie robił."""
+            bot.dane["usuniety"] = {"serwer": guild.name, "id": str(guild.id), "t": dt_util.now().isoformat()}
+            await bot.zapisz()
+            _LOGGER.warning("Bot Discord usunięty z serwera %s (%s)", guild.name, guild.id)
+            persistent_notification.async_create(
+                bot.hass,
+                f"Bot **{c.user}** został usunięty z serwera **{guild.name}** ({dt_util.now():%d.%m o %H:%M}) – wyrzucił albo zbanował go "
+                f"ktoś z uprawnieniami (albo bot ochronny). Sam nie wróci.\n\n[Zaproś go z powrotem]({bot.zaproszenie}) – jeśli ma bana, "
+                "najpierw zdejmij go w Ustawieniach serwera → Bany.",
+                title="Discord – bot usunięty z serwera",
+                notification_id=f"{DOMAIN}_usuniety",
+            )
+            bot.hass.bus.async_fire(f"{DOMAIN}_usuniety", {"serwer": guild.name, "serwer_id": str(guild.id), "zaproszenie": bot.zaproszenie})
+            bot._ustaw(bot.polaczony)
+
+        async def on_guild_join(guild):
+            bot.dane.pop("usuniety", None)
+            await bot.zapisz()
+            _LOGGER.warning("Bot Discord dołączył do serwera %s (%s)", guild.name, guild.id)
+            for nid in ("usuniety", "zaproszenie"):
+                persistent_notification.async_dismiss(bot.hass, f"{DOMAIN}_{nid}")
+            bot.hass.bus.async_fire(f"{DOMAIN}_dolaczyl", {"serwer": guild.name, "serwer_id": str(guild.id)})
+            bot._ustaw(bot.polaczony)
+            try:
+                await LC.aktualizuj_kanaly(bot)
+            except Exception:  # noqa: BLE001
+                _LOGGER.debug("Licznik", exc_info=True)
+
+        c.add_listener(on_guild_remove)
+        c.add_listener(on_guild_join)
 
         @c.event
         async def on_disconnect():

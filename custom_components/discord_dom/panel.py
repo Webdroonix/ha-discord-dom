@@ -279,6 +279,11 @@ class Panel:
         wl = konto["rola"] == "wlasciciel"
         if akcja == "ja":
             return {"login": login, "rola": konto["rola"], "nazwa": konto.get("nazwa") or login}
+        if akcja == "bot_stan":
+            b = self.bot()
+            us = b.usuniecie() if b.polaczony and not b.client.guilds else None
+            return {"polaczony": b.polaczony, "serwery": b.ile_serwerow, "zaproszenie": b.zaproszenie,
+                    "usuniety": {"serwer": us.get("serwer") or "", "kiedy": b.kiedy_usuniety(us)} if us else None}
         if akcja == "wyloguj":
             self.dane["sesje"] = {k: v for k, v in self.dane["sesje"].items() if v["login"] != login or k != d.get("_th")}
             return True

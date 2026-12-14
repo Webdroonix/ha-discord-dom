@@ -348,6 +348,13 @@ input:focus,select:focus,textarea:focus{border-color:#a78bfa;box-shadow:0 0 0 3p
 .pz-pasek{height:6px;border-radius:9px;background:rgba(255,255,255,.08);margin-top:6px;overflow:hidden;max-width:320px}
 .pz-pasek i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#8b5cf6,#22d3ee)}
 @media (max-width:700px){.akt{gap:1px}.akt-s{height:110px}.akt-k small{font-size:.6em}}
+
+.bez-serwera{border-color:#ef444488!important}
+.bez-serwera{color:#ede9fe!important}.bez-serwera h2{margin-top:0;color:#fca5a5}.bez-serwera b{color:#fff}
+.bez-serwera ol{margin:10px 0;padding-left:22px;line-height:1.7}
+.bez-serwera-akcje{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 6px}
+.bez-serwera a.przycisk{display:inline-flex;align-items:center;padding:10px 16px;border-radius:10px;font-weight:700;text-decoration:none;
+  color:#fff;background:linear-gradient(135deg,var(--a1),#6d28d9);box-shadow:0 6px 20px #8b5cf640}
 </style>
 <script>
 /* motyw zimowy: lampki i czapki śniegu 1.12–6.01 */
@@ -503,6 +510,12 @@ async function start() {
   $("#serwer").innerHTML = serwery.map(s => `<option value="${esc(s.id)}">${esc(s.nazwa)} (${esc(s.ludzie)})</option>`).join("");
   if (!serwery.find(s => s.id === S.g)) S.g = serwery[0]?.id || null;
   $("#serwer").value = S.g || "";
+  /* bot połączony, ale bez serwera (wyrzucony / zbanowany) – zamiast błędów pokazujemy, co zrobić */
+  S.bezSerwera = null;
+  if (!serwery.length) {
+    $("#serwer").innerHTML = `<option value="">— brak serwera —</option>`;
+    S.bezSerwera = await api("bot_stan").catch(() => ({}));
+  }
   const GLOWNE = ["pulpit", "ludzie", "logi", "skrzynka"];
   const widoczne = ZAKLADKI.filter(z => !z[2] || S.ja.rola === "wlasciciel");
   const etyk = z => { const [ik, ...r] = z[1].split(" "); return `<span class="ik">${ik}</span><span>${r.join(" ")}</span>`; };
@@ -519,12 +532,27 @@ async function wczytajSerwer() { if (S.g) S.serwer = await api("serwer").catch(e
 const kanaly = typ => (S.serwer?.kanaly || []).filter(k => k.typ === typ).map(k => `<option value="${esc(k.id)}">${typ === "glos" ? "🔊" : "#"} ${esc(k.nazwa)}</option>`).join("");
 const rangiOpt = (tylkoMoge, pusta) => (pusta ? `<option value="">${pusta}</option>` : "") + (S.serwer?.rangi || []).filter(r => !tylkoMoge || r.moge).map(r => `<option value="${esc(r.id)}">${esc(r.nazwa)}</option>`).join("");
 
+const BEZ_SERWERA = ["skrzynka", "claude", "strona", "fb", "donaty", "konta", "dziennik", "ja"];
+function banerBezSerwera(T) {
+  const st = S.bezSerwera || {}, us = st.usuniety;
+  const kiedy = us ? `Usunięto ją${us.serwer ? ` z serwera <b>${esc(us.serwer)}</b>` : ""}${us.kiedy ? ` <b>${esc(us.kiedy)}</b>` : ""}.` : "";
+  T.innerHTML = `<div class="k err bez-serwera"><h2>😴 Grażyny nie ma na żadnym serwerze</h2>
+    <p>Bot jest włączony i połączony z Discordem, ale nie siedzi na żadnym serwerze, więc nie odpowiada na komendy. ${kiedy}
+    Wyrzucić albo zbanować mógł ją ktoś z uprawnieniami albo bot ochronny – sama nie wróci.</p>
+    <ol><li>Jeśli ma bana: Ustawienia serwera → <b>Bany</b> → Grażyna → Cofnij bana.</li>
+    <li>Kliknij <b>Zaproś z powrotem</b>, wybierz serwer i zatwierdź uprawnienia.</li>
+    <li>Na serwerze przeciągnij rangę <b>Grażyna</b> wysoko (nad rangi, które ma nadawać), a potem odśwież panel.</li></ol>
+    <p class="bez-serwera-akcje">${st.zaproszenie ? `<a class="przycisk" href="${esc(st.zaproszenie)}" target="_blank" rel="noopener">➕ Zaproś z powrotem</a>` : ""}
+    <button type="button" class="g" onclick="location.reload()">🔄 Odśwież panel</button></p>
+    <p class="mut">Ustawienia, poziomy, urodziny i logi są zapisane – wrócą razem z botem.</p></div>`;
+}
 function pokaz(z) {
   S.zakl = z;
   document.querySelectorAll("#zakladki button[data-z], #arkSiatka button").forEach(b => b.classList.toggle("on", b.dataset.z === z));
   const wb = $("#wiecejBtn"); if (wb) wb.classList.toggle("on", !["pulpit", "ludzie", "logi", "skrzynka"].includes(z));
   /* każda zakładka dostaje świeży kontener – spóźnione ładowanie poprzedniej nie nadpisze nowej */
   const T = document.createElement("div"); $("#tresc").replaceChildren(T);
+  if (S.bezSerwera && !BEZ_SERWERA.includes(z)) return banerBezSerwera(T);
   ({pulpit, ludzie, bany, logi, linki, ankiety, poziomy, urodziny, plan, glosowe, skrzynka, donaty, upr, streamy, fb, wiadomosci, muzyka, claude, swieta, strona, konta, dziennik, ja})[z]?.(T);
 }
 
