@@ -393,6 +393,32 @@ async def _gh_token(bot) -> str | None:
     return await bot.hass.async_add_executor_job(_sekret)
 
 
+async def _kopia_startuje(bot, repo: str, token: str | None) -> bool:
+    """Czy na GitHubie jest uruchomione/zakolejkowane zadanie zapasu (repo publiczne – działa też bez tokenu)."""
+    from homeassistant.helpers.aiohttp_client import async_get_clientsession
+    from homeassistant.util import dt as dt_util
+
+    h = {"Accept": "application/vnd.github+json"}
+    if token:
+        h["Authorization"] = f"Bearer {token}"
+    try:
+        for stan in ("in_progress", "queued"):
+            async with async_get_clientsession(bot.hass).get(
+                f"https://api.github.com/repos/{repo}/actions/workflows/zapas.yml/runs",
+                params={"status": stan, "per_page": "1"}, headers=h, timeout=aiohttp.ClientTimeout(total=20),
+            ) as r:
+                if r.status != 200:
+                    continue
+                for run in (await r.json()).get("workflow_runs", []):
+                    start = dt_util.parse_datetime(run.get("run_started_at") or run.get("created_at") or "")
+                    # tylko świeży start (do 40 min) – zawieszona kopia nie może wyciszać alarmu godzinami
+                    if start and (dt_util.utcnow() - start).total_seconds() < 40 * 60:
+                        return True
+    except Exception:  # noqa: BLE001 – brak sieci: zachowaj się jak dotąd
+        return False
+    return False
+
+
 async def _pilnuj_czuwania(bot, k: Kanal) -> None:
     """Dom: jeśli czuwanie na GitHubie zniknęło (przerwany łańcuch), uruchom je ponownie."""
     st = await k.odczyt()
@@ -407,6 +433,8 @@ async def _pilnuj_czuwania(bot, k: Kanal) -> None:
     z = await konfig(bot)
     repo = z.get("repo", "Webdroonix/grazyna-zapas")
     link = f"https://github.com/{repo}/actions/workflows/zapas.yml"
+    if await _kopia_startuje(bot, repo, token):
+        return  # nowa kopia właśnie się instaluje (bywa wolno) – to nie awaria
     if not token:
         bot._zapas_wznowiono = teraz  # przypomnienie na PV najwyżej co 20 min
         await _pv_wlasciciel(bot, "⚠️ Zapas Grażyny nie czuwa",

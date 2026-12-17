@@ -393,7 +393,7 @@ class DomBot:
         """Okienko adwentowe + święto dnia na jeden kanał; zapamiętuje, gdzie dziś doszło (do nadrabiania)."""
         try:
             if d.month == 12 and d.day <= 24:
-                await self.wyslij_embed(SW.okienko(d), kid)
+                await self.wyslij_embed(SW.okienko(d), kid, SW.plik(d))
             sw = S.swieto_dzis(d)
             if sw and not (d.month == 12 and d.day == 24):
                 await self.wyslij_embed(nextcord.Embed(title=f"{sw[2]} {sw[1]}", description=sw[3], color=KOLOR_SW), kid)
@@ -468,10 +468,10 @@ class DomBot:
         except Exception:  # noqa: BLE001
             _LOGGER.exception("Quiz dnia nie powiódł się")
 
-    async def wyslij_embed(self, e: nextcord.Embed, kid: int | None = None) -> None:
+    async def wyslij_embed(self, e: nextcord.Embed, kid: int | None = None, plik: nextcord.File | None = None) -> None:
         kid = kid or self.kanal
         kanal = self.client.get_channel(kid) or await self.client.fetch_channel(kid)
-        await kanal.send(embed=e)
+        await kanal.send(embed=e, file=plik or nextcord.utils.MISSING)
 
     # ------------------------------------------------------------------ rangi na 7 dni
     async def kandydaci(self, g: nextcord.Guild) -> list[nextcord.Member]:
@@ -606,6 +606,13 @@ class DomBot:
         UR.rejestruj(c, bot)
         PR.rejestruj(c, bot)
         KN.rejestruj(c, bot)
+        from . import ekonomia as EK
+        from . import gry as GR
+        from . import pamiec as PM
+
+        EK.rejestruj(c, bot)
+        GR.rejestruj(c, bot)
+        PM.rejestruj(c, bot)
 
         @c.event
         async def on_ready():
@@ -726,7 +733,17 @@ class DomBot:
                     await na_wiadomosc(bot, msg)
                 except Exception:  # noqa: BLE001
                     _LOGGER.debug("2137 – reakcja na wiadomość nie wyszła", exc_info=True)
-            if not prywatna and c.user not in msg.mentions:
+            from . import pamiec as PM
+            from . import rozmowa as RZ
+
+            if RZ.czy_glosowa(msg):
+                if RZ.czy_odpowiadac(bot, msg):
+                    try:
+                        await RZ.obsluz(bot, msg)
+                    except Exception:  # noqa: BLE001
+                        _LOGGER.warning("Rozmowa głosowa", exc_info=True)
+                return
+            if not prywatna and c.user not in msg.mentions and not PM.imie_w_tekscie(bot, msg):
                 return
             tekst = msg.content.replace(f"<@{c.user.id}>", "").replace(f"<@!{c.user.id}>", "").strip()
             self.hass.bus.async_fire(
@@ -764,13 +781,18 @@ class DomBot:
                 "a sprawy dla administracji (zgłoszenia, skargi, rangi, bany) przekażę adminom.\n\n"
                 "**Świąteczny serwer** (domownicy / admin)\n`/zbuduj_swieta` – kanały, rangi i kalendarz adwentowy jednym kliknięciem\n"
                 "`/losuj` – losowanie świątecznych rang na 7 dni (co tydzień też samo)\n`/rangi` – kto ma rangę i do kiedy\n`/wydarzenie` – nowe wydarzenie na serwerze\n`/dm_wszyscy` – prywatna wiadomość do wszystkich (albo jednej rangi)\n`/licznik` – kanał „⏳ Wigilia za X dni”\n`/przebranie` – świąteczne nazwy WSZYSTKICH kanałów i rang (i powrót)\n`/rangi_zabierz` – zabierz wszystkim świąteczne rangi\n`/weryfikacja` – nowi widzą tylko #weryfikacja, dopóki nie klikną przycisku\n`/warn`, `/warny`, `/warn_usun` – ostrzeżenia (3 w 30 dni = wyciszenie 1 h)\n`/ankieta` – ankieta z przyciskami i wynikami na żywo\n`/streamy dodaj` · `kanaly` – ogłaszaj streamy i filmy; osobne kanały ▶️youtube 🟣twitch 🟢kick\n`/promuj dodaj` – promuj kanał osoby z serwera (ogłoszenie ją oznaczy)\n`/usun_swieta` – sprzątanie po świętach"))
+            e.add_field(name="🆕 Grażyna 2.0", inline=False, value=(
+                "🎙️ **Rozmowa na głos** – nagraj wiadomość głosową (mikrofon w czacie) na PV albo na czacie kanału głosowego – odpowiem na głos\n"
+                "🧠 **Pamiętam Was** – `/pamiec pokaz` · `zapomnij`; zawołaj mnie po imieniu „Grażyna…”\n"
+                "🪙 **Monety** – `/daily` · `/saldo` · `/przelew` · `/bogacze` · `/sklep` · `/kup` (kolory nicku!)\n"
+                "🎮 **Gry** – `/wisielec` · `/kolko` (też ze mną) · `/slowko zgadnij` · `/gry ranking`"))
             e.add_field(name="✨ Nowości", inline=False, value=(
                 "`/poziom` · `/top` – poziomy i XP za pisanie i rozmowy na głosowych 📈\n"
                 "`/urodziny ustaw` · `lista` – bot złoży Ci życzenia 🎂\n"
                 "`/przypomnij` – przypomnienie na PV albo na kanale ⏰ · `/przypomnienia` – Twoja lista\n"
                 "`/kanal nazwa` · `limit` · `zamknij` · `otworz` · `oddaj` – Twój kanał z „➕ Stwórz kanał” 🔊"))
             e.add_field(name="💬 Serwer twórcy", value="[discord.gg/45AjPntgNy](https://discord.gg/45AjPntgNy) – pomysły, pomoc, zabawy", inline=False)
-            e.add_field(name="👤 Autor", value="[Webdroonix](https://webdroonix.netlify.app/) – strona twórcy", inline=False)
+            e.add_field(name="👤 Autor", value="[Webdroonix](https://webdroonix.github.io/o-mnie/) – strona twórcy", inline=False)
             e.set_footer(text="Home Assistant · " + STRONA)
             await inter.response.send_message(embed=e)
 
@@ -788,7 +810,9 @@ class DomBot:
         async def adwent(inter: nextcord.Interaction):
             d = bot._dzis()
             if d.month == 12 and d.day <= 24:
-                e = nextcord.Embed(title=f"🎄 Okienko {d.day} z 24", description=S.ADWENT[d.day - 1], color=KOLOR_SW)
+                e = SW.okienko(d)
+                await inter.response.send_message(embed=e, file=SW.plik(d) or nextcord.utils.MISSING)
+                return
             else:
                 ile = (date(d.year if d.month < 12 else d.year + 1, 12, 1) - d).days
                 e = nextcord.Embed(title="🎄 Kalendarz adwentowy", description=f"Pierwsze okienko otworzy się za **{S.dni(ile)}** (1 grudnia).", color=KOLOR_SW)

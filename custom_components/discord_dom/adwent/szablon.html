@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="pl"><head><meta charset="UTF-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { width: 1200px; height: 640px; font-family: "Noto Sans", sans-serif; color: #fff; overflow: hidden;
+    background: radial-gradient(ellipse at 50% -20%, #3b1a4f 0%, #1a0f2e 45%, #0b0a1c 100%); position: relative; }
+  .snieg { position: absolute; inset: 0; pointer-events: none; }
+  .snieg i { position: absolute; border-radius: 50%; background: #fff; }
+  .naglowek { position: relative; display: flex; align-items: center; justify-content: space-between; padding: 34px 54px 0; }
+  .naglowek h1 { font-family: "Noto Serif Display", serif; font-weight: 700; font-size: 50px; letter-spacing: .5px;
+    background: linear-gradient(90deg, #fde68a, #fbbf24 45%, #f59e0b); -webkit-background-clip: text; color: transparent;
+    filter: drop-shadow(0 2px 12px rgba(251,191,36,.35)); }
+  .naglowek h1 small { display: block; font-family: "Noto Sans Mono", monospace; font-size: 17px; letter-spacing: 4px; color: #c4b5fd;
+    -webkit-text-fill-color: #c4b5fd; font-weight: 400; margin-top: 2px; }
+  .licznik { text-align: right; }
+  .licznik b { display: block; font-family: "Noto Serif Display", serif; font-size: 64px; line-height: 1; color: #fff; }
+  .licznik span { font-family: "Noto Sans Mono", monospace; font-size: 15px; letter-spacing: 3px; color: #a5b4fc; text-transform: uppercase; }
+  .szafka { position: relative; margin: 22px 46px 0; padding: 18px; border-radius: 26px;
+    background: linear-gradient(160deg, #5b2a17, #3d1a0e 60%, #2a1009); box-shadow: inset 0 0 0 3px #7c3f1d, inset 0 0 40px rgba(0,0,0,.6), 0 30px 60px -20px rgba(0,0,0,.8);
+    display: grid; grid-template-columns: repeat(8, 1fr); gap: 12px; }
+  .ok { position: relative; height: 112px; border-radius: 14px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  /* zamknięte – prezenty */
+  .zam { background: var(--k); box-shadow: inset 0 -6px 0 rgba(0,0,0,.25), inset 0 2px 0 rgba(255,255,255,.18); }
+  .zam::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 14px; transform: translateX(-50%); background: var(--w); box-shadow: 0 0 0 1px rgba(0,0,0,.08); }
+  .zam::after { content: ""; position: absolute; top: 50%; left: 0; right: 0; height: 14px; transform: translateY(-50%); background: var(--w); }
+  .zam .nr { position: relative; z-index: 2; font-family: "Noto Serif Display", serif; font-weight: 700; font-size: 34px; width: 54px; height: 54px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; background: rgba(15,10,30,.78); color: #fff; box-shadow: 0 0 0 3px var(--w); }
+  .wzor { position: absolute; inset: 0; background-image: radial-gradient(rgba(255,255,255,.16) 2px, transparent 2.5px); background-size: 18px 18px; }
+  /* otwarte */
+  .otw { background: linear-gradient(160deg, #1d1636, #120d24); box-shadow: inset 0 0 0 2px rgba(196,181,253,.18), inset 0 6px 14px rgba(0,0,0,.6); flex-direction: column; gap: 2px; }
+  .otw .ik { font-family: "Noto Color Emoji"; font-size: 40px; line-height: 1; }
+  .otw .nr { font-family: "Noto Sans Mono", monospace; font-size: 15px; color: #a5b4fc; }
+  .otw .drzwi { position: absolute; left: 0; top: 0; bottom: 0; width: 13px; background: linear-gradient(90deg, #7c3f1d, #5b2a17); border-radius: 14px 0 0 14px; box-shadow: 2px 0 6px rgba(0,0,0,.5); }
+  /* dziś */
+  .dzis { background: radial-gradient(circle at 50% 40%, #fff7d6, #fbbf24 45%, #d97706 100%);
+    box-shadow: 0 0 0 3px #fde68a, 0 0 34px 6px rgba(251,191,36,.75); flex-direction: column; color: #3b1d06; z-index: 2; }
+  .dzis .ik { font-family: "Noto Color Emoji"; font-size: 30px; line-height: 1; }
+  .dzis .nr { font-family: "Noto Serif Display", serif; font-weight: 700; font-size: 44px; line-height: 1; }
+  .dzis .tag { position: absolute; top: 7px; right: -26px; transform: rotate(35deg); background: #b91c1c; color: #fff; font: 700 11px "Noto Sans Mono", monospace;
+    letter-spacing: 2px; padding: 3px 28px; }
+  .dzis.wig { background: radial-gradient(circle at 50% 40%, #fff, #fde68a 40%, #f59e0b); }
+  .postep { position: relative; margin: 22px 54px 0; height: 16px; border-radius: 999px; background: rgba(255,255,255,.08); overflow: hidden; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+  .postep i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px;
+    background: repeating-linear-gradient(-45deg, #dc2626 0 12px, #fff 12px 24px); box-shadow: 0 0 16px rgba(239,68,68,.5); }
+  .stopka { display: flex; justify-content: space-between; margin: 10px 56px 0; font-family: "Noto Sans Mono", monospace; font-size: 15px; color: #c4b5fd; letter-spacing: 1px; }
+  .girlanda { position: absolute; left: 0; right: 0; top: 0; height: 28px; }
+</style></head>
+<body>
+<div class="snieg" id="snieg"></div>
+<svg class="girlanda" id="gir" viewBox="0 0 1200 28" preserveAspectRatio="none"></svg>
+<div class="naglowek">
+  <h1>Kalendarz adwentowy<small>HOME ASSISTANT · GRAŻYNA</small></h1>
+  <div class="licznik"><b id="ile"></b><span id="ileTxt"></span></div>
+</div>
+<div class="szafka" id="szafka"></div>
+<div class="postep"><i id="pas"></i></div>
+<div class="stopka"><span id="otwarte"></span><span>webdroonix.github.io/ha-niezbednik</span></div>
+<script>
+  const D = +(location.hash.slice(1) || 18);
+  const IK = ['🎄','⛄','🎅','🦌','🍪','🎁','❄️','🔔','🕯️','🧦','🌟','🍬','🧣','🎀','☃️','🛷','🧤','🍊','🥛','🏠','💡','🎶','🍰','⭐'];
+  const PAPIER = [['#b91c1c','#fde68a'],['#15803d','#fecaca'],['#1d4ed8','#e2e8f0'],['#7e22ce','#fde68a'],['#be123c','#e2e8f0'],['#0f766e','#fde68a']];
+  const s = document.getElementById('szafka');
+  for (let i = 1; i <= 24; i++) {
+    const o = document.createElement('div');
+    if (i < D) { o.className = 'ok otw'; o.innerHTML = `<div class="drzwi"></div><span class="ik">${IK[i-1]}</span><span class="nr">${i}</span>`; }
+    else if (i === D) { o.className = 'ok dzis' + (D === 24 ? ' wig' : ''); o.innerHTML = `<span class="tag">DZIŚ</span><span class="ik">${D === 24 ? '⭐' : '✨'}</span><span class="nr">${i}</span>`; }
+    else { const p = PAPIER[(i * 7) % PAPIER.length]; o.className = 'ok zam'; o.style.setProperty('--k', p[0]); o.style.setProperty('--w', p[1]);
+      o.innerHTML = `<div class="wzor"></div><span class="nr">${i}</span>`; }
+    s.appendChild(o);
+  }
+  const zost = 24 - D;
+  document.getElementById('ile').textContent = zost === 0 ? '⭐' : zost;
+  document.getElementById('ileTxt').textContent = zost === 0 ? 'dziś Wigilia!' : (zost === 1 ? 'dzień do Wigilii' : 'dni do Wigilii');
+  document.getElementById('pas').style.width = (D / 24 * 100) + '%';
+  document.getElementById('otwarte').textContent = `Otwarte: ${D} z 24 okienek`;
+  // śnieg (stały – ten sam rozkład co dzień)
+  let z = 7; const los = () => (z = (z * 16807) % 2147483647) / 2147483647;
+  const sn = document.getElementById('snieg');
+  for (let i = 0; i < 90; i++) { const k = document.createElement('i'), r = 1 + los() * 2.6;
+    k.style.cssText = `left:${los()*1200}px;top:${los()*640}px;width:${r}px;height:${r}px;opacity:${.25+los()*.5}`; sn.appendChild(k); }
+  // girlanda
+  const kol = ['#f43f5e','#fbbf24','#34d399','#22d3ee','#e879f9']; let svg = '<path d="', l = '';
+  for (let x = 0; x < 1200; x += 100) { svg += `M${x} 2 Q${x+50} 20 ${x+100} 2 `;
+    for (const t of [.25,.5,.75]) { const bx = (1-t)*(1-t)*x + 2*(1-t)*t*(x+50) + t*t*(x+100), by = 2*(1-t)*t*20 + 2, c = kol[(x/100*3 + t*4|0) % 5];
+      l += `<ellipse cx="${bx}" cy="${by+5}" rx="3.5" ry="5.5" fill="${c}" style="filter:drop-shadow(0 0 4px ${c})"/>`; } }
+  document.getElementById('gir').innerHTML = svg + '" fill="none" stroke="#1f3b2c" stroke-width="2"/>' + l;
+</script>
+</body></html>

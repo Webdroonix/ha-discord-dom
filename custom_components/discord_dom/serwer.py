@@ -1,6 +1,7 @@
 """Świąteczny serwer Discord: budowa kanałów i ról, losowanie rang na 7 dni, powitania."""
 from __future__ import annotations
 
+import os
 import io
 
 from datetime import date, datetime, timedelta
@@ -53,10 +54,21 @@ def bezpieczna(r: nextcord.Role) -> bool:
     return not any(getattr(r.permissions, p, False) for p in NIEBEZPIECZNE)
 
 
+def obrazek(d: date) -> str | None:
+    """Gotowa grafika kalendarza na dany dzień (adwent/01.jpg … 24.jpg, renderowane wcześniej)."""
+    p = os.path.join(os.path.dirname(__file__), "adwent", f"{d.day:02d}.jpg")
+    return p if d.month == 12 and 1 <= d.day <= 24 and os.path.isfile(p) else None
+
+
+def plik(d: date) -> nextcord.File | None:
+    p = obrazek(d)
+    return nextcord.File(p, filename="adwent.jpg") if p else None
+
+
 def okienko(d: date) -> nextcord.Embed:
     e = nextcord.Embed(title=f"🎄 Okienko {d.day} z 24", description=S.ADWENT[d.day - 1], color=CZERWONY)
-    pola = ["🎁" if i < d.day else ("⭐" if i == d.day else "⬜") for i in range(1, 25)]
-    e.add_field(name="Kalendarz", value="".join(pola[:12]) + "\n" + "".join(pola[12:]), inline=False)
+    if obrazek(d):
+        e.set_image(url="attachment://adwent.jpg")
     e.set_footer(text=("Dziś Wigilia! ⭐" if d.day == 24 else f"Do Wigilii: {S.dni(S.do_wigilii(d))}") + " · " + STRONA)
     return e
 
@@ -172,7 +184,7 @@ async def zbuduj(bot, g: nextcord.Guild, zmien_nazwe: bool, wydarzenia: bool = T
             pass
         d = dt_util.now().date()
         if d.month == 12 and d.day <= 24:
-            await kalendarz.send(embed=okienko(d))
+            await kalendarz.send(embed=okienko(d), file=plik(d) or nextcord.utils.MISSING)
     return log
 
 

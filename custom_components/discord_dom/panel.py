@@ -53,9 +53,24 @@ def urzadzenie(ua: str) -> str:
     return sys_ + (f" · {prz}" if prz else "")
 
 
+PROXY = {"klucz": ""}  # klucz osobnego kontenera z panelem (nginx dokleja X-Panel-Klucz + X-Panel-IP)
+
+
+def od_kontenera(request) -> bool:
+    """Panel działa tylko w osobnym kontenerze – nginx tam dokleja X-Panel-Klucz (panel w HA jest wyłączony)."""
+    k = request.headers.get("X-Panel-Klucz", "")
+    return bool(PROXY["klucz"] and k and secrets.compare_digest(k, PROXY["klucz"]))
+
+
 def prawdziwe_ip(request) -> str:
-    """IP klienta; nagłówki proxy brane tylko, gdy połączenie przyszło z sieci dodatków HA (np. Cloudflared)."""
+    """IP klienta; nagłówki proxy brane tylko od zaufanych: sieć dodatków HA (np. Cloudflared) albo kontener panelu z kluczem."""
     ip = request.remote or "?"
+    k = request.headers.get("X-Panel-Klucz", "")
+    if PROXY["klucz"] and k and secrets.compare_digest(k, PROXY["klucz"]):
+        try:
+            return str(ipaddress.ip_address(request.headers.get("X-Panel-IP", "").strip()))
+        except ValueError:
+            return ip
     try:
         if ipaddress.ip_address(ip) in SIECI[1][0]:
             fw = request.headers.get("CF-Connecting-IP") or (request.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
@@ -114,6 +129,10 @@ class Panel:
         self.dane.setdefault("konta", {})
         self.dane.setdefault("sesje", {})
         self.dane.setdefault("dziennik", [])
+        from . import ai
+
+        ai.USTAW.update(self.dane.setdefault("ai", {}))
+        PROXY["klucz"] = self.dane.setdefault("proxy_klucz", secrets.token_urlsafe(32))
         teraz = time.time()
         self.dane["sesje"] = {k: v for k, v in self.dane["sesje"].items() if v["do"] > teraz}
 
@@ -161,7 +180,7 @@ class Panel:
                   "NIE masz dostępu do urządzeń w domu ani do Home Assistanta użytkownika – niczego nie włączasz ani nie sprawdzasz; jeśli ktoś o to prosi, "
                   "powiedz krótko, że w panelu tego nie robisz. Odpowiadaj po polsku, konkretnie, z emoji gdy pasuje.")
         try:
-            return (await ai.czat(self.hass, self.czaty.setdefault(login, []), pyt, system, 1200))[:6000]
+            return (await ai.czat(self.hass, self.czaty.setdefault(login, []), pyt, system, 1200, cel="panel"))[:6000]
         except ai.BladAI as err:
             raise Blad(f"{err} – spróbuj za chwilę", 503) from err
 
@@ -473,6 +492,27 @@ class Panel:
                 self.loguj(login, f"📨 szkic do akceptacji ({u.get('nazwa', profil)})")
                 return {"id": sid}
             raise Blad("Nieznana akcja", 404)
+        if akcja in ("ai", "ai_ust", "ai_test", "ai_zestaw"):
+            from . import ai
+
+            if not wl:
+                raise Blad("Modelami AI zarządza tylko właściciel", 403)
+            try:
+                if akcja == "ai":
+                    return await ai.modele(self.hass)
+                if akcja == "ai_test":
+                    return await ai.testuj(self.hass, str(d.get("model") or "")[:120])
+                if akcja == "ai_zestaw":
+                    lista = await ai.zapisz_zestaw(self.hass, list(d.get("lista") or []))
+                    self.loguj(login, f"🧠 zestaw Grażyny: {', '.join(lista)[:200]}")
+                    return lista
+                for cel in ("bot", "panel"):
+                    if d.get(cel):
+                        ai.USTAW[cel] = self.dane["ai"][cel] = str(d[cel])[:120]
+                self.loguj(login, f"🧠 modele AI: bot={ai.USTAW.get('bot')}, panel={ai.USTAW.get('panel')}")
+                return dict(ai.USTAW)
+            except ai.BladAI as err:
+                raise Blad(str(err), 502) from err
         if akcja == "claude_reset":
             self.czaty.pop(login, None)
             return True
@@ -607,7 +647,7 @@ class Panel:
         if g is None:
             raise Blad("Nie znam tego serwera", 404)
         mod = self._modul
-        for nazwa, pref in (("poziomy", "poziomy"), ("urodziny", "urodziny"), ("przypomnienia", "plan"), ("kanaly", "kanaly"), ("kanaly", "licznik")):
+        for nazwa, pref in (("poziomy", "poziomy"), ("urodziny", "urodziny"), ("przypomnienia", "plan"), ("kanaly", "kanaly"), ("kanaly", "licznik"), ("kalendarz", "kalendarz")):
             if akcja == pref or akcja.startswith(pref + "_"):
                 try:
                     wynik = await mod(nazwa).panel(b, g, akcja, d)
@@ -1419,6 +1459,8 @@ class PanelView(HomeAssistantView):
         return r
 
     async def post(self, request: web.Request) -> web.Response:
+        if not od_kontenera(request):
+            return self._odp(request, {"blad": "Panel Grażyny działa w osobnym kontenerze, nie w Home Assistancie"}, 403)
         origin = request.headers.get("Origin")
         from urllib.parse import urlparse
 
@@ -1456,6 +1498,37 @@ def _bezpieczny_powrot(wroc: str, request: web.Request) -> bool:
     return f"{u.scheme}://{u.netloc}" in ORIGINS or u.netloc == request.host
 
 
+_REDIRECTY: dict[str, Any] = {"lista": [], "kiedy": 0.0}
+
+
+async def _adres_powrotu(panel: "Panel", cb: str, host: str) -> str:
+    """Discord przyjmuje tylko adresy powrotu wpisane w Developer Portal. Gdy panel jest otwarty z innego adresu
+    (np. osobny kontener albo Tailscale), bierzemy wpisany adres HA – po logowaniu i tak wracamy do panelu (wroc)."""
+    from homeassistant.helpers.aiohttp_client import async_get_clientsession
+
+    if time.time() - _REDIRECTY["kiedy"] > 600:
+        try:
+            async with async_get_clientsession(panel.hass).get("https://discord.com/api/v10/applications/@me", timeout=15,
+                                                               headers={"Authorization": f"Bot {panel.bot().token}"}) as r:
+                if r.status == 200:
+                    _REDIRECTY["lista"] = [u for u in ((await r.json()).get("redirect_uris") or []) if u.endswith(URL_API + "/discord_cb")]
+                    _REDIRECTY["kiedy"] = time.time()
+        except Exception:  # noqa: BLE001
+            _LOGGER.debug("Panel: nie pobrałem adresów powrotu z Discorda", exc_info=True)
+    lista = _REDIRECTY["lista"]
+    if not lista or cb in lista:
+        return cb
+    from urllib.parse import urlparse
+
+    przez_ts = host.startswith("100.") or ".ts.net" in host
+
+    def ts(u: str) -> bool:
+        h = urlparse(u).hostname or ""
+        return h.startswith("100.") or h.endswith(".ts.net")
+
+    return next((u for u in lista if ts(u) == przez_ts), lista[0])
+
+
 class DiscordStartView(HomeAssistantView):
     url = URL_API + "/discord"
     name = "api:discord_dom:panel:discord"
@@ -1467,6 +1540,8 @@ class DiscordStartView(HomeAssistantView):
     async def get(self, request: web.Request) -> web.StreamResponse:
         from urllib.parse import urlencode
 
+        if not od_kontenera(request):
+            return web.Response(text="Panel Grażyny działa w osobnym kontenerze", status=403)
         wroc = request.query.get("wroc", "")
         if not _bezpieczny_powrot(wroc, request):
             return web.Response(text="Zły adres powrotu", status=400)
@@ -1481,7 +1556,7 @@ class DiscordStartView(HomeAssistantView):
         if len(self.panel.stany) > 200:
             return web.Response(text="Za dużo prób", status=429)
         stan = secrets.token_urlsafe(24)
-        cb = f"{request.scheme}://{request.host}{URL_API}/discord_cb"
+        cb = await _adres_powrotu(self.panel, f"{request.scheme}://{request.host}{URL_API}/discord_cb", request.host)
         self.panel.stany[stan] = {"wroc": wroc.split("#")[0], "do": teraz + 600, "cb": cb}
         q = urlencode({"client_id": bot.client.user.id, "response_type": "code", "scope": "identify", "redirect_uri": cb,
                        "state": stan, "prompt": "none"})
@@ -1546,6 +1621,19 @@ class DiscordPowrotView(HomeAssistantView):
         raise web.HTTPFound(wroc + "#dd_token=" + token)
 
 
+class PlikView(HomeAssistantView):
+    """Strona panelu – tylko dla kontenera (synchronizacja co 5 min), nikt inny jej z HA nie pobierze."""
+
+    url = URL_API + "/plik"
+    name = "api:discord_dom:panel:plik"
+    requires_auth = False
+
+    async def get(self, request: web.Request) -> web.StreamResponse:
+        if not od_kontenera(request):
+            return web.Response(status=404)
+        return web.FileResponse(Path(__file__).parent / "panel_www" / "index.html", headers={"Cache-Control": "no-store"})
+
+
 async def async_setup_panel(hass: HomeAssistant) -> None:
     panel = Panel(hass)
     await panel.wczytaj()
@@ -1554,7 +1642,6 @@ async def async_setup_panel(hass: HomeAssistant) -> None:
     hass.http.register_view(PanelView(panel))
     hass.http.register_view(DiscordStartView(panel))
     hass.http.register_view(DiscordPowrotView(panel))
-    await hass.http.async_register_static_paths(
-        [StaticPathConfig(URL_STRONA, str(Path(__file__).parent / "panel_www"), cache_headers=False)]
-    )
+    hass.http.register_view(PlikView())
+    # strona panelu w HA (/discord_dom_panel) wyłączona 17.12.2026 – panel jest tylko w osobnym kontenerze
     hass.data[f"{DOMAIN}_panel"] = panel

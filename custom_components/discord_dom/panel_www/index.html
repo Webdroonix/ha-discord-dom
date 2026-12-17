@@ -411,11 +411,159 @@ body.jasny .odlicz b{color:#b45309;text-shadow:none}
 #fajerwerki{position:fixed;inset:0;pointer-events:none;z-index:100}
 @media (max-width:760px){.hero-in{padding:18px 16px}.hero-av,.hero-av img{width:64px;height:64px}.odlicz{width:100%}.odlicz div{flex:1;min-width:0}.odlicz b{font-size:1.35rem}}
 @media (prefers-reduced-motion:reduce){.hero-ramka,.hero-av img,.glowka h1{animation:none}}
+/* ============================================================
+   v5 (12.2026): wystrój – 5 motywów, 📅 kalendarz, 🧠 modele AI
+   ============================================================ */
+#dekor{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;display:none}
+
+/* ---------- 🪐 Orbita: głęboki kosmos, planeta z pierścieniem w rogu ---------- */
+body.m-orbita{--brand:#c4b5fd;--lamp:#22d3ee;--surface:rgba(16,14,40,.55);--menu:#0a0920}
+body.m-orbita::before{animation:none;background:radial-gradient(60% 50% at 80% 0%,rgba(124,58,237,.35),transparent 70%),radial-gradient(40% 40% at 0% 100%,rgba(34,211,238,.16),transparent 70%),linear-gradient(180deg,#07061a,#04040f)}
+body.m-orbita #dekor{display:block}
+#dekor .planeta{position:absolute;right:-140px;bottom:-160px;width:min(56vw,620px);aspect-ratio:1;border-radius:50%;
+  background:radial-gradient(circle at 32% 28%,#c4b5fd 0%,#8b5cf6 28%,#4c1d95 58%,#1e1046 80%);box-shadow:inset -40px -50px 90px rgba(4,3,20,.85),0 0 120px rgba(139,92,246,.35);opacity:.55}
+#dekor .pierscien{position:absolute;right:calc(-140px - 18%);bottom:calc(-160px + 21%);width:calc(min(56vw,620px) * 1.6);height:calc(min(56vw,620px) * .36);border-radius:50%;
+  border:2px solid rgba(103,232,249,.45);box-shadow:0 0 0 10px rgba(196,181,253,.07),0 0 40px rgba(34,211,238,.25);transform:rotate(-14deg);opacity:.7}
+#dekor .ksiezyc{position:absolute;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#a5f3fc 50%,#0e7490);box-shadow:0 0 18px #22d3ee;
+  right:calc(min(56vw,620px) * .9);bottom:calc(min(56vw,620px) * .5);animation:ksiezyc 26s linear infinite}
+@keyframes ksiezyc{0%{transform:translate(0,0)}50%{transform:translate(-140px,40px)}100%{transform:translate(0,0)}}
+body.m-orbita .glowka h1{background:linear-gradient(100deg,#fff,#c4b5fd 45%,#22d3ee 80%,#fff);-webkit-background-clip:text;background-clip:text}
+body.m-orbita .kicker{color:#67e8f9}
+body.m-orbita button.g{background:linear-gradient(135deg,#8b5cf6,#0891b2);box-shadow:0 10px 24px -12px rgba(34,211,238,.8)}
+body.m-orbita .k{border-color:rgba(196,181,253,.12)}
+
+/* ---------- ⬛ Grafit: spokojny, bez animacji, jak narzędzie do pracy ---------- */
+body.m-grafit{--bg:#0e1013;--surface:rgba(255,255,255,.035);--surface2:rgba(255,255,255,.06);--solid:#16181d;--menu:#121418;--inp:#0b0c0f;
+  --brand:#5eead4;--lamp:#5eead4;--line:rgba(255,255,255,.07);--line2:rgba(255,255,255,.13);--muted:#9aa1ad}
+body.m-grafit::before{animation:none;background:linear-gradient(180deg,#121419,#0c0d10)}
+body.m-grafit::after{display:none}
+body.m-grafit .glowka h1{background:none;color:#f3f4f6;filter:none;animation:none}
+body.m-grafit .kicker{color:#5eead4}
+body.m-grafit .kicker::before{background:#5eead4}
+body.m-grafit button.g{background:#0f766e;box-shadow:none}
+body.m-grafit button.g:hover{background:#0d9488}
+body.m-grafit .k{-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:16px}
+body.m-grafit .topbar{background:rgba(14,16,19,.92)}
+body.m-grafit #jaBtn{background:#334155}
+body.m-grafit .tag{background:rgba(94,234,212,.12);color:#99f6e4}
+body.m-grafit input:focus,body.m-grafit select:focus,body.m-grafit textarea:focus{box-shadow:0 0 0 3px rgba(94,234,212,.18)}
+
+/* ---------- 🎄 Święta: choinkowa zieleń, czerwień i złoto ---------- */
+body.m-swieta{--brand:#fbbf24;--lamp:#f87171;--surface:rgba(10,30,22,.55);--menu:#07140f;--solid:#0c1f17;--line:rgba(253,230,138,.1);--line2:rgba(253,230,138,.2);--muted:#b9c7bd}
+body.m-swieta::before{animation:zorza 34s ease-in-out infinite alternate;background:radial-gradient(40% 32% at 15% 8%,rgba(220,38,38,.38),transparent 70%),
+  radial-gradient(34% 30% at 88% 22%,rgba(251,191,36,.18),transparent 70%),radial-gradient(50% 40% at 50% 100%,rgba(22,163,74,.32),transparent 70%),linear-gradient(180deg,#0b1d15,#06110c)}
+body.m-swieta .glowka h1{background:linear-gradient(100deg,#fff7e6,#fde68a 40%,#f87171 75%,#fff7e6);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 10px 30px rgba(220,38,38,.35))}
+body.m-swieta .kicker{color:#fca5a5}
+body.m-swieta .kicker::before{background:linear-gradient(90deg,#ef4444,#fbbf24,#22c55e)}
+body.m-swieta button.g{background:linear-gradient(135deg,#dc2626,#991b1b);box-shadow:0 10px 24px -12px rgba(239,68,68,.9)}
+body.m-swieta .topbar{background:rgba(6,17,12,.88)}
+body.m-swieta #jaBtn{background:linear-gradient(135deg,#ef4444,#f59e0b)}
+body.m-swieta .tag{background:rgba(251,191,36,.14);color:#fde68a}
+body.m-swieta .k{border-color:rgba(253,230,138,.12)}
+
+/* ---------- wybór wystroju (Moje konto) ---------- */
+.wystroj{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.wystroj button{all:unset;box-sizing:border-box;cursor:pointer;border-radius:18px;border:2px solid var(--line);overflow:hidden;background:var(--surface);transition:transform .2s,border-color .2s}
+.wystroj button:hover{transform:translateY(-2px);border-color:var(--line2)}
+.wystroj button.on{border-color:var(--brand);box-shadow:0 0 0 4px color-mix(in srgb,var(--brand) 22%,transparent)}
+.wystroj .pod{height:86px;position:relative}
+.wystroj .pod i{position:absolute;left:12px;right:40%;height:8px;border-radius:4px;background:rgba(255,255,255,.55)}
+.wystroj .pod i:nth-child(1){top:16px;right:30%}.wystroj .pod i:nth-child(2){top:32px;opacity:.5}
+.wystroj .pod b{position:absolute;left:12px;bottom:12px;width:44px;height:18px;border-radius:7px}
+.wystroj .opis{padding:10px 12px}
+.wystroj .opis strong{display:block;font:700 .92rem var(--display)}
+.wystroj .opis small{color:var(--muted)}
+.p-zorza{background:radial-gradient(60% 70% at 20% 20%,#7c3aed,transparent),radial-gradient(50% 60% at 85% 30%,#0891b2,transparent),#0b0a1c}.p-zorza b{background:#8b5cf6}
+.p-orbita{background:radial-gradient(circle at 85% 110%,#8b5cf6 0 34%,transparent 35%),radial-gradient(50% 50% at 80% 0%,rgba(124,58,237,.5),transparent),#05050f}.p-orbita b{background:linear-gradient(90deg,#8b5cf6,#0891b2)}
+.p-grafit{background:linear-gradient(#16181d,#0e1013)}.p-grafit b{background:#0f766e}.p-grafit i{background:rgba(255,255,255,.35)!important}
+.p-swieta{background:radial-gradient(60% 60% at 15% 10%,#b91c1c,transparent),radial-gradient(70% 60% at 50% 110%,#15803d,transparent),#0b1d15}.p-swieta b{background:#dc2626}
+.p-jasny{background:linear-gradient(#f7f5ff,#ebe7ff)}.p-jasny i{background:#c4b5fd!important}.p-jasny b{background:#8b5cf6}
+
+/* ---------- 📅 kalendarz ---------- */
+.kal-uklad{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start}
+@media (max-width:1050px){.kal-uklad{grid-template-columns:1fr}}
+.kal-gora{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.kal-gora h2{margin:0!important;min-width:210px;font:800 1.5rem var(--display)!important;text-transform:capitalize}
+.kal-gora .nav{display:flex;gap:6px}
+.kal-gora .nav button{width:40px;padding:.55rem 0}
+.kal-gora .prawo{margin-left:auto;display:flex;gap:8px}
+.kal-filtry{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+.kal-filtry button{font-size:.78rem;padding:.38rem .75rem;border-radius:999px;gap:6px}
+.kal-filtry button i{width:9px;height:9px;border-radius:50%;background:var(--t)}
+.kal-filtry button.wyl{opacity:.45;text-decoration:line-through}
+.kal-tydz,.kal-siatka{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.kal-tydz div{text-align:center;font:700 .7rem var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding:4px 0 6px}
+.kal-tydz div:nth-child(n+6){color:#fda4af}
+.kal-dz{all:unset;box-sizing:border-box;cursor:pointer;position:relative;min-height:112px;padding:8px 8px 10px;border-radius:16px;background:rgba(255,255,255,.03);border:1px solid var(--line);display:flex;flex-direction:column;gap:4px;overflow:hidden;transition:border-color .2s,background .2s,transform .15s}
+.kal-dz:hover{border-color:var(--line2);background:rgba(255,255,255,.06)}
+.kal-dz:focus-visible{outline:2px solid var(--lamp)}
+.kal-dz.inny{opacity:.38}
+.kal-dz.weekend{background:rgba(244,63,94,.035)}
+.kal-dz.wolne .nr{color:#fb7185}
+.kal-dz.dzis{border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand),0 0 24px -8px var(--brand)}
+.kal-dz.dzis .nr{background:var(--brand);color:#160f33;border-radius:999px;padding:0 .5em}
+.kal-dz.wyb{background:color-mix(in srgb,var(--brand) 13%,transparent);border-color:color-mix(in srgb,var(--brand) 55%,transparent)}
+.kal-dz .nr{font:800 .95rem var(--display);align-self:flex-start;line-height:1.6}
+.kal-dz .kal-akt{position:absolute;left:8px;right:8px;bottom:5px;height:3px;border-radius:3px;background:linear-gradient(90deg,var(--lamp),var(--brand));opacity:.75;transform-origin:left}
+.kal-ch{display:flex;align-items:center;gap:5px;font:600 .72rem/1.25 var(--body);padding:3px 6px;border-radius:8px;background:color-mix(in srgb,var(--t) 18%,transparent);border-left:3px solid var(--t);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kal-ch span{overflow:hidden;text-overflow:ellipsis}
+.kal-wiecej{font:600 .7rem var(--body);color:var(--muted);padding-left:4px}
+.kal-kropki{display:none;gap:3px;flex-wrap:wrap}
+.kal-kropki i{width:7px;height:7px;border-radius:50%;background:var(--t)}
+@media (max-width:700px){.kal-dz{min-height:58px;padding:6px;border-radius:12px}.kal-ch,.kal-wiecej{display:none}.kal-kropki{display:flex}.kal-tydz,.kal-siatka{gap:4px}.kal-gora h2{font-size:1.2rem!important;min-width:0}}
+.kal-dzien{position:sticky;top:calc(var(--top) + 18px)}
+.kal-dzien .data{font:800 1.35rem var(--display);text-transform:capitalize;margin:0}
+.kal-dzien .pod{color:var(--muted);margin:2px 0 14px;font-size:.9rem}
+.kal-zd{display:grid;grid-template-columns:42px minmax(0,1fr);gap:12px;padding:12px;border-radius:16px;background:rgba(255,255,255,.035);border:1px solid var(--line);margin-bottom:8px;border-left:3px solid var(--t)}
+.kal-zd .ik{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;font-size:1.25rem;background:color-mix(in srgb,var(--t) 20%,transparent)}
+.kal-zd .ik img{width:42px;height:42px;border-radius:13px;object-fit:cover}
+.kal-zd b{display:block;font-size:.95rem;line-height:1.35;overflow-wrap:anywhere}
+.kal-zd small{color:var(--muted);display:block}
+.kal-zd .a{grid-column:2;display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.kal-zd .a button,.kal-zd .a a{font-size:.76rem;padding:.35rem .65rem}
+.kal-zd .a a{display:inline-flex;align-items:center;border-radius:10px;border:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.kal-pusto{text-align:center;padding:26px 10px;color:var(--muted);border:1px dashed var(--line2);border-radius:16px}
+.kal-pusto b{display:block;font-size:2rem;margin-bottom:4px}
+.kal-os{position:relative;margin-left:10px;padding-left:22px;border-left:2px solid var(--line)}
+.kal-os .p{position:relative;padding:0 0 14px}
+.kal-os .p::before{content:"";position:absolute;left:-29px;top:4px;width:12px;height:12px;border-radius:50%;background:var(--t);box-shadow:0 0 0 4px color-mix(in srgb,var(--t) 22%,transparent)}
+.kal-os .p small{color:var(--muted);display:block;font-weight:600;letter-spacing:.02em}
+#dlgKal{border:1px solid var(--line2);border-radius:22px;background:var(--solid);color:var(--ink);padding:0;width:min(560px,94vw);box-shadow:0 40px 80px -20px rgba(0,0,0,.8)}
+#dlgKal::backdrop{background:rgba(5,4,18,.6);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+#dlgKal form{padding:22px 24px}
+#dlgKal h2{margin:0 0 4px;font:800 1.25rem var(--display)}
+.kal-tryb{display:flex;gap:6px;margin:14px 0 4px;padding:4px;border-radius:14px;background:rgba(255,255,255,.05)}
+.kal-tryb button{flex:1;background:transparent;border-color:transparent}
+.kal-tryb button.on{background:var(--surface2);border-color:var(--line2)}
+
+/* ---------- 🧠 modele AI ---------- */
+.mod-siatka{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.mod{padding:14px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.03);display:flex;flex-direction:column;gap:6px;min-height:150px}
+.mod .g1{display:flex;align-items:center;gap:8px}
+.mod .g1 b{font:700 .95rem var(--display)}
+.mod .g1 .st{margin-left:auto;white-space:nowrap;flex:none;font-size:.72rem;font-weight:700;padding:.15rem .5rem;border-radius:999px;background:rgba(255,255,255,.07);color:var(--muted)}
+.mod .st.ok{background:rgba(52,211,153,.16);color:#6ee7b7}.mod .st.zle{background:rgba(244,63,94,.16);color:#fda4af}.mod .st.trwa{color:var(--lamp)}
+.mod code{align-self:flex-start;font-size:.72rem}
+.mod small{color:var(--muted)}
+.mod .odp{font-size:.82rem;font-style:italic;color:var(--ink);opacity:.85;flex:1;overflow-wrap:anywhere}
+.mod .pasek{height:4px;border-radius:4px;background:rgba(255,255,255,.07);overflow:hidden}
+.mod .pasek i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#34d399,#fbbf24 60%,#f43f5e)}
+.mod .a{display:flex;gap:6px}
+.mod .a button{font-size:.76rem;padding:.35rem .6rem}
+.mod.wybrany{border-color:var(--brand)}
+.zestaw{counter-reset:z;display:grid;gap:6px}
+.zestaw .z{counter-increment:z;display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.03)}
+.zestaw .z::before{content:counter(z);width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font:800 .8rem var(--display);background:color-mix(in srgb,var(--brand) 20%,transparent);color:var(--brand);flex:none}
+.zestaw .z code{flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.zestaw .z small{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.zestaw .z button{padding:.3rem .55rem;font-size:.8rem}
+
 </style>
 
 </head>
 <body>
 <canvas id="snieg" aria-hidden="true"></canvas>
+<div id="dekor" aria-hidden="true"><div class="pierscien"></div><div class="planeta"></div><div class="ksiezyc"></div></div>
 <div id="giga" class="pasek-motyw" title="Kliknij, żeby wyłączyć">🗿 GIGACHAD MODE 🗿 <small style="opacity:.7">⏹️</small></div>
 <div id="xmasP" class="pasek-motyw" title="Kliknij, żeby wyłączyć">🎄 Last Christmas 🎁 <small style="opacity:.7">⏹️</small></div>
 <div id="papiez" class="pasek-motyw" aria-live="polite" title="Kliknij, żeby wyłączyć">🕯️ 21:37 · Godzina papieska 🕯️ <small style="opacity:.7">⏹️</small></div>
@@ -487,7 +635,7 @@ body.jasny .odlicz b{color:#b45309;text-shadow:none}
 
 <script>
 "use strict";
-const NA_HA = location.pathname.startsWith("/discord_dom_panel");
+const NA_HA = location.pathname.startsWith("/discord_dom_panel") || !!document.querySelector('meta[name="panel-osobno"]');
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const S = {
@@ -578,6 +726,7 @@ const GRUPY = [
     ["linki", "🔗", "Linki", "Kto, gdzie i komu wysyłał linki"],
     ["upr", "🔐", "Uprawnienia", "Kto co widzi i co może na kanałach"]]],
   ["Społeczność", [
+    ["kalendarz", "📅", "Kalendarz", "Urodziny, wydarzenia, zaplanowane wiadomości i święta w jednym miejscu"],
     ["poziomy", "📈", "Poziomy", "XP za pisanie i rozmowy, ranking, rangi za poziom"],
     ["urodziny", "🎂", "Urodziny", "Życzenia o wybranej godzinie i ranga solenizanta"],
     ["ankiety", "🗳️", "Ankiety", "Głosowania z przyciskami"],
@@ -589,7 +738,8 @@ const GRUPY = [
     ["muzyka", "🎶", "Muzyka", "Co gra bot na kanale głosowym"]]],
   ["Bot", [
     ["skrzynka", "📬", "Skrzynka", "Prywatne wiadomości do bota", true],
-    ["claude", "✨", "Claude", "Zapytaj asystenta o serwer albo o pomoc"],
+    ["claude", "✨", "Czat AI", "Zapytaj asystenta o serwer albo o pomoc"],
+    ["modele", "🧠", "Modele AI", "OmniRoute: który model myśli za Grażynę, zestaw zapasowy i testy", true],
     ["swieta", "🛠️", "Ustawienia serwera", "Weryfikacja, regulamin, tickety, powitania, święta"]]],
   ["Webdroonix", [
     ["strona", "🌐", "Strona", "Niezbędnik HA: ogłoszenia, sekcje, projekty", true],
@@ -603,8 +753,8 @@ const GRUPY = [
 const ZAKLADKI = GRUPY.flatMap(g => g[1]);
 const zakl = id => ZAKLADKI.find(z => z[0] === id);
 const GLOWNE = ["pulpit", "ludzie", "logi", "skrzynka"];
-const SKROTY = ["pulpit", "ludzie", "logi", "poziomy"];
-const BEZ_SERWERA = ["skrzynka", "claude", "strona", "fb", "donaty", "konta", "dziennik", "ja"];
+const SKROTY = ["pulpit", "ludzie", "kalendarz", "logi"];
+const BEZ_SERWERA = ["skrzynka", "claude", "modele", "strona", "fb", "donaty", "konta", "dziennik", "ja"];
 const wolno = z => z && (!z[4] || S.ja?.rola === "wlasciciel");
 const menu = on => { $("#gora").classList.toggle("open", on); $("#menuBtn").setAttribute("aria-expanded", on); if (on) jaMenu(false); };
 const jaMenu = on => { $("#jaMenu").classList.toggle("on", on); $("#jaBtn").setAttribute("aria-expanded", on); };
@@ -685,7 +835,7 @@ function pokaz(z) {
   /* każda zakładka dostaje świeży kontener – spóźnione ładowanie poprzedniej nie nadpisze nowej */
   const T = document.createElement("div"); $("#tresc").replaceChildren(T);
   if (S.bezSerwera && !BEZ_SERWERA.includes(z)) return banerBezSerwera(T);
-  ({pulpit, ludzie, bany, logi, linki, ankiety, poziomy, urodziny, plan, glosowe, skrzynka, donaty, upr, streamy, fb, wiadomosci, muzyka, claude, swieta, strona, konta, dziennik, ja})[z]?.(T);
+  ({pulpit, ludzie, bany, logi, linki, ankiety, kalendarz, modele, poziomy, urodziny, plan, glosowe, skrzynka, donaty, upr, streamy, fb, wiadomosci, muzyka, claude, swieta, strona, konta, dziennik, ja})[z]?.(T);
 }
 async function odswiezStatus() {
   if ($("#app").classList.contains("ukryj")) return;
@@ -699,13 +849,19 @@ async function odswiezStatus() {
 }
 setInterval(odswiezStatus, 60000);
 
-/* motyw jasny / ciemny */
+/* wystrój: 5 motywów (v5) – zapis w przeglądarce, „ciemny” z v4 = Zorza */
+const MOTYWY = [["zorza", "🌌 Zorza", "Fiolet i błękit, migoczące gwiazdy"], ["orbita", "🪐 Orbita", "Kosmos z planetą – jak motyw Orbity"],
+  ["swieta", "🎄 Święta", "Choinkowa zieleń, czerwień i złoto"], ["grafit", "⬛ Grafit", "Spokojny, bez animacji – do pracy"], ["jasny", "☀️ Jasny", "Na dzień i na słońce"]];
+const motyw = () => { const m = localStorage.getItem("dd_motyw"); return MOTYWY.some(x => x[0] === m) ? m : "zorza"; };
 function ustawMotyw(m) {
-  document.body.classList.toggle("jasny", m === "jasny"); localStorage.setItem("dd_motyw", m);
-  $("#motywBtn").textContent = m === "jasny" ? "🌙 Ciemny motyw" : "☀️ Jasny motyw";
+  if (!MOTYWY.some(x => x[0] === m)) m = "zorza";
+  document.body.classList.remove(...MOTYWY.map(x => "m-" + x[0]), "jasny");
+  document.body.classList.add(m === "jasny" ? "jasny" : "m-" + m); localStorage.setItem("dd_motyw", m);
+  $("#motywBtn").textContent = "🎨 Wystrój: " + MOTYWY.find(x => x[0] === m)[1].split(" ").slice(1).join(" ");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", {jasny: "#f5f3ff", grafit: "#0e1013", swieta: "#0b1d15", orbita: "#05050f"}[m] || "#0b0a1c");
 }
-$("#motywBtn").onclick = () => ustawMotyw(document.body.classList.contains("jasny") ? "ciemny" : "jasny");
-ustawMotyw(localStorage.getItem("dd_motyw") === "jasny" ? "jasny" : "ciemny");
+$("#motywBtn").onclick = () => { jaMenu(false); pokaz("ja"); };
+ustawMotyw(motyw());
 
 // ---------------------------------------------------------------- pulpit
 async function pulpitStary(T) {
@@ -1760,17 +1916,19 @@ async function dziennik(T) {
 
 // ---------------------------------------------------------------- moje konto
 function ja(T) {
-  const m = localStorage.getItem("dd_motyw") === "jasny" ? "jasny" : "ciemny", sn = localStorage.getItem("dd_snieg") !== "0";
-  T.innerHTML = `<div class="k"><h2>🌗 Wygląd panelu</h2>
-      <div class="przel"><label><input type="radio" name="mot" value="ciemny" ${m === "ciemny" ? "checked" : ""}> 🌙 Ciemny</label>
-      <label><input type="radio" name="mot" value="jasny" ${m === "jasny" ? "checked" : ""}> ☀️ Jasny</label>
-      <label><input type="checkbox" id="mS" ${sn ? "checked" : ""}> ❄️ Śnieg w tle (1.12–6.01)</label></div></div>
+  const m = motyw(), sn = localStorage.getItem("dd_snieg") !== "0", gi = localStorage.getItem("dd_girlanda") !== "0";
+  T.innerHTML = `<div class="k"><h2>🎨 Wystrój panelu</h2><p class="mut" style="margin-top:0">Zapamiętuje się w tej przeglądarce – na telefonie możesz mieć inny.</p>
+      <div class="wystroj">${MOTYWY.map(([id, n, o]) => `<button type="button" data-mot="${id}" class="${id === m ? "on" : ""}"><div class="pod p-${id}"><i></i><i></i><b></b></div>
+        <div class="opis"><strong>${n}</strong><small>${o}</small></div></button>`).join("")}</div>
+      <h3>✨ Dekoracje (1.12–6.01)</h3><div class="przel"><label><input type="checkbox" id="mS" ${sn ? "checked" : ""}> ❄️ Śnieg w tle</label>
+      <label><input type="checkbox" id="mG" ${gi ? "checked" : ""}> 💡 Girlanda lampek pod paskiem</label></div></div>
     <div class="k"><h2>🔑 Zmień hasło</h2><form id="fH">
     <div class="rz"><div><label>Stare hasło</label><input type="password" name="s" required autocomplete="current-password"></div>
     <div><label>Nowe hasło (min. 8 znaków)</label><input type="password" name="n" minlength="8" required autocomplete="new-password"></div>
     <button class="g">Zmień hasło</button></div></form></div>`;
   logowania(T, true);
-  T.querySelectorAll("[name=mot]").forEach(r => r.onchange = () => ustawMotyw(r.value));
+  T.querySelectorAll("[data-mot]").forEach(b => b.onclick = () => { ustawMotyw(b.dataset.mot); T.querySelectorAll("[data-mot]").forEach(x => x.classList.toggle("on", x === b)); fajerwerki?.(b); });
+  $("#mG").onchange = e => { localStorage.setItem("dd_girlanda", e.target.checked ? "1" : "0"); $(".girlanda").classList.toggle("ukryj", !e.target.checked); document.body.classList.toggle("zima", e.target.checked && document.body.dataset.zima === "1"); };
   $("#mS").onchange = e => { localStorage.setItem("dd_snieg", e.target.checked ? "1" : "0"); snieg(); };
   $("#fH").onsubmit = e => { e.preventDefault(); const f = e.target; zrob(e.submitter, () => api("haslo", {stare: f.s.value, nowe: f.n.value}), "Hasło zmienione 🔑").then(() => f.reset()); };
 }
@@ -1794,7 +1952,8 @@ snieg();
 // ---------------------------------------------------------------- zimą: girlanda lampek i czapy śniegu (jak na stronie)
 (() => {
   const n = new Date(); if (!(n.getMonth() === 11 || (n.getMonth() === 0 && n.getDate() <= 6))) return;
-  document.body.classList.add("zima");
+  document.body.dataset.zima = "1";
+  if (localStorage.getItem("dd_girlanda") === "0") { $(".girlanda").classList.add("ukryj"); } else document.body.classList.add("zima");
   const g = $(".girlanda"), W = 1440, sw = 180, kol = ["#f43f5e", "#fbbf24", "#34d399", "#22d3ee", "#e879f9"]; let path = "", lampki = "", k = 0;
   for (let x = 0; x < W; x += sw) {
     const x1 = x + sw, cx = x + sw / 2, y0 = 4, cy = 56;
@@ -1978,6 +2137,172 @@ async function pulpit(T) {
 }
 
 if (S.token && S.adres) start();
+
+
+// ================================================================ v5: 📅 kalendarz
+const KAL_TYPY = {
+  swieto: ["Święta", "var(--c5)"], urodziny: ["Urodziny", "var(--c4)"], wydarzenie: ["Wydarzenia Discord", "#7c8cff"],
+  plan: ["Wiadomości bota", "var(--c6)"], przyp: ["Przypomnienia", "var(--c7)"], konkurs: ["Konkursy", "var(--c2)"],
+};
+const KAL_DNI = ["Pn", "Wt", "Śr", "Cz", "Pt", "Sb", "Nd"];
+const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const zIso = s => { const [r, m, d] = s.split("-").map(Number); return new Date(r, m - 1, d); };
+
+async function kalendarz(T) {
+  const teraz = new Date();
+  S.kal = S.kal || {rok: teraz.getFullYear(), mies: teraz.getMonth() + 1, wyb: iso(teraz), ukryte: JSON.parse(localStorage.getItem("dd_kal_ukryte") || "[]")};
+  const K = S.kal;
+  T.innerHTML = `<div class="kal-uklad"><div class="k" id="kalSiatka"><p class="mut">Wczytuję kalendarz…</p></div>
+    <div><div class="k kal-dzien" id="kalDzien"></div><div class="k"><h2>🗓️ Najbliższe 2 tygodnie</h2><div id="kalOs" class="kal-os"><p class="mut">…</p></div></div></div></div>`;
+  let dane;
+  const wczytaj = async () => {
+    try { dane = await api("kalendarz", {rok: K.rok, mies: K.mies}); }
+    catch (e) { $("#kalSiatka", T).innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
+    rysuj();
+  };
+  const widoczne = () => dane.zdarzenia.filter(z => !K.ukryte.includes(z.typ));
+  const naDzien = d => widoczne().filter(z => z.d === d);
+  const rysuj = () => {
+    const nazwaM = new Date(K.rok, K.mies - 1, 1).toLocaleDateString("pl-PL", {month: "long", year: "numeric"});
+    const maxA = Math.max(1, ...Object.values(dane.aktywnosc));
+    let siatka = "";
+    for (let d = zIso(dane.od); iso(d) < dane.do; d.setDate(d.getDate() + 1)) {
+      const s = iso(d), zd = naDzien(s), wolne = dane.zdarzenia.some(z => z.d === s && z.wolne), tydz = (d.getDay() + 6) % 7;
+      const kl = ["kal-dz", d.getMonth() + 1 !== K.mies && "inny", tydz >= 5 && "weekend", wolne && "wolne", s === dane.dzis && "dzis", s === K.wyb && "wyb"].filter(Boolean).join(" ");
+      const a = dane.aktywnosc[s];
+      siatka += `<button type="button" class="${kl}" data-d="${s}" aria-label="${d.toLocaleDateString("pl-PL", {weekday: "long", day: "numeric", month: "long"})}${zd.length ? `, ${zd.length} wydarzeń` : ""}">
+        <span class="nr">${d.getDate()}</span>
+        ${zd.slice(0, 3).map(z => `<span class="kal-ch" style="--t:${KAL_TYPY[z.typ][1]}">${z.ikona} <span>${z.godz && z.typ !== "urodziny" ? z.godz + " " : ""}${esc(z.tytul)}</span></span>`).join("")}
+        ${zd.length > 3 ? `<span class="kal-wiecej">+${zd.length - 3} więcej</span>` : ""}
+        <span class="kal-kropki">${zd.slice(0, 6).map(z => `<i style="--t:${KAL_TYPY[z.typ][1]}"></i>`).join("")}</span>
+        ${a ? `<span class="kal-akt" style="transform:scaleX(${(.15 + .85 * a / maxA).toFixed(2)})" title="${a} wiadomości"></span>` : ""}</button>`;
+    }
+    $("#kalSiatka", T).innerHTML = `<div class="kal-gora"><div class="nav"><button type="button" data-n="-1" aria-label="Poprzedni miesiąc">‹</button><button type="button" data-n="1" aria-label="Następny miesiąc">›</button></div>
+        <h2>${esc(nazwaM)}</h2><div class="prawo"><button type="button" id="kalDzis">Dziś</button><button type="button" class="g" id="kalDodaj">➕ Dodaj</button></div></div>
+      <div class="kal-filtry">${Object.entries(KAL_TYPY).map(([t, [n, k]]) => `<button type="button" data-t="${t}" class="${K.ukryte.includes(t) ? "wyl" : ""}" style="--t:${k}"><i></i>${n}</button>`).join("")}</div>
+      <div class="kal-tydz">${KAL_DNI.map(d => `<div>${d}</div>`).join("")}</div><div class="kal-siatka">${siatka}</div>
+      <p class="mut" style="font-size:.78rem;margin:12px 0 0">Pasek na dole dnia = ile wiadomości napisano na serwerze. Kliknij dzień, żeby zobaczyć szczegóły albo coś dodać.</p>`;
+    dzien(); os();
+  };
+  const dzien = () => {
+    const d = zIso(K.wyb), zd = (dane.zdarzenia.length && K.wyb >= dane.od && K.wyb < dane.do) ? naDzien(K.wyb) : [];
+    const ile = dane.aktywnosc[K.wyb], minal = K.wyb < dane.dzis;
+    $("#kalDzien", T).innerHTML = `<p class="data">${esc(d.toLocaleDateString("pl-PL", {weekday: "long", day: "numeric", month: "long"}))}</p>
+      <p class="pod">${K.wyb === dane.dzis ? "Dziś" : minal ? "Minęło" : `Za ${Math.round((d - zIso(dane.dzis)) / 864e5)} dni`}${ile ? ` · 💬 ${ile} wiadomości` : ""}</p>
+      ${zd.map(z => `<div class="kal-zd" style="--t:${KAL_TYPY[z.typ][1]}"><div class="ik">${z.awatar ? `<img src="${esc(z.awatar)}" alt="" loading="lazy">` : z.ikona}</div>
+        <div><b>${esc(z.tytul)}</b><small>${z.godz ? `🕒 ${esc(z.godz)} · ` : ""}${esc(z.opis || KAL_TYPY[z.typ][0])}</small>${z.tekst ? `<small>${esc(z.tekst)}</small>` : ""}</div>
+        ${z.typ === "wydarzenie" ? `<div class="a"><a href="${esc(z.link)}" target="_blank" rel="noopener">Otwórz w Discordzie ↗</a><button type="button" class="r" data-usun="${esc(z.id)}">🗑️ Usuń</button></div>`
+        : z.typ === "plan" ? `<div class="a"><button type="button" data-idz="plan">✏️ W harmonogramie</button></div>`
+        : z.typ === "urodziny" ? `<div class="a"><button type="button" data-idz="urodziny">🎂 Urodziny</button></div>` : ""}</div>`).join("")
+      || `<div class="kal-pusto"><b>☕</b>Nic się nie dzieje${minal ? "" : " – może coś zaplanujesz?"}</div>`}
+      ${minal ? "" : `<div class="rz" style="margin-top:12px"><button type="button" class="g" data-nowe="plan">⏰ Wiadomość bota</button><button type="button" data-nowe="wyd">📣 Wydarzenie</button></div>`}`;
+  };
+  const os = () => {
+    const od = dane.dzis, do_ = iso(new Date(zIso(od).getTime() + 14 * 864e5));
+    const lista = widoczne().filter(z => z.d >= od && z.d < do_ && z.typ !== "swieto" || (z.typ === "swieto" && z.wolne && z.d >= od && z.d < do_));
+    $("#kalOs", T).innerHTML = lista.slice(0, 14).map(z => `<div class="p" style="--t:${KAL_TYPY[z.typ][1]}"><small>${esc(zIso(z.d).toLocaleDateString("pl-PL", {weekday: "short", day: "numeric", month: "short"}))}${z.godz ? " · " + esc(z.godz) : ""}</small>${z.ikona} ${esc(z.tytul)}</div>`).join("")
+      || '<p class="mut" style="margin:0">Pusto w tym miesiącu – zajrzyj dalej strzałką ›</p>';
+  };
+  T.addEventListener("click", async e => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.n) { K.mies += +b.dataset.n; if (K.mies > 12) { K.mies = 1; K.rok++; } if (K.mies < 1) { K.mies = 12; K.rok--; } return wczytaj(); }
+    if (b.id === "kalDzis") { const t = new Date(); K.rok = t.getFullYear(); K.mies = t.getMonth() + 1; K.wyb = iso(t); return wczytaj(); }
+    if (b.dataset.d) { K.wyb = b.dataset.d; const d = zIso(K.wyb);
+      if (d.getMonth() + 1 !== K.mies) { K.rok = d.getFullYear(); K.mies = d.getMonth() + 1; return wczytaj(); }
+      T.querySelectorAll(".kal-dz.wyb").forEach(x => x.classList.remove("wyb")); b.classList.add("wyb"); dzien();
+      if (innerWidth < 1050) $("#kalDzien", T).scrollIntoView({behavior: "smooth", block: "start"}); return; }
+    if (b.dataset.t) { const t = b.dataset.t; K.ukryte = K.ukryte.includes(t) ? K.ukryte.filter(x => x !== t) : [...K.ukryte, t]; localStorage.setItem("dd_kal_ukryte", JSON.stringify(K.ukryte)); return rysuj(); }
+    if (b.dataset.idz) return pokaz(b.dataset.idz);
+    if (b.dataset.usun) { if (confirm("Usunąć to wydarzenie z Discorda?") && await zrob(b, () => api("kalendarz_wyd_usun", {id: b.dataset.usun}), "Usunięte 🗑️")) wczytaj(); return; }
+    if (b.id === "kalDodaj" || b.dataset.nowe) kalDodaj(K.wyb < dane.dzis ? dane.dzis : K.wyb, b.dataset.nowe || "plan", wczytaj);
+  });
+  wczytaj();
+}
+
+function kalDodaj(dzien, tryb, poZapisie) {
+  let d = $("#dlgKal");
+  if (!d) { d = document.createElement("dialog"); d.id = "dlgKal"; document.body.append(d); }
+  const glos = (S.serwer?.kanaly || []).filter(k => k.typ === "glos");
+  const godzina = (() => { const t = new Date(Date.now() + 3600e3); return `${String(t.getHours()).padStart(2, "0")}:00`; })();
+  d.innerHTML = `<form method="dialog"><h2>➕ Dodaj do kalendarza</h2><p class="mut" style="margin:0">${esc(zIso(dzien).toLocaleDateString("pl-PL", {weekday: "long", day: "numeric", month: "long", year: "numeric"}))}</p>
+    <div class="kal-tryb"><button type="button" data-tr="plan">⏰ Wiadomość bota</button><button type="button" data-tr="wyd">📣 Wydarzenie Discord</button></div>
+    <div data-pole="plan"><div class="rz"><div><label>Kanał</label><select name="kanal">${kanaly("tekst")}</select></div>
+        <div style="flex:0 0 120px"><label>Godzina</label><input type="time" name="godz" value="${godzina}"></div>
+        <div style="flex:0 0 150px"><label>Powtarzaj</label><select name="powt"><option value="brak">jednorazowo</option><option value="dzien">codziennie</option><option value="tydzien">co tydzień</option><option value="miesiac">co miesiąc</option></select></div></div>
+      <label>Tytuł (opcjonalnie – ładna ramka)</label><input name="tytul" maxlength="250" placeholder="np. 🎄 Wigilia serwera o 20:00!">
+      <label>Treść</label><textarea name="tresc" maxlength="3900" placeholder="Co ma napisać Grażyna?"></textarea></div>
+    <div data-pole="wyd"><label>Nazwa wydarzenia</label><input name="nazwa" maxlength="100" placeholder="np. 🎮 Wspólne granie">
+      <div class="rz"><div style="flex:0 0 120px"><label>Start</label><input type="time" name="start" value="${godzina}"></div><div style="flex:0 0 120px"><label>Koniec</label><input type="time" name="koniec"></div>
+        <div><label>Gdzie</label><select name="gdzie"><option value="">📍 inne miejsce (wpisz niżej)</option>${glos.map(k => `<option value="${esc(k.id)}">🔊 ${esc(k.nazwa)}</option>`).join("")}</select></div></div>
+      <label>Miejsce (gdy nie kanał głosowy)</label><input name="miejsce" maxlength="100" placeholder="np. Minecraft, serwer survival">
+      <label>Opis</label><textarea name="opis" maxlength="1000" style="min-height:80px" placeholder="O co chodzi, kto może przyjść…"></textarea></div>
+    <div class="rz" style="margin-top:16px;justify-content:flex-end"><button type="button" data-zamknij>Anuluj</button><button type="submit" class="g" id="kalZapisz">Zapisz</button></div></form>`;
+  const f = d.querySelector("form");
+  const ustaw = t => { tryb = t; d.querySelectorAll("[data-tr]").forEach(b => b.classList.toggle("on", b.dataset.tr === t));
+    d.querySelectorAll("[data-pole]").forEach(p => p.classList.toggle("ukryj", p.dataset.pole !== t));
+    $("#kalZapisz", d).textContent = t === "plan" ? "⏰ Zaplanuj" : "📣 Utwórz wydarzenie"; };
+  d.querySelectorAll("[data-tr]").forEach(b => b.onclick = () => ustaw(b.dataset.tr));
+  $("[data-zamknij]", d).onclick = () => d.close();
+  f.onsubmit = async e => { e.preventDefault();
+    const w = tryb === "plan"
+      ? await zrob(e.submitter, () => api("plan_dodaj", {kanal: f.kanal.value, kiedy: `${dzien}T${f.godz.value}`, powtarzaj: f.powt.value, tytul: f.tytul.value, tresc: f.tresc.value, kolor: "#22d3ee"}), "Zaplanowane ⏰")
+      : await zrob(e.submitter, () => api("kalendarz_wyd", {nazwa: f.nazwa.value, start: `${dzien}T${f.start.value}`, koniec: f.koniec.value ? `${dzien}T${f.koniec.value}` : "", kanal: f.gdzie.value, miejsce: f.miejsce.value, opis: f.opis.value}), "Wydarzenie utworzone 📣");
+    if (w) { d.close(); poZapisie?.(); } };
+  ustaw(tryb); d.showModal();
+}
+
+// ================================================================ v5: 🧠 modele AI (OmniRoute)
+async function modele(T) {
+  T.innerHTML = `<div class="k"><p class="mut">Pytam OmniRoute o modele…</p></div>`;
+  let m; try { m = await api("ai"); } catch (e) { T.innerHTML = `<div class="k err">⚠️ ${esc(e.message)}</div>`; return; }
+  const nazwa = id => m.polecane.find(p => p.id === id)?.nazwa || id;
+  const opcje = wyb => `<optgroup label="⭐ Polecane (sprawdzone)">${m.polecane.map(p => `<option value="${esc(p.id)}" ${p.id === wyb ? "selected" : ""}>${esc(p.nazwa)} · ${esc(p.id)}</option>`).join("")}</optgroup>
+    <optgroup label="Wszystkie modele OmniRoute (${m.wszystkie.length})">${m.wszystkie.filter(i => !m.polecane.some(p => p.id === i)).map(i => `<option value="${esc(i)}" ${i === wyb ? "selected" : ""}>${esc(i)}</option>`).join("")}</optgroup>`;
+  let zestaw = [...m.zestaw];
+  T.innerHTML = `<div class="k"><h2>🧠 Kto myśli za Grażynę</h2>
+      <p class="mut" style="margin-top:0">Wszystko idzie przez <b>OmniRoute</b> w Twoim Proxmoxie (bez Twojej subskrypcji Claude). Gdy wybrany model nie odpowie, Grażyna sama bierze następny z zestawu poniżej, a na końcu Gemini.</p>
+      <form id="fAi" class="rz"><div><label>💬 Grażyna na Discordzie (rozmowy, pamięć, głosówki, zagadywanie)</label><select name="bot">${opcje(m.ustaw.bot)}</select></div>
+        <div><label>✨ Czat w panelu</label><select name="panel">${opcje(m.ustaw.panel)}</select></div><button class="g">💾 Zapisz</button></form></div>
+    <div class="k"><h2>🎄 Zestaw Grażyny <span class="mut" style="font-weight:500;font-size:.85rem">kolejka zapasowa w OmniRoute</span></h2>
+      <p class="mut" style="margin-top:0">Pierwszy działający model odpowiada. Ustaw na górze najlepszy, niżej szybkie i darmowe na wypadek awarii.</p>
+      <div class="zestaw" id="zest"></div>
+      <form id="fZest" class="rz" style="margin-top:10px"><div><input name="m" list="modLista" placeholder="dopisz model, np. kr/glm-5" autocomplete="off"></div><button type="submit">➕ Dodaj</button><button type="button" class="g" id="zestZap">💾 Zapisz zestaw</button></form>
+      <datalist id="modLista">${m.wszystkie.map(i => `<option value="${esc(i)}">`).join("")}</datalist></div>
+    <div class="k"><h2>🧪 Test modeli <button type="button" class="g" id="testWsz">▶️ Sprawdź wszystkie</button></h2>
+      <p class="mut" style="margin-top:0">Każdy model dostaje to samo pytanie: „przywitaj się z serwerem”. Widać, czy działa, jak szybko i jak pisze.</p>
+      <div class="mod-siatka" id="modS">${m.polecane.map(p => `<div class="mod ${p.id === m.ustaw.bot ? "wybrany" : ""}" data-m="${esc(p.id)}">
+        <div class="g1"><b>${esc(p.nazwa)}</b><span class="st">nie sprawdzony</span></div><code>${esc(p.id)}</code><small>${esc(p.opis)}</small>
+        <div class="odp"></div><div class="pasek"><i style="width:0"></i></div>
+        <div class="a"><button type="button" data-t>🧪 Test</button><button type="button" data-u>💬 Dla Grażyny</button></div></div>`).join("")}</div>
+      <form id="fTest" class="rz" style="margin-top:12px"><div><label>Sprawdź dowolny model</label><input name="m" list="modLista" placeholder="np. gemini/gemini-3.8-flash" autocomplete="off"></div><button type="submit">🧪 Testuj</button></form>
+      <p id="testWyn" class="mut"></p></div>`;
+  const rysujZ = () => { $("#zest", T).innerHTML = zestaw.map((x, i) => `<div class="z" data-i="${i}"><code>${esc(x)}</code><small class="mut">${esc(nazwa(x) !== x ? nazwa(x) : "")}</small>
+      <button type="button" data-z="g" ${i ? "" : "disabled"} aria-label="Wyżej">↑</button><button type="button" data-z="d" ${i < zestaw.length - 1 ? "" : "disabled"} aria-label="Niżej">↓</button><button type="button" class="r" data-z="x" aria-label="Usuń">✖</button></div>`).join("")
+      || '<p class="mut">Pusty – dodaj co najmniej jeden model.</p>'; };
+  rysujZ();
+  const f = $("#fAi", T);
+  f.onsubmit = e => { e.preventDefault(); zrob(e.submitter, () => api("ai_ust", {bot: f.bot.value, panel: f.panel.value}), "Zapisane 🧠").then(w => w && T.querySelectorAll(".mod").forEach(x => x.classList.toggle("wybrany", x.dataset.m === f.bot.value))); };
+  $("#zest", T).onclick = e => { const b = e.target.closest("[data-z]"); if (!b) return; const i = +b.closest(".z").dataset.i, z = b.dataset.z;
+    if (z === "x") zestaw.splice(i, 1); else { const j = z === "g" ? i - 1 : i + 1; [zestaw[i], zestaw[j]] = [zestaw[j], zestaw[i]]; } rysujZ(); };
+  $("#fZest", T).onsubmit = e => { e.preventDefault(); const v = e.target.m.value.trim(); if (!v) return; if (!zestaw.includes(v)) zestaw.push(v); e.target.m.value = ""; rysujZ(); };
+  $("#zestZap", T).onclick = e => zrob(e.target, () => api("ai_zestaw", {lista: zestaw}), "Zestaw zapisany w OmniRoute 🎄").then(w => { if (w) { zestaw = w; rysujZ(); } });
+  const test = async el => {
+    const st = $(".st", el), odp = $(".odp", el), pas = $(".pasek i", el);
+    st.className = "st trwa"; st.textContent = "sprawdzam…"; odp.textContent = "";
+    try { const w = await api("ai_test", {model: el.dataset.m});
+      st.className = "st " + (w.ok ? "ok" : "zle"); st.textContent = w.ok ? `✓ ${w.czas} s` : `✗ ${w.czas} s`;
+      odp.textContent = w.ok ? `„${w.odp}”` : w.odp; pas.style.width = w.ok ? Math.min(100, w.czas / 15 * 100) + "%" : "0";
+    } catch (e2) { st.className = "st zle"; st.textContent = "błąd"; odp.textContent = e2.message; }
+  };
+  T.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; const el = b.closest(".mod");
+    if (b.hasAttribute("data-t")) test(el);
+    if (b.hasAttribute("data-u")) { f.bot.value = el.dataset.m; f.requestSubmit(); } });
+  $("#testWsz", T).onclick = async e => { e.target.disabled = true; const kol = [...T.querySelectorAll(".mod")];
+    await Promise.all(Array.from({length: 4}, async () => { while (kol.length) await test(kol.shift()); })); e.target.disabled = false; };
+  $("#fTest", T).onsubmit = async e => { e.preventDefault(); const v = e.target.m.value.trim(); if (!v) return; $("#testWyn", T).textContent = "Sprawdzam…";
+    try { const w = await api("ai_test", {model: v}); $("#testWyn", T).innerHTML = `${w.ok ? "✅" : "❌"} <b>${esc(v)}</b> · ${w.czas} s · ${esc(w.odp)}`; }
+    catch (e2) { $("#testWyn", T).textContent = "❌ " + e2.message; } };
+}
 
 </script>
 <script>

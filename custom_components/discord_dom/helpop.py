@@ -20,7 +20,9 @@ LIMIT: dict[int, list[float]] = {}
 MAX_NA_10_MIN = 15
 KOMENDY = ("/pomoc – co potrafię · /regulamin – zasady serwera · /odliczanie i /swieta – ile do świąt · /adwent – okienko kalendarza · "
            "/kartka – kartka świąteczna dla kogoś · /quiz, /sniezka, /bombka, /choinka, /mikolajki, /ranking – zabawy · "
-           "/muzyka graj – muzyka na kanale głosowym · /dm – wiadomość prywatna przez bota · /rangi – świąteczne rangi")
+           "/muzyka graj – muzyka na kanale głosowym · /dm – wiadomość prywatna przez bota · /rangi – świąteczne rangi · "
+           "/daily, /saldo, /przelew, /bogacze, /sklep, /kup – monety i sklep · /wisielec, /kolko, /slowko zgadnij, /gry ranking – gry · "
+           "/pamiec pokaz|zapomnij – co o kimś pamiętasz · wiadomość głosowa (mikrofon w czacie) – rozmowa na głos z Tobą")
 
 
 def _serwer(bot, msg: nextcord.Message | None) -> nextcord.Guild | None:
@@ -63,13 +65,24 @@ async def odpowiedz(bot, msg: nextcord.Message, tekst: str) -> str:
         return "⏳ Dużo pytań naraz – odpocznij chwilkę i napisz za kilka minut 🙂"
     g = _serwer(bot, msg)
     try:
-        odp = await ai.czat(bot.hass, HIST.setdefault(uid, []), tekst, _system(bot, g), 900)
+        from . import pamiec as PM
+
+        system = _system(bot, g) + "\n" + PM.do_promptu(bot, uid, getattr(msg.author, "display_name", str(msg.author)))
+        odp = await ai.czat(bot.hass, HIST.setdefault(uid, []), tekst, system, 900)
     except ai.BladAI as err:
         _LOGGER.warning("Helpop: %s", err)
         return "😕 Nie mogę teraz odpowiedzieć – spróbuj za chwilę albo napisz do administracji."
     import re
 
     slowa = re.search(r"\b(admin|administrac|moderat|zgło|zglos|skarg|obraża|obraza|wyzywa|hejt|spam|ban|wycisz|unban|odban|pomocy|kontakt)", tekst.lower())
+    try:
+        import asyncio
+
+        from . import pamiec as PM
+
+        asyncio.get_running_loop().create_task(PM.zapamietaj(bot, uid, tekst, odp))
+    except Exception:  # noqa: BLE001
+        _LOGGER.debug("Pamięć", exc_info=True)
     if "[ADMIN]" in odp or slowa:
         odp = odp.replace("[ADMIN]", "").strip()
         await do_admina(bot, msg, tekst, g)
