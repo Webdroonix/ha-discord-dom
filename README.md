@@ -106,12 +106,13 @@ data:
 ```
 Każda wiadomość do bota wywołuje też zdarzenie `discord_dom_wiadomosc` (użytkownik, kanał, treść, czy domownik) – możesz na nie reagować automatyzacją.
 
-## Grażyna 2.0 ✨ (v0.62)
+## Grażyna 2.0 ✨ (v0.63)
 
 - **Ekonomia i sklep** – monety za aktywność, `/daily` z serią, `/saldo`, `/przelew`, `/bogacze`, `/sklep` i `/kup` (np. kolorowe rangi), `/sklep_admin`.
 - **Gry** – `/wisielec`, `/kolko` (kółko i krzyżyk, też z botem), `/slowko` (codzienne słowo z 5 liter), `/gry ranking`.
 - **Pamięć i osobowość** – Grażyna zapamiętuje fakty o osobach (`/pamiec`), reaguje na swoje imię bez @, a `/zagaduj` sama ożywia ciche kanały.
 - **Rozmowa głosowa** – odpowiada na wiadomości głosowe (rozpoznawanie mowy z Home Assistanta) głosem albo na kanale głosowym.
+- **Odliczanie do Nowego Roku** – 25–31.12 i 1.01 grafika z fajerwerkami (`sylwester/ROK/DD.jpg`, szablon `sylwester/szablon.html#DZIEN-ROK`).
 - **Kalendarz adwentowy jako grafika** – okienko dnia z obrazkiem szafki z 24 okienkami (`adwent/01–24.jpg`, szablon `adwent/szablon.html`).
 - **Panel** – zakładki Kalendarz (wydarzenia Discorda, urodziny, polskie święta) i Modele AI, 5 motywów; może działać w osobnym kontenerze (nginx) zamiast w Home Assistancie.
 

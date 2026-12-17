@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="pl"><head><meta charset="UTF-8">
+<!-- Grafika „Do Nowego Roku” dla Grażyny. Render: szablon.html#DZIEN-ROK, np. #27-2027 (dzień grudnia) albo #1-2027 (Nowy Rok).
+     1200×640, zapis jako sylwester/ROK/DD.jpg (DD = 25…31 albo 01). -->
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { width: 1200px; height: 640px; font-family: "Noto Sans", sans-serif; color: #fff; overflow: hidden; position: relative;
+    background: radial-gradient(ellipse at 50% 120%, #2a1650 0%, #120b2e 45%, #05040f 100%); }
+  canvas { position: absolute; inset: 0; }
+  .tresc { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  .nad { font-family: "Noto Sans Mono", monospace; letter-spacing: 6px; font-size: 18px; color: #c4b5fd; text-transform: uppercase; }
+  .liczba { font-family: "Noto Serif Display", serif; font-weight: 700; font-size: 230px; line-height: .95; margin: 6px 0 0;
+    background: linear-gradient(180deg, #fff 10%, #fde68a 55%, #f59e0b); -webkit-background-clip: text; color: transparent;
+    filter: drop-shadow(0 0 30px rgba(251,191,36,.45)); }
+  .pod { font-family: "Noto Serif Display", serif; font-size: 44px; font-weight: 700; margin-top: 4px; }
+  .pod span { background: linear-gradient(90deg, #22d3ee, #8b5cf6 50%, #e879f9); -webkit-background-clip: text; color: transparent; }
+  .kropki { display: flex; gap: 14px; margin-top: 34px; }
+  .kropki i { width: 58px; height: 58px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-style: normal;
+    font-family: "Noto Sans Mono", monospace; font-size: 17px; font-weight: 700; border: 2px solid rgba(196,181,253,.35); color: #a5b4fc; background: rgba(255,255,255,.04); }
+  .kropki i.min { background: rgba(139,92,246,.35); border-color: transparent; color: #ddd6fe; }
+  .kropki i.dzis { background: radial-gradient(circle at 50% 35%, #fff7d6, #fbbf24 55%, #d97706); color: #3b1d06; border-color: #fde68a; box-shadow: 0 0 24px 4px rgba(251,191,36,.7); }
+  .kropki i.nr { width: 92px; border-radius: 999px; background: linear-gradient(90deg, #22d3ee, #8b5cf6, #e879f9); color: #fff; border: 0; }
+  .stopka { position: absolute; left: 0; right: 0; bottom: 22px; display: flex; justify-content: space-between; padding: 0 44px;
+    font-family: "Noto Sans Mono", monospace; font-size: 15px; color: #a5b4fc; letter-spacing: 1px; }
+  .kieliszki { font-family: "Noto Color Emoji"; font-size: 54px; margin-bottom: 4px; }
+  .nowy .liczba { font-size: 170px; }
+  .nowy .zycz { font-size: 26px; color: #ddd6fe; margin-top: 18px; max-width: 900px; line-height: 1.4; }
+</style></head>
+<body>
+<canvas id="c" width="1200" height="640"></canvas>
+<div class="tresc" id="t"></div>
+<div class="stopka"><span>GRAŻYNA · WEBDROONIX</span><span id="pr"></span></div>
+<script>
+  const [D, R] = (location.hash.slice(1) || '27-2027').split('-').map(Number);
+  const t = document.getElementById('t');
+  if (D === 1) {
+    document.body.classList.add('nowy');
+    t.innerHTML = `<div class="kieliszki">🥂🎆🥂</div><p class="nad">Szczęśliwego</p><div class="liczba">${R}</div>
+      <p class="pod"><span>Nowego Roku!</span></p><p class="zycz">Niech wszystkie automatyzacje działają za pierwszym razem, a serwer nie padnie ani razu ✨</p>`;
+    document.getElementById('pr').textContent = `1 stycznia ${R}`;
+  } else {
+    const zost = 32 - D;
+    const slowo = zost === 1 ? 'dzień' : 'dni';
+    let k = '';
+    for (let x = 25; x <= 31; x++) k += `<i class="${x < D ? 'min' : x === D ? 'dzis' : ''}">${x}</i>`;
+    k += `<i class="nr">1.01</i>`;
+    t.innerHTML = `<p class="nad">${D === 31 ? 'Sylwester! Do północy' : 'Do Nowego Roku ' + R}</p>
+      <div class="liczba">${D === 31 ? '🥂' : zost}</div>
+      <p class="pod">${D === 31 ? '<span>ostatni dzień roku ' + (R - 1) + '</span>' : slowo + ' <span>do ' + R + '</span>'}</p>
+      <div class="kropki">${k}</div>`;
+    if (D === 31) t.querySelector('.liczba').style.cssText = 'font-family:"Noto Color Emoji";font-size:170px;-webkit-text-fill-color:initial;filter:drop-shadow(0 0 30px rgba(251,191,36,.5))';
+    document.getElementById('pr').textContent = `${D} grudnia ${R - 1}`;
+  }
+  // fajerwerki (stały układ, zależny od dnia)
+  const g = document.getElementById('c').getContext('2d');
+  let z = D * 97 + 13; const los = () => (z = (z * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 140; i++) { g.fillStyle = `rgba(255,255,255,${.15 + los() * .5})`; g.beginPath(); g.arc(los() * 1200, los() * 640, .6 + los() * 1.6, 0, 7); g.fill(); }
+  const kol = ['#fbbf24', '#f43f5e', '#22d3ee', '#a78bfa', '#34d399', '#e879f9', '#fff'];
+  const ile = D === 1 ? 9 : 3 + Math.round((D - 25) * .8);
+  const miejsca = [[150, 150], [1050, 140], [110, 430], [1090, 440], [310, 50], [890, 50], [330, 660], [870, 660], [600, 10]];
+  for (let b = 0; b < ile; b++) {
+    const [cx, cy] = miejsca[b], c = kol[b % kol.length], r = 70 + los() * 50, n = 26;
+    for (let i = 0; i < n; i++) {
+      const a = i / n * 6.283 + los() * .1, r1 = r * (.25 + los() * .1), r2 = r * (.85 + los() * .2);
+      const gr = g.createLinearGradient(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1, cx + Math.cos(a) * r2, cy + Math.sin(a) * r2);
+      gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(1, c);
+      g.strokeStyle = gr; g.lineWidth = 2.2; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); g.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2); g.stroke();
+      g.fillStyle = c; g.shadowColor = c; g.shadowBlur = 10; g.beginPath(); g.arc(cx + Math.cos(a) * (r2 + 6), cy + Math.sin(a) * (r2 + 6), 2.4, 0, 7); g.fill(); g.shadowBlur = 0;
+    }
+  }
+</script>
+</body></html>

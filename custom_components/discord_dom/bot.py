@@ -395,7 +395,10 @@ class DomBot:
             if d.month == 12 and d.day <= 24:
                 await self.wyslij_embed(SW.okienko(d), kid, SW.plik(d))
             sw = S.swieto_dzis(d)
-            if sw and not (d.month == 12 and d.day == 24):
+            syl = SW.sylwester(d, sw)
+            if syl:
+                await self.wyslij_embed(syl[0], kid, syl[1])
+            elif sw and not (d.month == 12 and d.day == 24):
                 await self.wyslij_embed(nextcord.Embed(title=f"{sw[2]} {sw[1]}", description=sw[3], color=KOLOR_SW), kid)
         except Exception:  # noqa: BLE001
             _LOGGER.exception("Nie mogę wysłać wpisu na kanał %s", kid)

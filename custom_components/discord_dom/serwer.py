@@ -65,6 +65,23 @@ def plik(d: date) -> nextcord.File | None:
     return nextcord.File(p, filename="adwent.jpg") if p else None
 
 
+def sylwester(d: date, sw=None) -> tuple[nextcord.Embed, nextcord.File] | None:
+    """25–31.12 i 1.01: odliczanie do Nowego Roku z grafiką (sylwester/ROK/DD.jpg). Brak grafiki = None (zostaje zwykły wpis)."""
+    if not ((d.month == 12 and d.day >= 25) or (d.month == 1 and d.day == 1)):
+        return None
+    rok = d.year + 1 if d.month == 12 else d.year
+    p = os.path.join(os.path.dirname(__file__), "sylwester", str(rok), f"{d.day:02d}.jpg")
+    if not os.path.isfile(p):
+        return None
+    if sw:
+        e = nextcord.Embed(title=f"{sw[2]} {sw[1]}", description=sw[3], color=CZERWONY)
+    else:
+        n = (date(rok, 1, 1) - d).days
+        e = nextcord.Embed(title=f"🎆 Do Nowego Roku {rok}: {S.dni(n)}", description="Odliczamy razem! 🥂 `/sylwester` pokaże dokładny czas.", color=CZERWONY)
+    e.set_image(url="attachment://sylwester.jpg")
+    return e, nextcord.File(p, filename="sylwester.jpg")
+
+
 def okienko(d: date) -> nextcord.Embed:
     e = nextcord.Embed(title=f"🎄 Okienko {d.day} z 24", description=S.ADWENT[d.day - 1], color=CZERWONY)
     if obrazek(d):
